@@ -210,13 +210,6 @@ export default function SidebarDrawer({
           >
             Masuk
           </Link>
-          <Link
-            href="/signup"
-            onClick={isMobileDrawer ? handleClose : undefined}
-            className="block w-full rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-center text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]"
-          >
-            Daftar
-          </Link>
         </div>
       )}
       {logoutError && (

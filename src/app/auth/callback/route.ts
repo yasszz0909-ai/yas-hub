@@ -47,7 +47,6 @@ export async function GET(request: NextRequest) {
   const redirectUrl = new URL(safeNext, request.nextUrl.origin)
 
   const response = NextResponse.redirect(redirectUrl)
-  const supabaseCookies = supabase.auth.getSession()
 
   return response
 }

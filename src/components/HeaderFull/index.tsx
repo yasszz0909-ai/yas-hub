@@ -137,12 +137,6 @@ export default function HeaderFull({
                 >
                   Masuk
                 </Link>
-                <Link
-                  href="/signup"
-                  className="rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-3 py-1.5 text-xs font-medium text-[var(--yh-btn-primary-fg)] transition-colors duration-[var(--yh-duration)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] sm:px-4 sm:py-2 sm:text-sm"
-                >
-                  Daftar
-                </Link>
               </div>
             )
           ) : null}

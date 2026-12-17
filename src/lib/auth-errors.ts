@@ -57,8 +57,6 @@ export function getAuthErrorMessage(error: unknown): string {
         return "Data pendaftaran tidak valid. Periksa kembali isian Anda."
       case "email_rate_limit":
         return "Terlalu banyak percobaan pendaftaran. Tunggu sebentar, lalu coba lagi."
-      case "email_not_confirmed":
-        return "Email belum diverifikasi. Silakan cek kotak masuk Anda, termasuk folder Spam atau Junk."
       default:
         return "Autentikasi gagal. Silakan coba lagi."
     }
@@ -88,56 +86,6 @@ export function getAuthErrorMessage(error: unknown): string {
   }
 
   return "Terjadi kesalahan yang tidak diketahui. Silakan coba lagi."
-}
-
-export function getRecoveryErrorMessage(error: unknown): string {
-  const err = error as AuthError | Error | null
-
-  if (!err) return "Terjadi kesalahan pada pemulihan kata sandi."
-
-  if (err instanceof AuthError) {
-    switch (err.code) {
-      case "invalid_token":
-      case "expired_token":
-        return "Tautan pemulihan tidak valid atau sudah kedaluwarsa. Silakan minta tautan baru."
-      case "user_not_found":
-        return "Akun dengan email ini tidak ditemukan."
-      case "over_email_send_rate_limit":
-      case "rate_limit":
-      case "too_many_requests":
-      case "over_request_rate_limit":
-        return "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi."
-      case "network_error":
-      case "connection_error":
-      case "timeout":
-        return "Koneksi bermasalah. Periksa internet Anda, lalu coba lagi."
-      case "weak_password":
-        return "Kata sandi terlalu lemah. Gunakan minimal 6 karakter."
-      case "flow_state_not_found":
-        return "Alur pemulihan tidak valid atau sudah kedaluwarsa. Silakan minta tautan baru."
-      default:
-        return "Pemulihan password gagal. Silakan coba lagi."
-    }
-  }
-
-  if (err instanceof Error) {
-    const message = err.message.toLowerCase()
-    if (/network|fetch|connection|timeout/.test(message)) {
-      return "Koneksi bermasalah. Periksa internet Anda, lalu coba lagi."
-    }
-    if (/invalid token|expired token/.test(message)) {
-      return "Tautan pemulihan tidak valid atau sudah kedaluwarsa. Silakan minta tautan baru."
-    }
-    if (/weak password/.test(message)) {
-      return "Kata sandi terlalu lemah. Gunakan minimal 6 karakter."
-    }
-    if (/rate.?limit|too many|429/.test(message)) {
-      return "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi."
-    }
-    return "Pemulihan password gagal. Silakan coba lagi."
-  }
-
-  return "Terjadi kesalahan pada pemulihan kata sandi. Silakan coba lagi."
 }
 
 export function getOAuthErrorMessage(error: unknown): string {
