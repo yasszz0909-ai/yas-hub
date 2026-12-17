@@ -61,7 +61,7 @@ export default function ForgotPasswordForm() {
       setLoading(false)
     }
 
-    setSuccess("Jika email terdaftar, tautan pemulihan kata sandi telah dikirim. Silakan cek kotak masuk Anda.")
+    setSuccess("Jika email terdaftar, tautan pemulihan kata sandi telah dikirim. Silakan cek kotak masuk Anda, termasuk folder Spam atau Junk.")
   }
 
   return (

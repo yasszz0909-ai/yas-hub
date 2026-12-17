@@ -161,16 +161,6 @@ export default function SignupForm() {
             </div>
           )}
 
-          {success && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mb-6 rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)]/30 bg-[var(--yh-accent-soft)] p-4 text-sm font-medium text-[var(--yh-accent-text)]"
-            >
-              {success}
-            </div>
-          )}
-
           <form onSubmit={handleSignUp} autoComplete="off" className="space-y-5">
             <div>
               <label

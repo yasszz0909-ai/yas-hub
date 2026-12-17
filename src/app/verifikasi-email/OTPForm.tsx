@@ -248,7 +248,7 @@ export default function OTPForm({ initialResendUntil }: OTPFormProps) {
 
       const nextCooldownUntil =
         Date.now() + RESEND_COOLDOWN_SECONDS * 1000
-      setSuccess("Kode verifikasi baru telah dikirim ke email Anda.")
+      setSuccess("Permintaan pengiriman ulang kode telah diterima. Silakan periksa email Anda, termasuk folder Spam atau Junk.")
       setCode("")
       setCooldownUntil(nextCooldownUntil)
       setResendCooldown(RESEND_COOLDOWN_SECONDS)
@@ -313,9 +313,9 @@ export default function OTPForm({ initialResendUntil }: OTPFormProps) {
           <h1 className="text-3xl font-bold text-[var(--yh-text-primary)] sm:text-4xl">
             Verifikasi Email
           </h1>
-          <p className="mt-2 text-sm text-[var(--yh-text-secondary)]">
-            Masukkan kode verifikasi yang dikirim ke email Anda.
-          </p>
+              <p className="mt-2 text-sm text-[var(--yh-text-secondary)]">
+                Masukkan kode verifikasi yang dikirim ke email Anda. Periksa juga folder Spam atau Junk.
+              </p>
         </header>
 
         {verified ? (
@@ -433,8 +433,8 @@ export default function OTPForm({ initialResendUntil }: OTPFormProps) {
                     : !emailReady
                       ? "Memuat email..."
                       : resendCooldown > 0
-                        ? `Kirim Ulang OTP dalam ${resendCooldown} detik`
-                        : "Kirim Ulang OTP"}
+                        ? `Kirim Ulang Kode dalam ${resendCooldown} detik`
+                        : "Kirim Ulang Kode"}
                 </button>
               </div>
             </div>

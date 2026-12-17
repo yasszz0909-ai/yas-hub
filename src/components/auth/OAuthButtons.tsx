@@ -15,41 +15,34 @@ export default function OAuthButtons({ redirectTo = "/akun" }: OAuthButtonsProps
     isSupabaseConfigured() ? createClient() : null
   )
   const [googleLoading, setGoogleLoading] = useState(false)
-  const [spotifyLoading, setSpotifyLoading] = useState(false)
   const [error, setError] = useState("")
   const googleInFlight = useRef(false)
-  const spotifyInFlight = useRef(false)
 
-  const handleOAuth = async (provider: "google" | "spotify") => {
-    if (provider === "google" && googleInFlight.current) return
-    if (provider === "spotify" && spotifyInFlight.current) return
+  const handleGoogleOAuth = async () => {
+    if (googleInFlight.current) return
 
     setError("")
-    if (provider === "google") setGoogleLoading(true)
-    if (provider === "spotify") setSpotifyLoading(true)
+    setGoogleLoading(true)
 
     if (!isSupabaseConfigured()) {
       setError("Supabase belum dikonfigurasi.")
-      if (provider === "google") setGoogleLoading(false)
-      if (provider === "spotify") setSpotifyLoading(false)
+      setGoogleLoading(false)
       return
     }
 
     if (!supabase) {
       setError("Supabase client belum tersedia.")
-      if (provider === "google") setGoogleLoading(false)
-      if (provider === "spotify") setSpotifyLoading(false)
+      setGoogleLoading(false)
       return
     }
 
-    if (provider === "google") googleInFlight.current = true
-    if (provider === "spotify") spotifyInFlight.current = true
+    googleInFlight.current = true
 
     try {
       const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`
 
       const { error } = await supabase.auth.signInWithOAuth({
-        provider,
+        provider: "google",
         options: {
           redirectTo: callbackUrl,
         },
@@ -61,14 +54,8 @@ export default function OAuthButtons({ redirectTo = "/akun" }: OAuthButtonsProps
     } catch (caughtError) {
       setError(getOAuthErrorMessage(caughtError))
     } finally {
-      if (provider === "google") {
-        googleInFlight.current = false
-        setGoogleLoading(false)
-      }
-      if (provider === "spotify") {
-        spotifyInFlight.current = false
-        setSpotifyLoading(false)
-      }
+      googleInFlight.current = false
+      setGoogleLoading(false)
     }
   }
 
@@ -86,8 +73,8 @@ export default function OAuthButtons({ redirectTo = "/akun" }: OAuthButtonsProps
       <div className="space-y-3">
         <button
           type="button"
-          onClick={() => handleOAuth("google")}
-          disabled={googleLoading || spotifyLoading}
+          onClick={handleGoogleOAuth}
+          disabled={googleLoading}
           className="flex w-full items-center justify-center gap-3 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-3 text-sm font-medium text-[var(--yh-text-primary)] transition-colors duration-[var(--yh-duration)] hover:border-[var(--yh-accent)] hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <svg
@@ -115,25 +102,6 @@ export default function OAuthButtons({ redirectTo = "/akun" }: OAuthButtonsProps
             />
           </svg>
           <span>{googleLoading ? "Menghubungkan ke Google..." : "Lanjutkan dengan Google"}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleOAuth("spotify")}
-          disabled={spotifyLoading || googleLoading}
-          className="flex w-full items-center justify-center gap-3 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-3 text-sm font-medium text-[var(--yh-text-primary)] transition-colors duration-[var(--yh-duration)] hover:border-[var(--yh-accent)] hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="#1DB954"
-            aria-hidden="true"
-            className="flex-shrink-0"
-          >
-            <path d="M12 0C5.374 0 0 5.373 0 12c0 6.627 5.373 12 12 12s12-5.373 12-12c0-6.627-5.373-12-12-12zm5.521 17.34c-.672.672-1.757.67-2.447 0l-2.813-2.842c-2.497 1.666-5.521 2.552-8.764 2.552-4.971 0-9-3.962-9-8.903s4.029-8.903 9-8.903c3.244 0 6.27.886 8.768 2.582l2.755-2.787c-2.58-1.72-5.944-2.72-9.524-2.72-6.627 0-12 5.373-12 12s5.373 12 12 12c6.056 0 11.006-4.506 11.886-10.567h-2.365z"/>
-          </svg>
-          <span>{spotifyLoading ? "Menghubungkan ke Spotify..." : "Lanjutkan dengan Spotify"}</span>
         </button>
       </div>
     </>

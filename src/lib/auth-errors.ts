@@ -57,6 +57,8 @@ export function getAuthErrorMessage(error: unknown): string {
         return "Data pendaftaran tidak valid. Periksa kembali isian Anda."
       case "email_rate_limit":
         return "Terlalu banyak percobaan pendaftaran. Tunggu sebentar, lalu coba lagi."
+      case "email_not_confirmed":
+        return "Email belum diverifikasi. Silakan cek kotak masuk Anda, termasuk folder Spam atau Junk."
       default:
         return "Autentikasi gagal. Silakan coba lagi."
     }
@@ -78,6 +80,9 @@ export function getAuthErrorMessage(error: unknown): string {
     }
     if (/rate.?limit|too many|429/.test(message)) {
       return "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi."
+    }
+    if (/smtp|email.*send|mail.*fail|send.*mail/.test(message)) {
+      return "Pengiriman email mengalami kendala. Silakan coba lagi beberapa saat atau hubungi dukungan."
     }
     return "Autentikasi gagal. Silakan coba lagi."
   }
