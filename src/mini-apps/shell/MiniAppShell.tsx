@@ -7,6 +7,7 @@ interface MiniAppShellProps {
   title: string
   description: string
   category?: string
+  version?: string
   children?: React.ReactNode
   backHref?: string
   backLabel?: string
@@ -18,6 +19,7 @@ export default function MiniAppShell({
   title,
   description,
   category,
+  version,
   children,
   backHref = "/apps",
   backLabel = "Mini-App",
@@ -55,13 +57,19 @@ export default function MiniAppShell({
         </nav>
 
         <div className="mx-auto">
-          {category && (
-            <div className="mb-3 text-center">
+          <div className="mb-6 flex flex-wrap items-center justify-center gap-2">
+            {category && (
               <span className="inline-block rounded-[var(--yh-radius-pill)] bg-[var(--yh-accent-soft)] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[var(--yh-accent-text)]">
                 {category}
               </span>
-            </div>
-          )}
+            )}
+            {version && (
+              <span className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-3 py-1 text-xs font-medium text-[var(--yh-text-muted)]">
+                <span aria-hidden="true">v</span>
+                <span>{version}</span>
+              </span>
+            )}
+          </div>
           <SectionTitle
             title={title}
             paragraph={description}

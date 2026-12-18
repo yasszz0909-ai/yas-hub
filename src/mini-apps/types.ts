@@ -1,19 +1,39 @@
-export type MiniAppStatus = "implemented" | "planned" | "coming-soon";
+export type ImplementationStatus = "implemented" | "planned";
+
+export type AvailabilityStatus =
+  | "active"
+  | "hidden"
+  | "maintenance"
+  | "coming-soon"
+  | "disabled"
+  | "deprecated";
+
+export type MiniAppCategory =
+  | "Productivity"
+  | "Utilities"
+  | "Developer Tools"
+  | "Education"
+  | "Finance"
+  | "Entertainment"
+  | "Media"
+  | "Games"
+  | "Informasi";
 
 export interface MiniApp {
   id: string;
   slug: string;
   name: string;
   description: string;
-  category: string;
+  category: MiniAppCategory;
+  implementationStatus: ImplementationStatus;
+  availabilityStatus: AvailabilityStatus;
+  version: string;
   icon: string;
-  status: MiniAppStatus;
-  route: string;
-  entryPoint: string;
-  /**
-   * Reservasi untuk pembatasan akses per MiniApp di masa depan.
-   * Saat ini tidak digunakan; semua MiniApp berlaku untuk umum (tidak mengubah perilaku autentikasi).
-   * Diatur ke `true` hanya jika MiniApp memerlukan login sebelum dapat dibuka.
-   */
-  authRequired?: boolean;
+  authRequired: boolean;
+  entryPoint?: string;
+  tags?: string[];
+  permissions?: string[];
+  author?: string;
+  createdAt: string;
+  updatedAt: string;
 }

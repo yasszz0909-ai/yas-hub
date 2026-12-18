@@ -10,11 +10,14 @@ import {
   type CatalogSearchParams,
 } from "@/components/dashboard/catalog-search-params"
 import {
-  getImplementedMiniApps,
-  getMiniAppsByCategory,
-  miniAppCategories,
-  searchMiniApps,
-} from "@/mini-apps/registry"
+  getDynamicAvailableMiniApps,
+  getDynamicAvailableMiniAppsByCategory,
+  searchDynamicAvailableMiniApps,
+  searchDynamicAvailableMiniAppsByCategory,
+  getDynamicMiniAppCategories,
+  getRoute,
+} from "@/mini-apps/dynamic-registry"
+import { MINIAPP_CATEGORIES } from "@/mini-apps/constants"
 
 type MiniAppCatalogProps = {
   title: string
@@ -32,7 +35,8 @@ export default async function MiniAppCatalog({
   const rawQuery = getSearchParamValue(searchParams.q)
   const query = rawQuery.trim()
   const requestedCategory = getSearchParamValue(searchParams.category)
-  const category = miniAppCategories.includes(requestedCategory)
+  const dynamicCategories = await getDynamicMiniAppCategories()
+  const category = dynamicCategories.includes(requestedCategory)
     ? requestedCategory
     : "Semua"
   const shouldNormalizeUrl =
@@ -46,14 +50,13 @@ export default async function MiniAppCatalog({
     redirect(createCatalogHref(pathname, searchParams, query, category))
   }
 
-  const hasApps = getImplementedMiniApps().length > 0
-  const filteredApps = searchMiniApps(query)
+  const availableApps = await getDynamicAvailableMiniApps()
+  const hasApps = availableApps.length > 0
+
   const categoryFiltered =
     category && category !== "Semua"
-      ? getMiniAppsByCategory(category).filter((app) =>
-          filteredApps.some((result) => result.id === app.id)
-        )
-      : filteredApps
+      ? await searchDynamicAvailableMiniAppsByCategory(category, query)
+      : await searchDynamicAvailableMiniApps(query)
 
   return (
     <section className="min-h-screen pb-24 pt-8 md:pb-32 lg:pt-10">
@@ -83,7 +86,7 @@ export default async function MiniAppCatalog({
           aria-label="Filter kategori MiniApp"
           className="mb-10 flex flex-wrap justify-center gap-2.5"
         >
-          {miniAppCategories.map((cat) => {
+          {MINIAPP_CATEGORIES.map((cat) => {
             const isActive = cat === category
 
             return (
@@ -101,12 +104,24 @@ export default async function MiniAppCatalog({
               </Link>
             )
           })}
+          <Link
+            key="semua"
+            href={createCatalogHref(pathname, searchParams, query, "Semua")}
+            className={`rounded-[var(--yh-radius-pill)] border px-5 py-2 text-sm font-medium transition-colors duration-[var(--yh-duration)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] ${
+              category === "Semua"
+                ? "border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)]"
+                : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+            }`}
+            aria-current={category === "Semua" ? "page" : undefined}
+          >
+            Semua
+          </Link>
         </nav>
 
         <div className="grid grid-cols-1 gap-[var(--yh-gap-grid)] sm:grid-cols-2 xl:grid-cols-3">
           {categoryFiltered.length > 0 ? (
             categoryFiltered.map((app) => (
-              <MiniAppCard key={app.id} app={app} />
+              <MiniAppCard key={app.id} app={app} route={getRoute(app.slug)} />
             ))
           ) : (
             <EmptyState

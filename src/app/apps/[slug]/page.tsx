@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { isSupabaseConfigured } from "@/lib/supabase/client"
 import { createClient } from "@/lib/supabase/server"
 import { getMiniAppElement } from "@/mini-apps/entry-points"
-import { getMiniAppBySlug } from "@/mini-apps/registry"
+import { getDynamicMiniAppBySlug, getRoute } from "@/mini-apps/dynamic-registry"
 import { MiniAppShell } from "@/mini-apps/shell"
 
 export async function generateMetadata({
@@ -12,7 +12,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const app = getMiniAppBySlug(slug)
+  const app = await getDynamicMiniAppBySlug(slug)
   return {
     title: app ? app.name : "Mini-app Tidak Ditemukan",
     description: app ? app.description : "Mini-app yang Anda cari tidak tersedia.",
@@ -25,9 +25,17 @@ export default async function MiniAppPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const app = getMiniAppBySlug(slug)
+  const app = await getDynamicMiniAppBySlug(slug)
 
-  if (!app || app.status !== "implemented") {
+  // Planned apps are never rendered
+  if (!app || app.implementationStatus === "planned") {
+    notFound()
+  }
+
+  // Only 'active' and 'hidden' (if implemented) are allowed for direct URL access
+  // 'maintenance', 'coming-soon', 'disabled', 'deprecated' are rejected
+  const allowedDirectAccess = ["active", "hidden"];
+  if (!allowedDirectAccess.includes(app.availabilityStatus)) {
     notFound()
   }
 
@@ -57,6 +65,7 @@ export default async function MiniAppPage({
       title={app.name}
       description={app.description}
       category={app.category}
+      version={app.version}
       backHref="/apps"
       backLabel="Mini-App"
     >

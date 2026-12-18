@@ -30,10 +30,14 @@ const drawerItems = [
 function NavList({
   pathname,
   onNavigate,
+  isAdmin = false,
 }: {
   pathname: string
   onNavigate?: () => void
+  isAdmin?: boolean
 }) {
+  const adminItems = isAdmin ? [{ title: "Admin Center", href: "/admin" }] : []
+  const allItems = [...drawerItems, ...adminItems]
   return (
     <nav className="space-y-1 p-4" aria-label="Navigasi utama">
       {drawerItems.map((item) => {
@@ -82,6 +86,36 @@ export default function SidebarDrawer({
   const { user, signOut, loading, authError } = useAuth()
   const [logoutError, setLogoutError] = useState("")
   const [loggingOut, setLoggingOut] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminCheckLoading, setAdminCheckLoading] = useState(true)
+
+  useEffect(() => {
+    if (!user) {
+      setTimeout(() => {
+        setIsAdmin(false)
+        setAdminCheckLoading(false)
+      }, 0)
+      return
+    }
+
+    const checkAdmin = async () => {
+      try {
+        const response = await fetch("/api/auth/admin-check")
+        if (response.ok) {
+          const data = await response.json()
+          setIsAdmin(data.isAdmin === true)
+        } else {
+          setIsAdmin(false)
+        }
+      } catch {
+        setIsAdmin(false)
+      } finally {
+        setAdminCheckLoading(false)
+      }
+    }
+
+    checkAdmin()
+  }, [user])
 
   const handleClose = useCallback(() => {
     onClose()
@@ -262,7 +296,7 @@ export default function SidebarDrawer({
           </button>
         </div>
         <div className="flex-1 overflow-y-auto">
-          <NavList pathname={pathname} />
+          <NavList pathname={pathname} isAdmin={isAdmin} />
         </div>
         {accountFooter(false)}
       </aside>
@@ -316,7 +350,7 @@ export default function SidebarDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          <NavList pathname={pathname} onNavigate={handleClose} />
+          <NavList pathname={pathname} onNavigate={handleClose} isAdmin={isAdmin} />
         </div>
 
         {accountFooter(true)}

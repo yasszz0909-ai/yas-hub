@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useState, type RefObject } from "react"
+import { useState, type RefObject, useEffect } from "react"
 import ThemeToggler from "@/components/Header/ThemeToggler"
 import { useAuth } from "@/app/providers"
 
@@ -23,6 +23,36 @@ export default function HeaderFull({
   const { user, signOut, loading, authError } = useAuth()
   const [logoutError, setLogoutError] = useState("")
   const [loggingOut, setLoggingOut] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminCheckLoading, setAdminCheckLoading] = useState(true)
+
+  useEffect(() => {
+    if (!user) {
+      setTimeout(() => {
+        setIsAdmin(false)
+        setAdminCheckLoading(false)
+      }, 0)
+      return
+    }
+
+    const checkAdmin = async () => {
+      try {
+        const response = await fetch("/api/auth/admin-check")
+        if (response.ok) {
+          const data = await response.json()
+          setIsAdmin(data.isAdmin === true)
+        } else {
+          setIsAdmin(false)
+        }
+      } catch {
+        setIsAdmin(false)
+      } finally {
+        setAdminCheckLoading(false)
+      }
+    }
+
+    checkAdmin()
+  }, [user])
 
   const handleSignOut = async () => {
     if (loggingOut) return
@@ -106,6 +136,14 @@ export default function HeaderFull({
               </span>
             ) : user ? (
               <div className="flex items-center gap-2 md:gap-4">
+                {!adminCheckLoading && isAdmin && (
+                  <Link
+                    href="/admin"
+                    className="rounded-[var(--yh-radius-control)] px-3 py-2 text-xs font-medium text-[var(--yh-accent-text)] bg-[var(--yh-accent-soft)] transition-colors hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+                  >
+                    Admin Center
+                  </Link>
+                )}
                 <Link
                   href="/akun"
                   className="flex items-center gap-2 rounded-[var(--yh-radius-control)] p-1 transition-colors hover:bg-[var(--yh-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"

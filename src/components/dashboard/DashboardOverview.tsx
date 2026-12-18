@@ -1,11 +1,13 @@
 import Link from "next/link"
 import {
-  getImplementedMiniApps,
-  getMiniAppById,
-} from "@/mini-apps/registry"
+  getDynamicImplementedMiniApps,
+  getRoute,
+} from "@/mini-apps/dynamic-registry"
 
 export default async function DashboardOverview() {
-  const apps = getImplementedMiniApps()
+  const apps = (await getDynamicImplementedMiniApps()).filter(
+    (app) => app.availabilityStatus === "active"
+  )
 
   return (
     <section className="min-h-screen pb-24 pt-6 sm:pt-8 md:pb-32 lg:pt-10">
@@ -61,7 +63,7 @@ export default async function DashboardOverview() {
               {apps.map((app) => (
                 <Link
                   key={app.id}
-                  href={app.route}
+                  href={getRoute(app.slug)}
                   className="group rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-[var(--yh-space-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] transition-all duration-[var(--yh-duration)] hover:[transform:var(--yh-hover-transform)] hover:border-[var(--yh-accent)] hover:shadow-[var(--yh-shadow-card-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
                 >
                   <span
