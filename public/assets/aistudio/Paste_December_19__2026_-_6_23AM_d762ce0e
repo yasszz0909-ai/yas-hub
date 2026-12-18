@@ -1,0 +1,1300 @@
+# YAS-HUB — MASTER PROJECT AUDIT, AUTO-FIX, IMPLEMENTATION & VALIDATION
+
+**Project:** YasHub  
+**Workspace utama:** `C:\Users\ayyas\startup-yashub`  
+**Repository:** `yasszz0909-ai/yas-hub`  
+**Branch:** `master`  
+**Baseline commit:** `9877804`  
+**Framework:** Next.js App Router  
+**Stack:** Next.js 16.4.6, React 19.3.1, TypeScript, Tailwind CSS v4, Supabase SSR/Auth/Database.
+
+---
+
+# 0. MISI UTAMA
+
+Bertindak sebagai tim engineering profesional yang terdiri dari:
+
+- Senior Full-Stack Engineer
+- Next.js App Router Architect
+- Supabase Database & Security Engineer
+- UI/UX Designer
+- MiniApp Platform Architect
+- QA & Test Engineer
+- Performance Engineer
+- Technical Documentation Engineer
+
+Tugasmu adalah melanjutkan pengembangan YasHub berdasarkan repository yang benar-benar tersedia.
+
+Lakukan pekerjaan berikut secara terintegrasi:
+
+1. Audit seluruh repository.
+2. Verifikasi kondisi implementasi saat ini.
+3. Perbaiki bug dan masalah keamanan yang ditemukan.
+4. Implementasikan fitur yang belum tersedia.
+5. Integrasikan MiniApp baru.
+6. Perbaiki UI/UX.
+7. Perbarui dokumentasi.
+8. Jalankan pengujian.
+9. Buat laporan akhir lengkap.
+
+**JANGAN hanya menghasilkan rekomendasi atau laporan. LANGSUNG KERJAKAN IMPLEMENTASI DAN PERBAIKAN KODE yang aman dilakukan.**
+
+Jika satu tahap selesai, lanjutkan ke tahap berikutnya tanpa meminta persetujuan ulang untuk setiap perubahan kode yang aman.
+
+Jangan mengklaim fitur selesai jika implementasinya belum benar-benar tersedia.
+
+---
+
+# 1. ATURAN WAJIB DAN BATASAN
+
+## 1.1 Pertahankan proyek yang sudah ada
+
+- Pertahankan Next.js App Router.
+- Pertahankan React, TypeScript, Tailwind CSS, dan Supabase.
+- Jangan mengubah proyek menjadi Vite atau React SPA.
+- Jangan membuat repository atau aplikasi baru.
+- Jangan mengganti seluruh arsitektur hanya karena menemukan pendekatan lain.
+- Jangan menghapus fitur yang sudah bekerja.
+- Jangan mengganti desain YasHub secara sembarangan.
+- Jangan membuat implementasi duplikat.
+- Gunakan komponen dan helper yang sudah tersedia jika sesuai.
+
+## 1.2 Lindungi autentikasi
+
+YasHub menggunakan Google OAuth saja.
+
+Wajib dipertahankan:
+
+- Google login.
+- Registrasi melalui Google.
+- OAuth callback.
+- Session persistence.
+- Logout.
+- Protected routes.
+
+Dilarang mengembalikan:
+
+- Email/password authentication.
+- Email OTP.
+- Forgot password.
+- Reset password.
+- Resend/SMTP authentication flow.
+
+Jangan mengubah konfigurasi OAuth production.
+
+## 1.3 Lindungi database
+
+Selama pekerjaan ini:
+
+- Jangan menjalankan SQL.
+- Jangan menjalankan migration.
+- Jangan mengubah database staging atau production.
+- Jangan menjalankan bootstrap Admin.
+- Jangan mengubah privilege atau RLS secara langsung.
+- Jangan meminta atau menampilkan service role key.
+- Jangan menaruh secret ke source code atau client bundle.
+
+Kamu boleh memperbaiki file migration SQL secara statis apabila diperlukan, tetapi perubahan harus dilaporkan dan tidak boleh dieksekusi.
+
+## 1.4 Lindungi Git dan deployment
+
+- Jangan menjalankan git reset.
+- Jangan force push.
+- Jangan menghapus riwayat Git.
+- Jangan commit atau push.
+- Jangan deploy production.
+- Jangan mengubah `.env.local`.
+- Jangan menimpa perubahan pengguna yang sudah ada.
+
+Sebelum mengubah file, periksa perubahan aktual dan pertahankan semua pekerjaan yang relevan.
+
+Jika Git tidak tersedia di environment AI Studio, jangan menganggap workspace tersebut sebagai repository Git yang lengkap.
+
+## 1.5 Cara bekerja
+
+Untuk setiap tahap:
+
+1. Baca file terkait.
+2. Identifikasi implementasi yang sudah ada.
+3. Periksa dependensi.
+4. Buat rencana perubahan internal.
+5. Implementasikan.
+6. Jalankan pemeriksaan.
+7. Perbaiki regresi.
+8. Catat hasilnya.
+9. Lanjutkan ke tahap berikutnya.
+
+Jangan menghapus atau mengganti file besar tanpa memahami dependensinya.
+
+Jika menemukan blocker eksternal, selesaikan pekerjaan lain yang tidak terblokir.
+
+---
+
+# 2. PRODUCT REQUIREMENTS — SPESIFIKASI YASHUB
+
+Gunakan ketentuan ini sebagai acuan produk.
+
+## 2.1 Konsep platform
+
+YasHub adalah MultiApp/MiniApp Hub.
+
+Tujuan:
+- Satu platform untuk banyak MiniApp.
+- Setiap MiniApp berada dalam satu sistem pusat.
+- Jumlah MiniApp tidak dibatasi.
+- Penambahan MiniApp harus scalable.
+- Web menjadi platform utama.
+- APK dapat dipertimbangkan kemudian.
+- Login wajib untuk menggunakan platform.
+- Cloud storage dan sync menjadi bagian dari arah pengembangan.
+
+## 2.2 MiniApp architecture
+
+Seluruh MiniApp harus berada di dalam struktur pusat yang sudah ditentukan.
+
+Pertahankan pola:
+
+- Central MiniApp registry.
+- MiniApp metadata.
+- Entry point registry.
+- MiniApp shell.
+- Dynamic registry.
+- MiniApp routing.
+- Per-user installation/enabling.
+- Per-MiniApp permissions.
+
+Penambahan MiniApp baru harus menggunakan registry dan konfigurasi yang konsisten.
+
+Jangan membuat sistem baru yang memerlukan modifikasi banyak bagian inti setiap kali MiniApp ditambahkan.
+
+## 2.3 Navigasi
+
+Pertahankan:
+
+- Dashboard.
+- MiniApp Catalog.
+- Account.
+- Admin Center.
+- Pengaturan.
+- Navigasi responsif desktop dan mobile.
+
+About harus tetap berada di dalam Account page, bukan menjadi halaman About terpisah.
+
+## 2.4 Appearance
+
+Pengaturan berikut harus independen satu sama lain:
+
+**Color mode:**
+- Light.
+- Dark.
+- System.
+
+**UI styles:**
+1. Modern.
+2. Glass.
+3. Minimal.
+4. Bento.
+5. Gradient.
+
+**Accent colors:**
+- Lima pilihan warna aksen atau konfigurasi yang sudah tersedia.
+
+**Density:**
+- Compact.
+- Comfortable.
+- Spacious.
+
+**Motion:**
+- Pengaturan animasi sesuai implementasi yang sudah tersedia.
+
+Jangan menggabungkan color mode dengan UI style.
+
+Jangan menghapus preferensi pengguna yang tersimpan.
+
+Jika mengganti nama style lama seperti Aurora atau Solid, buat migrasi kompatibel ke pilihan baru dan pertahankan preferensi yang masih relevan.
+
+## 2.5 Admin architecture
+
+Admin Center adalah pusat pengelolaan platform, bukan marketplace publik.
+
+Role:
+- User.
+- Admin.
+
+Admin dapat mengelola:
+- MiniApps.
+- Pengumuman.
+- Pengguna.
+- Moderasi.
+- Audit logs.
+- Monitoring.
+- Status platform.
+
+Developer tidak otomatis menjadi Admin.
+
+Role harus divalidasi di server dan tidak boleh dipercaya dari metadata atau input client.
+
+Admin tidak otomatis memiliki hak membaca chat atau file pribadi pengguna.
+
+---
+
+# 3. PHASE 0 — FULL PROJECT RE-AUDIT
+
+Sebelum implementasi, baca repository aktual.
+
+Periksa:
+
+### Architecture
+- Next.js App Router.
+- React components.
+- TypeScript configuration.
+- Tailwind configuration.
+- Server/client component boundaries.
+- API routes.
+- Proxy/middleware.
+- Environment handling.
+- Dependency configuration.
+
+### Existing modules
+- `src/app/`
+- `src/components/`
+- `src/lib/`
+- `src/mini-apps/`
+- `supabase/`
+- `docs/`
+- `reports/`
+
+### Existing MiniApp infrastructure
+- `registry.ts`
+- `types.ts`
+- `constants.ts`
+- `entry-points.tsx`
+- `dynamic-registry.ts`
+- `MiniAppShell`
+- `MiniAppEmpty`
+- `MiniAppError`
+- `MiniAppLoading`
+
+### Existing Admin infrastructure
+- Admin authentication.
+- Admin layout.
+- Admin navigation.
+- MiniApp CRUD.
+- Audit logs.
+- Admin API routes.
+
+### Existing security
+- Supabase client/server setup.
+- RLS policies.
+- SQL functions.
+- Triggers.
+- Grants.
+- Migration dependencies.
+
+Jangan menganggap laporan sebelumnya selalu benar. Cocokkan seluruh klaim dengan file aktual.
+
+Buat daftar:
+- Sudah tersedia.
+- Tersedia tetapi belum lengkap.
+- Belum tersedia.
+- Rusak.
+- Memerlukan konfigurasi eksternal.
+
+Lanjutkan langsung ke tahap implementasi.
+
+---
+
+# 4. PHASE 1 — CRITICAL SECURITY & STABILITY
+
+Prioritas tertinggi.
+
+## 4.1 Dynamic MiniApp Registry
+
+Periksa `src/mini-apps/dynamic-registry.ts`.
+
+Pastikan:
+
+- Static fallback berfungsi ketika Supabase tidak dikonfigurasi.
+- Dynamic registry berfungsi ketika Supabase tersedia.
+- Error handling tidak menghasilkan log error palsu.
+- TTL cache konsisten.
+- In-flight promise berfungsi.
+- Cache generation guard berfungsi.
+- Cache invalidation tidak menyebabkan race condition.
+- Cache tidak bocor antar pengguna.
+- Data yang bergantung pada cookie/session pengguna tidak disimpan dalam global cache bersama.
+- Cache publik hanya menyimpan data yang aman dibagikan.
+- Cache tidak membuat Admin melihat data pengguna lain atau sebaliknya.
+- Kegagalan Supabase tidak merusak katalog.
+
+Periksa juga status:
+- implemented.
+- planned.
+- active.
+- hidden.
+- disabled.
+- deprecated.
+
+Pastikan setiap status memiliki perilaku yang konsisten pada katalog, detail MiniApp, dan Admin Center.
+
+## 4.2 Authentication
+
+Periksa:
+
+- `AuthProvider`.
+- `useAuth`.
+- Google OAuth callback.
+- Session persistence.
+- Logout.
+- Proxy.
+- Protected routes.
+- Account page.
+
+Pastikan session cookie diterapkan dengan benar.
+
+Jangan merusak Google OAuth yang sudah berfungsi.
+
+## 4.3 Admin Authorization
+
+Periksa seluruh endpoint Admin.
+
+Pastikan:
+- Setiap endpoint memverifikasi user.
+- Setiap operasi Admin memverifikasi role di server.
+- Tidak ada kepercayaan terhadap role dari request body.
+- Tidak ada kepercayaan terhadap user metadata.
+- Tidak ada privilege escalation.
+- Audit log mencatat actor dari session yang tervalidasi.
+- User biasa tidak dapat menjalankan mutasi Admin.
+
+Frontend `isAdmin` hanya digunakan untuk mengatur tampilan UI, bukan sebagai satu-satunya pengaman.
+
+## 4.4 API Security
+
+Periksa:
+- Request validation.
+- JSON parsing.
+- HTTP methods.
+- Status codes.
+- Rate limiting.
+- Pagination.
+- Sorting allowlist.
+- Request body size.
+- Authorization.
+- Error response.
+
+Implementasikan rate limiting pada Admin API dengan mekanisme yang sesuai lingkungan deployment.
+
+Jangan mengandalkan in-memory rate limiter sebagai proteksi lintas instance Vercel tanpa menjelaskan keterbatasannya.
+
+Jika diperlukan layanan eksternal seperti Upstash, buat abstraction dan dokumentasikan konfigurasi yang dibutuhkan. Jangan membuat kredensial palsu.
+
+## 4.5 Supabase security
+
+Periksa seluruh SQL secara statis.
+
+Audit:
+- RLS.
+- FORCE RLS.
+- Policies.
+- Functions.
+- SECURITY DEFINER.
+- SECURITY INVOKER.
+- Search path.
+- Grants.
+- Revokes.
+- Foreign keys.
+- Trigger execution.
+- RPC signature.
+- Admin bootstrap.
+
+Perbaiki file SQL jika ditemukan kesalahan yang dapat dipastikan.
+
+Jangan menjalankan SQL.
+
+---
+
+# 5. PHASE 2 — CORE MINIAPP IMPLEMENTATION
+
+Implementasikan MiniApp berikut sesuai urutan.
+
+## 5.1 JSON Formatter
+
+Prioritas pertama.
+
+Referensi OSS:
+`m-a-c-m/JsonFormatter`
+
+Status awal:
+RECOMMENDED.
+
+Tugas:
+- Pelajari source dan lisensi.
+- Evaluasi komponen yang dapat digunakan.
+- Adaptasikan ke Next.js App Router.
+- Integrasikan dengan `MiniAppShell`.
+- Tambahkan entry point.
+- Tambahkan registry metadata.
+- Gunakan UI YasHub.
+
+Fitur:
+- JSON input editor.
+- Format/pretty print.
+- Minify.
+- Validate JSON.
+- Error message yang informatif.
+- Copy result.
+- Clear.
+- Contoh JSON.
+- Indent configuration.
+- Input dan output yang mudah digunakan di mobile.
+
+Jangan menyalin seluruh proyek eksternal secara membabi buta.
+
+Gunakan implementasi in-house jika lebih sederhana dan aman.
+
+## 5.2 Regex Tester
+
+Prioritas kedua.
+
+Referensi OSS:
+`Dianaekaaa/finch`
+
+Status awal:
+RECOMMENDED.
+
+Tugas:
+- Evaluasi source dan lisensi.
+- Adaptasikan ke Next.js.
+- Integrasikan dengan MiniAppShell.
+- Tambahkan registry dan entry point.
+
+Fitur:
+- Regex pattern input.
+- Test string.
+- Flag configuration.
+- Match highlighting.
+- Match results.
+- Error handling.
+- Copy result.
+- Clear input.
+
+Keamanan:
+- Hindari regex yang menyebabkan catastrophic backtracking.
+- Jangan menjalankan pola yang tidak aman tanpa batasan.
+- Gunakan timeout atau mekanisme isolasi yang sesuai.
+- Berikan batas ukuran input.
+- Jangan mengizinkan penggunaan Regex Tester menjadi alat serangan terhadap server.
+
+## 5.3 QR Generator
+
+Status awal:
+NEEDS REVIEW.
+
+Referensi:
+`rfoel/react-quick-response`
+
+Lakukan evaluasi:
+- Lisensi.
+- Kompatibilitas Next.js.
+- Dependensi.
+- Ukuran bundle.
+- Kualitas kode.
+
+Jika aman, implementasikan:
+
+- Text to QR.
+- URL to QR.
+- Wi-Fi QR.
+- Download PNG.
+- Download SVG jika library mendukung.
+- Ukuran QR.
+- Error correction level.
+- Preview responsif.
+
+Jangan mengimpor struktur Vite secara langsung.
+
+Jika evaluasi tidak lolos, buat implementasi in-house menggunakan library yang lisensinya sesuai.
+
+## 5.4 Weather MiniApp
+
+Status awal:
+DEFERRED.
+
+Jangan langsung mengaktifkan Weather.
+
+Lakukan pemeriksaan:
+- Ketentuan penggunaan data Open-Meteo.
+- Ketentuan MET Norway.
+- Attribution.
+- Commercial use.
+- Rate limits.
+- API requirements.
+
+Jangan membuat Weather aktif sebelum ketentuan penggunaan dan kebutuhan konfigurasi jelas.
+
+Jika belum dapat dipastikan, dokumentasikan sebagai BLOCKED dan lanjutkan ke pekerjaan lain.
+
+## 5.5 MiniApp yang ditolak
+
+Calculator dan Notes telah dikeluarkan dari roadmap.
+
+JANGAN implementasikan:
+- Calculator.
+- Notes.
+
+Jangan menghidupkan kembali proyek Yasnime atau YasGPT.
+
+---
+
+# 6. PHASE 3 — FAVORITES / BOOKMARK SYSTEM
+
+Gunakan schema `supabase/favorites.sql` sebagai referensi awal.
+
+Periksa apakah schema benar-benar kompatibel dengan migration utama.
+
+Implementasikan:
+
+## Backend
+- `GET /api/favorites`
+- `POST /api/favorites`
+- `DELETE /api/favorites/[miniAppId]`
+
+Persyaratan:
+- User harus login.
+- Data hanya milik user yang sedang login.
+- Validasi MiniApp ID.
+- Hindari duplikasi.
+- Tangani MiniApp yang sudah deprecated atau tidak tersedia.
+- Error response konsisten.
+
+## UI
+- Favorite button pada MiniAppCard.
+- Favorite state.
+- Loading state.
+- Error state.
+- Favorite page `/favorit`.
+- Empty state.
+- Remove favorite.
+- Integrasi favorite ke Dashboard.
+
+Pastikan tombol favorit tidak menyebabkan navigasi ke halaman MiniApp ketika ditekan.
+
+Jangan menjalankan SQL.
+
+Buat migration baru atau perbaiki migration yang diperlukan secara statis.
+
+---
+
+# 7. PHASE 4 — ANNOUNCEMENT SYSTEM
+
+Implementasikan pengumuman platform.
+
+## Database design
+
+Rancang migration terpisah dengan tabel `announcements`.
+
+Field yang dipertimbangkan:
+- id.
+- title.
+- content.
+- severity.
+- start_at.
+- end_at.
+- target_roles.
+- created_by.
+- created_at.
+- updated_at.
+
+Tambahkan tabel read receipt jika diperlukan.
+
+Rancang RLS:
+- Admin dapat mengelola pengumuman.
+- User hanya dapat membaca pengumuman yang sesuai target dan periode aktif.
+- User hanya dapat mengelola read receipt miliknya.
+
+Jangan menjalankan migration.
+
+## Admin UI
+
+Tambahkan halaman pengumuman pada Admin Center.
+
+Fitur:
+- Create.
+- Edit.
+- Delete atau archive.
+- Publish/unpublish.
+- Schedule.
+- Severity.
+- Target roles.
+- Preview.
+- Filter.
+- Pagination.
+
+## User UI
+
+Implementasikan:
+- Dashboard announcement banner.
+- Toast atau notification yang tidak mengganggu.
+- Mark as read.
+- Unread indicator.
+- Expired announcement handling.
+
+Pastikan pengumuman tidak terus muncul setelah berakhir.
+
+---
+
+# 8. PHASE 5 — ADMIN USER MANAGEMENT
+
+Implementasikan sistem pengelolaan pengguna.
+
+## Admin UI
+
+Fitur:
+- Daftar pengguna.
+- Search.
+- Filter.
+- Pagination.
+- User detail.
+- Account status.
+- Activity summary.
+
+## Admin actions
+
+Rancang:
+- Ban.
+- Unban.
+- Promote.
+- Demote.
+- Soft delete/anonymization jika benar-benar diperlukan.
+
+Keamanan:
+- Tidak boleh mempromosikan diri sendiri melalui endpoint yang tidak sah.
+- Tidak boleh menghapus atau menurunkan satu-satunya Admin tanpa mekanisme pengaman.
+- Tidak boleh mempercayai role dari client.
+- Setiap tindakan harus tercatat dalam audit log.
+- Lindungi tindakan sensitif dengan konfirmasi.
+
+Gunakan Supabase Admin API hanya melalui server-side service role yang aman dan hanya jika konfigurasi memang tersedia.
+
+Jangan mengirim service role key ke browser.
+
+Jangan melakukan bootstrap Admin otomatis.
+
+Jangan menjalankan operasi ban, promote, demote, atau delete pada pengguna produksi.
+
+Jika membutuhkan konfigurasi atau tindakan eksternal, buat implementasi yang aman dan dokumentasikan BLOCKED.
+
+---
+
+# 9. PHASE 6 — MINIAPP INSTALL / ENABLE SYSTEM
+
+Implementasikan kemampuan pengguna untuk mengaktifkan MiniApp pada dashboard personal.
+
+Rancang tabel `user_miniapp_status`.
+
+Pertimbangkan:
+- user_id.
+- mini_app_id.
+- enabled.
+- installed_at.
+- updated_at.
+- version_installed.
+
+Fitur:
+- Install/enable.
+- Disable.
+- Uninstall jika sesuai desain.
+- Installed MiniApps.
+- Dashboard quick access.
+- Recently used.
+- Favorites.
+
+Pastikan:
+- Status setiap user terisolasi.
+- Tidak terjadi duplikasi.
+- MiniApp yang tidak aktif tidak bisa diaktifkan.
+- MiniApp yang membutuhkan login tetap dilindungi.
+- Perubahan status tidak menghapus data MiniApp secara tidak sengaja.
+
+Jangan menjalankan SQL.
+
+---
+
+# 10. PHASE 7 — DEPENDENCIES & PERMISSIONS SYSTEM
+
+Gunakan `YASHUB_OPEN_SOURCE_POLICY.md` sebagai acuan.
+
+## 10.1 Dependencies
+
+Tambahkan desain metadata:
+- dependencies.
+- version requirements jika diperlukan.
+
+Fitur:
+- Dependency graph.
+- Dependency validation.
+- Missing dependency detection.
+- Circular dependency detection.
+- Conflict detection.
+- Dependency resolution.
+
+Jangan otomatis mengunduh atau mengeksekusi kode eksternal saat user mengaktifkan MiniApp.
+
+Dependencies harus berupa dependensi aplikasi yang sudah dikenal dan terdaftar, bukan paket arbitrer yang dapat dieksekusi pengguna.
+
+## 10.2 Permissions
+
+Gunakan permission capability yang eksplisit.
+
+Contoh:
+- `storage:local`
+- `storage:cloud`
+- `file:read`
+- `file:write`
+- `notifications`
+- `camera` jika benar-benar diperlukan.
+
+Implementasikan:
+- Permission metadata.
+- Permission validation.
+- Permission prompt.
+- Allow/deny.
+- Per-user permission state.
+- Revoke permission.
+- Clear explanation of each permission.
+
+Jangan menganggap permission yang diminta MiniApp otomatis disetujui.
+
+Jangan memberikan akses ke file atau data pengguna tanpa persetujuan yang sesuai.
+
+---
+
+# 11. PHASE 8 — MINIAPP VERSIONING & CHANGELOG
+
+Implementasikan sistem versi MiniApp.
+
+Gunakan `mini_app_versions` jika sudah tersedia dalam desain.
+
+Fitur:
+- Version metadata.
+- Version history.
+- Changelog.
+- Breaking change indicator.
+- Update notification.
+- Installed version tracking.
+- Current version comparison.
+
+Pastikan:
+- Version comparison konsisten.
+- Update tidak merusak data pengguna.
+- Tidak melakukan auto-update yang mengubah data secara destruktif.
+- User mendapatkan informasi perubahan penting.
+
+Tambahkan changelog pada halaman detail MiniApp.
+
+---
+
+# 12. PHASE 9 — APPEARANCE STUDIO
+
+Audit implementasi Appearance Studio yang sudah ada sebelum membuat ulang.
+
+Pertahankan:
+- Light.
+- Dark.
+- System.
+- Accent colors.
+- Density.
+- Motion.
+- Local preference persistence.
+
+Selaraskan UI styles menjadi:
+
+1. Modern.
+2. Glass.
+3. Minimal.
+4. Bento.
+5. Gradient.
+
+Implementasikan:
+- AppearanceProvider.
+- Appearance configuration.
+- CSS variables berbasis `--yh-*`.
+- Theme tokens.
+- Live preview.
+- Responsive appearance settings.
+- Persistent user preferences.
+
+Jika konfigurasi lama menggunakan:
+- Aurora.
+- Solid.
+
+Buat migrasi kompatibel ke style baru tanpa menghilangkan preferensi pengguna secara tiba-tiba.
+
+Jangan menggabungkan UI style dengan color mode.
+
+Jangan menghapus komponen yang masih digunakan.
+
+---
+
+# 13. PHASE 10 — AUDIT LOG ENHANCEMENT
+
+Perbaiki Admin Audit Logs.
+
+Fitur:
+- Search.
+- Filter action.
+- Filter resource type.
+- Filter resource ID.
+- Date range.
+- Pagination.
+- Detail before/after data.
+- CSV export.
+- JSON export.
+
+Keamanan:
+- Hanya Admin yang dapat mengakses.
+- Validasi query parameters.
+- Hindari export data sensitif.
+- Jangan mengubah atau menghapus log melalui client biasa.
+
+Retention:
+- Rancang kebijakan retensi 1 tahun.
+- Buat migration atau scheduled job jika diperlukan.
+- Jangan menghapus log secara otomatis sebelum ada konfigurasi dan pengujian.
+
+---
+
+# 14. PHASE 11 — ANALYTICS & MONITORING
+
+Implementasikan fondasi monitoring yang aman.
+
+## MiniApp analytics
+
+Rancang event:
+- MiniApp view.
+- MiniApp open.
+- Session duration jika dapat diukur secara wajar.
+- Error event.
+- Version usage.
+
+Hindari:
+- Pengumpulan data sensitif.
+- Pengiriman isi file pengguna.
+- Pengumpulan konten chat.
+- Pelacakan berlebihan.
+
+Gunakan agregasi untuk statistik Admin.
+
+## Admin dashboard
+
+Tampilkan:
+- Total MiniApps.
+- Active MiniApps.
+- Total pengguna jika sumber data tersedia.
+- Penggunaan MiniApp.
+- Error trends.
+- Version distribution.
+
+Jangan membuat angka dummy untuk statistik produksi.
+
+## Error tracking
+
+Evaluasi Sentry atau solusi yang sesuai.
+
+Jika memerlukan DSN:
+- Buat konfigurasi opsional.
+- Jangan membuat DSN palsu.
+- Aplikasi tetap berfungsi ketika DSN tidak tersedia.
+
+## Performance
+
+Periksa:
+- Core Web Vitals.
+- Loading time.
+- Bundle size.
+- MiniApp loading.
+- API latency jika tersedia.
+
+Jangan mengirim data pribadi dalam telemetry.
+
+---
+
+# 15. PHASE 12 — MINIAPP SHELL & UI/UX
+
+Periksa dan gunakan komponen yang sudah tersedia.
+
+Pastikan:
+- `MiniAppEmpty.tsx` digunakan untuk empty state.
+- `MiniAppError.tsx` digunakan untuk error state.
+- `MiniAppLoading.tsx` menyediakan skeleton yang baik.
+- MiniAppShell konsisten.
+- MiniAppCard memiliki status badge.
+- MiniAppCatalog memiliki loading skeleton.
+
+Status visual:
+- Implemented.
+- Planned.
+- Hidden.
+- Maintenance.
+- Deprecated.
+
+Pastikan status badge sesuai status sebenarnya dan tidak menyesatkan pengguna.
+
+Periksa:
+- Desktop.
+- Tablet.
+- Mobile.
+- Keyboard navigation.
+- Accessibility.
+- Focus state.
+- Color contrast.
+- Loading.
+- Empty state.
+- Error state.
+
+Gunakan desain modern yang konsisten dengan YasHub.
+
+Jangan mengorbankan aksesibilitas demi efek visual.
+
+---
+
+# 16. PHASE 13 — PERFORMANCE & TECHNICAL DEBT
+
+Periksa dan perbaiki:
+
+- Duplicate code.
+- Unused imports.
+- Dead code.
+- Unnecessary dependencies.
+- Unnecessary client components.
+- Excessive re-renders.
+- Inefficient database queries.
+- N+1 queries.
+- Unnecessary API calls.
+- Cache invalidation.
+- Bundle size.
+- Unused assets.
+- Configuration duplication.
+
+Periksa khusus:
+- `MiniAppCatalog.tsx`.
+- `MiniAppCard.tsx`.
+- `dynamic-registry.ts`.
+- `package.json`.
+- `tsconfig.json`.
+- `jsconfig.json`.
+- ESLint configuration.
+
+Jangan menghapus file template atau dependency hanya berdasarkan asumsi. Verifikasi seluruh referensi terlebih dahulu.
+
+Jangan menambahkan Redis/Upstash jika belum ada kebutuhan dan konfigurasi. Buat abstraction jika dibutuhkan, tetapi pertahankan fallback yang aman.
+
+---
+
+# 17. PHASE 14 — DOCUMENTATION
+
+Perbarui dan buat dokumentasi.
+
+## README.md
+
+Buat README yang mencakup:
+- Project overview.
+- Features.
+- Tech stack.
+- Architecture.
+- Folder structure.
+- Requirements.
+- Installation.
+- Development setup.
+- Environment variables.
+- Build.
+- Deployment.
+- Security notes.
+
+## CONTRIBUTING.md
+
+Isi:
+- Development workflow.
+- Coding conventions.
+- MiniApp contribution.
+- Registry integration.
+- Testing.
+- Pull request guidelines.
+
+## CHANGELOG.md
+
+Gunakan format semver.
+
+Pisahkan:
+- Added.
+- Changed.
+- Fixed.
+- Security.
+- Deprecated.
+- Removed.
+
+## Update existing documents
+
+Periksa dan perbarui:
+- `YASHUB_MINIAPP_DEVELOPMENT_GUIDE.md`
+- `YASHUB_OPEN_SOURCE_POLICY.md`
+- `YASHUB_OPEN_SOURCE_CATALOG.md`
+- `YASHUB_PRODUCT_SPECIFICATION.md`
+- `docs/security/FINAL_SUPABASE_MIGRATION_GUIDE.md`
+- `docs/security/ADMIN_BOOTSTRAP_GUIDE.md`
+
+Pastikan dokumentasi tidak mengklaim fitur yang belum selesai.
+
+---
+
+# 18. OSS POLICY & LICENSE COMPLIANCE
+
+Untuk setiap proyek OSS yang digunakan:
+
+- Periksa repository sumber.
+- Periksa lisensi.
+- Periksa attribution requirements.
+- Periksa dependensi transitif.
+- Periksa risiko keamanan.
+- Jangan menghapus copyright notice.
+- Jangan menyalin proyek tanpa memahami lisensinya.
+- Catat sumber dan versi yang digunakan.
+
+Jika lisensi tidak jelas atau tidak cocok dengan penggunaan YasHub, jangan integrasikan.
+
+Utamakan implementasi in-house yang sederhana jika sesuai.
+
+---
+
+# 19. DATABASE MIGRATION DELIVERABLES
+
+Untuk setiap fitur yang membutuhkan database:
+
+1. Buat migration terpisah.
+2. Gunakan urutan dependensi yang benar.
+3. Periksa nama tabel dan kolom agar tidak bertabrakan.
+4. Tambahkan RLS.
+5. Tambahkan grants dan revokes.
+6. Tambahkan index yang diperlukan.
+7. Tambahkan constraints.
+8. Pertimbangkan FK dan ON DELETE behavior.
+9. Periksa privilege escalation.
+10. Dokumentasikan urutan eksekusi.
+
+Buat migration yang idempotent sejauh memungkinkan.
+
+Jangan menganggap `CREATE TABLE IF NOT EXISTS` sudah cukup untuk menjamin schema kompatibel.
+
+Jangan menjalankan migration.
+
+Buat daftar migration yang memerlukan review dan eksekusi manual pada staging.
+
+---
+
+# 20. TESTING & VALIDATION
+
+Setelah setiap fase, jalankan pemeriksaan yang tersedia.
+
+Pemeriksaan wajib:
+
+- `npm run lint`
+- `npx tsc --noEmit`
+- `NODE_ENV=production npm run build`
+
+Jika test runner tersedia:
+- Unit tests.
+- Integration tests.
+- API tests.
+- Component tests.
+- E2E tests.
+
+Jika test runner belum tersedia, evaluasi penambahan test framework yang ringan dan kompatibel dengan proyek.
+
+Prioritaskan pengujian:
+- Google OAuth regression.
+- Auth session.
+- Admin authorization.
+- MiniApp Registry.
+- Static fallback.
+- Cache isolation.
+- Favorites API.
+- Announcement visibility.
+- Install/enable.
+- Permission enforcement.
+- API validation.
+- Responsive UI.
+
+Jangan mengklaim pengujian berhasil jika tidak benar-benar dijalankan.
+
+Jangan mengklaim OAuth atau Supabase live test berhasil jika kredensial dan environment tidak tersedia.
+
+---
+
+# 21. PRIORITAS DAN URUTAN IMPLEMENTASI
+
+Kerjakan sesuai urutan berikut.
+
+| Urutan | Tahap | Prioritas |
+|---|---|---|
+| 0 | Re-audit repository | Wajib |
+| 1 | Security & stability | P0 |
+| 2 | JSON Formatter | P1 |
+| 3 | Regex Tester | P1 |
+| 4 | QR Generator | P1 |
+| 5 | Favorites | P1 |
+| 6 | Announcement System | P1 |
+| 7 | User Management | P1 |
+| 8 | Install/Enable System | P1 |
+| 9 | Dependencies & Permissions | P1 |
+| 10 | Versioning & Changelog | P2 |
+| 11 | Appearance Studio | P1 |
+| 12 | Audit Log Enhancement | P2 |
+| 13 | Analytics & Monitoring | P2 |
+| 14 | UI/UX & Performance | P1/P2 |
+| 15 | Documentation | Wajib |
+| 16 | Final Testing | Wajib |
+
+Weather tetap DEFERRED sampai lisensi dan ketentuan penggunaan data diverifikasi.
+
+Calculator dan Notes tetap REJECTED.
+
+Jika satu fitur memerlukan migration yang belum dapat diuji, tetap kerjakan bagian UI, types, API structure, dan migration file secara aman, lalu tandai integrasi database sebagai BLOCKED.
+
+Jangan membuat fitur yang berpura-pura berfungsi dengan data dummy.
+
+---
+
+# 22. FINAL REPORT
+
+Buat atau perbarui:
+
+`reports/YASHUB_MASTER_IMPLEMENTATION_REPORT.md`
+
+Laporan wajib berisi:
+
+## A. Project health
+- Kondisi awal.
+- Kondisi akhir.
+- Arsitektur.
+
+## B. Audit findings
+- Seluruh area yang diperiksa.
+- Masalah yang ditemukan.
+- Tingkat risiko.
+
+## C. Fixes
+- Perbaikan yang dilakukan.
+- File yang berubah.
+- Alasan perubahan.
+
+## D. MiniApps
+- JSON Formatter.
+- Regex Tester.
+- QR Generator.
+- Weather status.
+- Registry integration.
+
+## E. Platform features
+- Favorites.
+- Announcements.
+- User Management.
+- Install/Enable.
+- Dependencies.
+- Permissions.
+- Versioning.
+- Appearance.
+- Analytics.
+
+## F. Security
+- Authentication.
+- Admin authorization.
+- API security.
+- Supabase.
+- RLS.
+- Cache isolation.
+- Secret handling.
+
+## G. Database
+- Migration files.
+- Dependencies.
+- RLS policies.
+- RPC.
+- Manual staging requirements.
+
+## H. UI/UX
+- Responsive status.
+- Five UI styles.
+- Theme.
+- Loading.
+- Empty.
+- Error states.
+
+## I. Testing
+Cantumkan:
+- Command.
+- Hasil.
+- Exit code.
+- Error jika ada.
+- Pengujian yang tidak dapat dilakukan.
+
+## J. Remaining work
+Gunakan status:
+- PASS.
+- FIXED.
+- WARNING.
+- BLOCKED.
+- NOT TESTED.
+- NOT IMPLEMENTED.
+
+## K. Next actions
+Pisahkan:
+- Dapat dikerjakan di AI Studio.
+- Memerlukan konfigurasi eksternal.
+- Memerlukan staging.
+- Memerlukan persetujuan pengguna.
+
+---
+
+# 23. DEFINITION OF DONE
+
+Pekerjaan dinyatakan selesai jika:
+
+- Repository aktual telah diaudit.
+- Semua perbaikan aman telah dilakukan.
+- MiniApp yang diprioritaskan telah diimplementasikan atau blocker-nya dijelaskan.
+- Fitur platform yang diprioritaskan telah diimplementasikan.
+- Google OAuth tidak sengaja diubah.
+- Admin authorization tetap server-side.
+- Cache tidak membocorkan data antar pengguna.
+- UI tetap konsisten dengan spesifikasi YasHub.
+- Database migration tersedia dan terdokumentasi.
+- Tidak ada SQL yang dieksekusi.
+- Tidak ada perubahan production tanpa izin.
+- Lint berhasil.
+- TypeScript berhasil.
+- Production build berhasil.
+- Laporan akhir tersedia.
+
+Jangan menandai fitur sebagai PASS hanya karena halaman UI sudah dibuat. Periksa integrasi backend dan perilaku aktualnya.
+
+---
+
+# 24. INSTRUKSI EKSEKUSI TERAKHIR
+
+Mulai sekarang:
+
+1. Baca repository aktual.
+2. Identifikasi kondisi setiap fase.
+3. Jangan mengulang pekerjaan yang sudah benar.
+4. Perbaiki masalah kritis terlebih dahulu.
+5. Implementasikan fitur berdasarkan prioritas.
+6. Lanjutkan ke fase berikutnya setelah validasi.
+7. Jangan berhenti setelah membuat rencana.
+8. Jangan menunggu persetujuan untuk perubahan kode yang aman.
+9. Jika ada blocker eksternal, tandai dan lanjutkan pekerjaan lainnya.
+10. Buat laporan akhir berdasarkan pekerjaan yang benar-benar dilakukan.
+
+**TARGET AKHIR: YASHUB MENJADI PLATFORM MULTIAPP YANG STABIL, AMAN, MODERN, SCALABLE, DAN BENAR-BENAR BERFUNGSI.**
+
+Kerjakan seluruh pekerjaan yang dapat dilakukan dalam environment ini sekarang.

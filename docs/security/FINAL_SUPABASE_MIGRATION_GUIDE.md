@@ -331,6 +331,23 @@ If some objects created but others failed:
 
 ---
 
-**Document Version:** 1.0  
+## 11. ORDERED MIGRATION SEQUENCE (EXTENDED — 2026-12-18)
+
+Jalankan secara **manual** di Supabase Dashboard → SQL Editor **setelah** meninjau setiap file SQL:
+
+1. `supabase/security-final.sql` — Schema inti (`profiles`, `mini_apps`, `admin_audit_logs`, `is_admin()`, triggers, grants, FORCE RLS).
+2. `supabase/favorites.sql` — Tabel `favorites` (hardened: `ON DELETE CASCADE`, `FORCE RLS`, least-privilege grants).
+3. `supabase/migrations/20261218_001_announcements.sql` — Tabel `announcements` & `announcement_reads`.
+4. `supabase/migrations/20261218_002_user_miniapp_status.sql` — Tabel `user_miniapp_status` (install/enable/version/last_used_at).
+5. `supabase/migrations/20261218_003_user_permissions.sql` — Tabel `user_miniapp_permissions` (explicit consent, no auto-grant).
+6. `supabase/migrations/20261218_004_miniapp_versions.sql` — Tabel `mini_app_versions` (semver changelog history).
+7. `supabase/migrations/20261218_005_audit_log_retention.sql` — Fungsi manual `prune_expired_audit_logs(interval)` (default 1 tahun, minimum 90 hari, tidak dijadwalkan otomatis).
+8. `supabase/migrations/20261218_006_analytics_events.sql` — Tabel `mini_app_events` (allowlisted event types tanpa PII/konten file/chat).
+
+> **Catatan:** Jangan jalankan migration otomatis di CI/agent sebelum backup dan tinjauan manual selesai.
+
+---
+
+**Document Version:** 1.1  
 **Last Updated:** 2026-12-18  
-**Migration File:** `supabase/security-final.sql` v1.0 Final
+**Migration Files:** `supabase/security-final.sql`, `supabase/favorites.sql`, `supabase/migrations/20261218_001..006_*.sql`

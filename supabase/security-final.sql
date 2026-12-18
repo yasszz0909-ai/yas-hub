@@ -478,7 +478,7 @@ declare
   v_is_admin boolean;
   v_old_data jsonb;
   v_new_data jsonb;
-  v_result jsonb;
+  v_new_row public.mini_apps%ROWTYPE;
 begin
   -- Verify user is authenticated
   if v_user_id is null then
@@ -544,7 +544,8 @@ begin
       p_auth_required, p_entry_point, p_tags, p_permissions, p_author,
       p_sort_order, auth.uid(), auth.uid()
     )
-    returning * into v_new_data;
+    returning * into v_new_row;
+    v_new_data := to_jsonb(v_new_row);
   elsif p_action = 'UPDATE' then
     -- Capture old data
     select to_jsonb(t) into v_old_data from public.mini_apps t where id = p_id;
@@ -563,7 +564,11 @@ begin
       version = coalesce(p_version, version),
       icon = coalesce(p_icon, icon),
       auth_required = coalesce(p_auth_required, auth_required),
-      entry_point = coalesce(p_entry_point, entry_point),
+      entry_point = case
+        when coalesce(p_implementation_status, implementation_status) = 'planned' then null
+        when p_entry_point = '' then null
+        else coalesce(p_entry_point, entry_point)
+      end,
       tags = coalesce(p_tags, tags),
       permissions = coalesce(p_permissions, permissions),
       author = coalesce(p_author, author),
@@ -571,7 +576,13 @@ begin
       updated_by = auth.uid(),
       updated_at = timezone('utc'::text, now())
     where id = p_id
-    returning * into v_new_data;
+    returning * into v_new_row;
+
+    if v_new_row.implementation_status = 'implemented' and (v_new_row.entry_point is null or v_new_row.entry_point = '') then
+      raise exception 'Entry point required for implemented MiniApps';
+    end if;
+
+    v_new_data := to_jsonb(v_new_row);
   elsif p_action = 'DEPRECATE' then
     -- Capture old data
     select to_jsonb(t) into v_old_data from public.mini_apps t where id = p_id;
@@ -585,7 +596,8 @@ begin
       updated_by = auth.uid(),
       updated_at = timezone('utc'::text, now())
     where id = p_id
-    returning * into v_new_data;
+    returning * into v_new_row;
+    v_new_data := to_jsonb(v_new_row);
   end if;
 
   -- Insert audit log (same transaction)
@@ -602,7 +614,7 @@ begin
 end;
 $$;
 
-comment on function public.mini_app_mutate() is 'Atomic MiniApp mutation with audit log. SECURITY DEFINER with safe search_path. Performs mutation and audit log in single transaction. Requires admin authorization via is_admin().';
+comment on function public.mini_app_mutate(text, text, text, text, text, text, text, text, text, text, boolean, text, text[], text[], text, integer) is 'Atomic MiniApp mutation with audit log. SECURITY DEFINER with safe search_path. Performs mutation and audit log in single transaction. Requires admin authorization via is_admin().';
 
 -- ========================================================================
 -- 3. RLS POLICIES
@@ -764,13 +776,13 @@ revoke all on function public.is_admin() from public;
 revoke all on function public.profiles_protect_role_column() from public;
 revoke all on function public.update_mini_apps_updated_at() from public;
 revoke all on function public.update_profiles_updated_at() from public;
-revoke all on function public.mini_app_mutate() from public;
+revoke all on function public.mini_app_mutate(text, text, text, text, text, text, text, text, text, text, boolean, text, text[], text[], text, integer) from public;
 
 -- is_admin() called via RPC by authenticated application users
 grant execute on function public.is_admin() to authenticated;
 
 -- mini_app_mutate() called via RPC by authenticated admin users
-grant execute on function public.mini_app_mutate() to authenticated;
+grant execute on function public.mini_app_mutate(text, text, text, text, text, text, text, text, text, text, boolean, text, text[], text[], text, integer) to authenticated;
 
 -- Trigger functions don't need explicit grants (executed by trigger mechanism)
 

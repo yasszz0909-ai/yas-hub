@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/", "/apps", "/apps/*"],
-        disallow: ["/akun", "/login", "/signup", "/verifikasi-email"],
+        disallow: ["/akun", "/admin", "/api", "/login", "/signup", "/verifikasi-email"],
       },
     ],
   }

@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client"
 import { getOAuthErrorMessage } from "@/lib/auth-errors"
@@ -9,15 +8,15 @@ import { getSafeRedirectPath } from "@/lib/redirect"
 
 interface LoginFormProps {
   redirectTo?: string
+  initialError?: string
 }
 
-export default function LoginForm({ redirectTo = "/akun" }: LoginFormProps) {
-  const router = useRouter()
+export default function LoginForm({ redirectTo = "/akun", initialError = "" }: LoginFormProps) {
   const [supabase] = useState<ReturnType<typeof createClient> | null>(() =>
     isSupabaseConfigured() ? createClient() : null
   )
   const [googleLoading, setGoogleLoading] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useState(initialError)
   const googleInFlight = useRef(false)
 
   const handleGoogleOAuth = async () => {
@@ -41,7 +40,8 @@ export default function LoginForm({ redirectTo = "/akun" }: LoginFormProps) {
     googleInFlight.current = true
 
     try {
-      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}`
+      const safeNext = getSafeRedirectPath(redirectTo, window.location.origin, "/akun")
+      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",

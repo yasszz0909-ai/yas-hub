@@ -1,22 +1,86 @@
 "use client"
 
 import Link from "next/link"
+import { useState } from "react"
+import { Heart } from "lucide-react"
+import { useAuth } from "@/app/providers"
 import type { MiniApp } from "@/mini-apps/registry"
 import {
   AVAILABILITY_STATUS_LABELS,
   AVAILABILITY_STATUS_COLORS,
-  IMPLEMENTATION_STATUS_LABELS,
 } from "@/mini-apps/constants"
 
 export default function MiniAppCard({
   app,
   route,
+  initialFavorited = false,
+  onFavoriteChange,
 }: {
   app: MiniApp
   route: string
+  initialFavorited?: boolean
+  onFavoriteChange?: (miniAppId: string, favorited: boolean) => void
 }) {
-  const availabilityLabel = AVAILABILITY_STATUS_LABELS[app.availabilityStatus] || app.availabilityStatus
-  const availabilityColor = AVAILABILITY_STATUS_COLORS[app.availabilityStatus] || "bg-[var(--yh-bg-muted)] text-[var(--yh-text-secondary)]"
+  const { user } = useAuth()
+  const [favorited, setFavorited] = useState(initialFavorited)
+  const [prevInitialFavorited, setPrevInitialFavorited] = useState(initialFavorited)
+  const [busy, setBusy] = useState(false)
+  const [feedback, setFeedback] = useState("")
+
+  if (initialFavorited !== prevInitialFavorited) {
+    setPrevInitialFavorited(initialFavorited)
+    setFavorited(initialFavorited)
+  }
+
+  const handleToggleFavorite = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+
+    if (!user) {
+      setFeedback("Masuk untuk menyimpan favorit.")
+      return
+    }
+    if (busy) return
+
+    setBusy(true)
+    setFeedback("")
+    const nextState = !favorited
+
+    try {
+      const response = nextState
+        ? await fetch("/api/favorites", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ miniAppId: app.id }),
+          })
+        : await fetch(`/api/favorites/${encodeURIComponent(app.id)}`, {
+            method: "DELETE",
+          })
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => ({}))) as { error?: string }
+        setFeedback(body.error || "Gagal memperbarui favorit.")
+        return
+      }
+
+      setFavorited(nextState)
+      onFavoriteChange?.(app.id, nextState)
+
+      // Fire-and-forget privacy-safe analytics event
+      fetch("/api/analytics/event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          miniAppId: app.id,
+          eventType: nextState ? "app_favorite" : "app_unfavorite",
+        }),
+      }).catch(() => {})
+    } catch {
+      setFeedback("Koneksi gagal.")
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <article className="group flex flex-col justify-between overflow-hidden rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-[var(--yh-space-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] transition-all duration-[var(--yh-duration)] hover:[transform:var(--yh-hover-transform)] hover:border-[var(--yh-border-strong)] hover:shadow-[var(--yh-shadow-card-hover)]">
@@ -32,6 +96,36 @@ export default function MiniAppCard({
               {app.icon}
             </span>
           </Link>
+
+          <button
+            type="button"
+            onClick={handleToggleFavorite}
+            disabled={busy}
+            aria-pressed={favorited}
+            aria-label={
+              favorited
+                ? `Hapus ${app.name} dari favorit`
+                : `Simpan ${app.name} ke favorit`
+            }
+            title={
+              user
+                ? favorited
+                  ? "Hapus dari favorit"
+                  : "Simpan ke favorit"
+                : "Masuk untuk menyimpan favorit"
+            }
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--yh-radius-control)] border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60 ${
+              favorited
+                ? "border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/60 text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+            }`}
+          >
+            <Heart
+              className="h-4 w-4"
+              fill={favorited ? "currentColor" : "none"}
+              aria-hidden="true"
+            />
+          </button>
         </div>
 
         <Link
@@ -46,6 +140,11 @@ export default function MiniAppCard({
             {app.description}
           </p>
         </Link>
+        {feedback && (
+          <p className="mb-3 text-xs text-amber-700 dark:text-amber-300" role="status">
+            {feedback}
+          </p>
+        )}
       </div>
 
       <div>
@@ -59,7 +158,7 @@ export default function MiniAppCard({
             {app.category}
           </span>
           {app.version && (
-            <span className="rounded-[var(--yh-radius-pill)] px-2 py-0.5 text-[10px] font-medium text-[var(--yh-text-muted)] bg-[var(--yh-bg-muted)]">
+            <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--yh-text-muted)]">
               v{app.version}
             </span>
           )}

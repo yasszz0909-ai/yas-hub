@@ -61,8 +61,11 @@ export default function AuditLogsPage() {
     setLoading(true);
     setError(null);
 
+    const parsedPage = parseInt(searchParams.get("page") || "1", 10);
+    const currentPage = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+
     const params = new URLSearchParams();
-    params.set("page", pagination.page.toString());
+    params.set("page", currentPage.toString());
     params.set("limit", pagination.limit.toString());
 
     const search = searchParams.get("search") || "";
@@ -74,8 +77,14 @@ export default function AuditLogsPage() {
     const resourceType = searchParams.get("resourceType") || "";
     if (resourceType) params.set("resourceType", resourceType);
 
-    const adminUserId = searchParams.get("adminUserId") || "";
-    if (adminUserId) params.set("adminUserId", adminUserId);
+    const resourceId = searchParams.get("resourceId") || "";
+    if (resourceId) params.set("resourceId", resourceId);
+
+    const dateFrom = searchParams.get("dateFrom") || "";
+    if (dateFrom) params.set("dateFrom", dateFrom);
+
+    const dateTo = searchParams.get("dateTo") || "";
+    if (dateTo) params.set("dateTo", dateTo);
 
     const sortBy = searchParams.get("sortBy") || "created_at";
     params.set("sortBy", sortBy);
@@ -99,7 +108,7 @@ export default function AuditLogsPage() {
     } finally {
       setLoading(false);
     }
-  }, [pagination.page, pagination.limit, searchParams]);
+  }, [pagination.limit, searchParams]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -109,8 +118,15 @@ export default function AuditLogsPage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget as HTMLFormElement);
-    const search = formData.get("search") as string;
-    router.push(`/admin/audit-logs?search=${encodeURIComponent(search)}`);
+    const search = ((formData.get("search") as string) || "").trim();
+    const params = new URLSearchParams(searchParams.toString());
+    if (search) {
+      params.set("search", search);
+    } else {
+      params.delete("search");
+    }
+    params.set("page", "1");
+    router.push(`/admin/audit-logs?${params.toString()}`);
   };
 
   const handleFilterChange = (key: string, value: string) => {
@@ -152,14 +168,34 @@ export default function AuditLogsPage() {
     }
   };
 
+  const buildExportHref = (format: "csv" | "json") => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("format", format);
+    return `/api/admin/audit-logs?${params.toString()}`;
+  };
+
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-[var(--yh-text-primary)]">Audit Logs</h2>
           <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-            Riwayat tindakan administratif di platform Yas-Hub.
+            Riwayat tindakan administratif di platform Yas-Hub (retensi disarankan 1 tahun).
           </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={buildExportHref("csv")}
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+          >
+            Ekspor CSV
+          </a>
+          <a
+            href={buildExportHref("json")}
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+          >
+            Ekspor JSON
+          </a>
         </div>
       </div>
 
@@ -170,6 +206,7 @@ export default function AuditLogsPage() {
             Cari audit log
           </label>
           <input
+            key={searchParams.get("search") || ""}
             id="search"
             name="search"
             type="search"
@@ -180,7 +217,8 @@ export default function AuditLogsPage() {
         </div>
         <select
           name="action"
-          defaultValue={searchParams.get("action") || ""}
+          aria-label="Filter Aksi"
+          value={searchParams.get("action") || ""}
           onChange={(e) => handleFilterChange("action", e.target.value)}
           className="min-w-[150px] rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]"
         >
@@ -193,7 +231,8 @@ export default function AuditLogsPage() {
         </select>
         <select
           name="resourceType"
-          defaultValue={searchParams.get("resourceType") || ""}
+          aria-label="Filter Resource Type"
+          value={searchParams.get("resourceType") || ""}
           onChange={(e) => handleFilterChange("resourceType", e.target.value)}
           className="min-w-[150px] rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]"
         >
@@ -204,6 +243,28 @@ export default function AuditLogsPage() {
             </option>
           ))}
         </select>
+        <input
+          type="text"
+          aria-label="Filter Resource ID"
+          value={searchParams.get("resourceId") || ""}
+          onChange={(e) => handleFilterChange("resourceId", e.target.value.trim())}
+          placeholder="Resource ID..."
+          className="min-w-[150px] rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-2 text-sm text-[var(--yh-text-primary)]"
+        />
+        <input
+          type="date"
+          aria-label="Dari tanggal"
+          value={searchParams.get("dateFrom") || ""}
+          onChange={(e) => handleFilterChange("dateFrom", e.target.value)}
+          className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-2 text-sm text-[var(--yh-text-primary)]"
+        />
+        <input
+          type="date"
+          aria-label="Sampai tanggal"
+          value={searchParams.get("dateTo") || ""}
+          onChange={(e) => handleFilterChange("dateTo", e.target.value)}
+          className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-2 text-sm text-[var(--yh-text-primary)]"
+        />
       </form>
 
       {/* Table */}
@@ -254,24 +315,30 @@ export default function AuditLogsPage() {
                   {expandedLog === log.id && (
                     <tr>
                       <td colSpan={5} className="p-4 bg-[var(--yh-bg-secondary)]/30">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          {log.before_data && (
-                            <div>
-                              <h4 className="mb-2 text-sm font-medium text-[var(--yh-text-secondary)]">Data Sebelum</h4>
-                              <pre className="max-h-64 overflow-auto rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-secondary)] p-3 text-xs font-mono text-[var(--yh-text-secondary)]">
-                                {JSON.stringify(log.before_data, null, 2)}
-                              </pre>
-                            </div>
-                          )}
-                          {log.after_data && (
-                            <div>
-                              <h4 className="mb-2 text-sm font-medium text-[var(--yh-text-secondary)]">Data Sesudah</h4>
-                              <pre className="max-h-64 overflow-auto rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-secondary)] p-3 text-xs font-mono text-[var(--yh-text-secondary)]">
-                                {JSON.stringify(log.after_data, null, 2)}
-                              </pre>
-                            </div>
-                          )}
-                        </div>
+                        {log.before_data || log.after_data ? (
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            {log.before_data && (
+                              <div>
+                                <h4 className="mb-2 text-sm font-medium text-[var(--yh-text-secondary)]">Data Sebelum</h4>
+                                <pre className="max-h-64 overflow-auto rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-secondary)] p-3 text-xs font-mono text-[var(--yh-text-secondary)]">
+                                  {JSON.stringify(log.before_data, null, 2)}
+                                </pre>
+                              </div>
+                            )}
+                            {log.after_data && (
+                              <div>
+                                <h4 className="mb-2 text-sm font-medium text-[var(--yh-text-secondary)]">Data Sesudah</h4>
+                                <pre className="max-h-64 overflow-auto rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-secondary)] p-3 text-xs font-mono text-[var(--yh-text-secondary)]">
+                                  {JSON.stringify(log.after_data, null, 2)}
+                                </pre>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-[var(--yh-text-muted)]">
+                            Tidak ada detail perubahan.
+                          </p>
+                        )}
                       </td>
                     </tr>
                   )}

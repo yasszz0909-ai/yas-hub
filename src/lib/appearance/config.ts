@@ -1,8 +1,27 @@
 export const COLOR_MODES = ["light", "dark", "system"] as const;
 export type ColorMode = (typeof COLOR_MODES)[number];
 
-export const UI_STYLES = ["glass", "minimal", "aurora", "solid"] as const;
+export const UI_STYLES = [
+  "modern",
+  "glass",
+  "minimal",
+  "bento",
+  "gradient",
+] as const;
 export type UiStyle = (typeof UI_STYLES)[number];
+
+const LEGACY_UI_STYLE_MAP: Readonly<Record<string, UiStyle>> = Object.freeze({
+  aurora: "gradient",
+  solid: "modern",
+});
+
+export function migrateLegacyUiStyle(value: unknown): UiStyle | null {
+  if (typeof value !== "string") return null;
+  if ((UI_STYLES as readonly string[]).includes(value)) {
+    return value as UiStyle;
+  }
+  return LEGACY_UI_STYLE_MAP[value] ?? null;
+}
 
 export const ACCENT_COLORS = ["teal", "violet", "blue", "rose", "green"] as const;
 export type AccentColor = (typeof ACCENT_COLORS)[number];
@@ -68,6 +87,12 @@ export const COLOR_MODE_OPTIONS: readonly AppearanceOption<ColorMode>[] =
 export const UI_STYLE_OPTIONS: readonly AppearanceOption<UiStyle>[] =
   Object.freeze([
     {
+      value: "modern",
+      label: "Modern",
+      description:
+        "Permukaan tegas kontemporer dengan kontras jelas dan sudut presisi.",
+    },
+    {
       value: "glass",
       label: "Glass",
       description:
@@ -80,16 +105,16 @@ export const UI_STYLE_OPTIONS: readonly AppearanceOption<UiStyle>[] =
         "Bersih, datar, dan minim dekorasi dengan fokus penuh pada konten.",
     },
     {
-      value: "aurora",
-      label: "Aurora",
+      value: "bento",
+      label: "Bento",
       description:
-        "Nuansa futuristik dengan latar gradasi bercahaya dan halo aksen halus.",
+        "Kartu modular berstruktur grid dengan radius lembut dan batas halus.",
     },
     {
-      value: "solid",
-      label: "Solid",
+      value: "gradient",
+      label: "Gradient",
       description:
-        "Permukaan solid tegas dengan border jelas dan nol transparansi.",
+        "Nuansa futuristik dengan latar gradasi bercahaya dan halo aksen halus.",
     },
   ]);
 
@@ -198,9 +223,8 @@ export function sanitizeAppearance(raw: unknown): AppearancePreferences {
     colorMode: isOneOf(candidate.colorMode, COLOR_MODES)
       ? candidate.colorMode
       : DEFAULT_APPEARANCE.colorMode,
-    uiStyle: isOneOf(candidate.uiStyle, UI_STYLES)
-      ? candidate.uiStyle
-      : DEFAULT_APPEARANCE.uiStyle,
+    uiStyle:
+      migrateLegacyUiStyle(candidate.uiStyle) ?? DEFAULT_APPEARANCE.uiStyle,
     accentColor: isOneOf(candidate.accentColor, ACCENT_COLORS)
       ? candidate.accentColor
       : DEFAULT_APPEARANCE.accentColor,

@@ -2,24 +2,23 @@
 
 # Katalog Kandidat Source Code Open Source — Yas-Hub
 
-**Tanggal:** 2026-12-15  
+**Diperbarui:** 2026-12-18  
 **Referensi kebijakan:** `YASHUB_OPEN_SOURCE_POLICY.md`  
 **Target biaya:** Rp0  
-**Catatan:** Katalog ini hanya mencatat hasil audit kelayakan. **Tidak ada source code yang diintegrasikan ke workspace.** Tidak ada cloning, tidak ada penambahan dependency, tidak ada perubahan source code Yas-Hub.
 
 ---
 
 ## 1. Ringkasan status
 
-| MiniApp | Kandidat | URL | Lisensi | Status |
-|---------|----------|-----|---------|--------|
+| MiniApp | Kandidat / Implementasi | URL | Lisensi | Status |
+|---------|-------------------------|-----|---------|--------|
 | Kalkulator | react-calculator | https://github.com/fellipeutaka/react-calculator | MIT (terverifikasi) | REJECTED (roadmap) |
 | Catatan | ownlyst | https://github.com/narainkarthikv/ownlyst | MIT (terverifikasi) | REJECTED (roadmap) |
-| Cuaca | (belum diputuskan) | — | — | DEFERRED |
-| JSON Formatter | m-a-c-m/JsonFormatter | https://github.com/m-a-c-m/JsonFormatter | MIT (terverifikasi) | RECOMMENDED |
-| Regex Tester | Dianaekaaa/finch | https://github.com/Dianaekaaa/finch | MIT (terverifikasi) | RECOMMENDED |
-| QR Generator | rfoel/react-quick-response | https://github.com/rfoel/react-quick-response | MIT (terverifikasi) | NEEDS REVIEW |
-| File Converter (existing) | in-house (Yas-Hub sendiri) | — | — | IN-HOUSE |
+| Cuaca | Open-Meteo / MET Norway | https://open-meteo.com / https://api.met.no | CC BY 4.0 (lihat detail) | **DEFERRED** |
+| JSON Formatter | Implementasi in-house (terinspirasi m-a-c-m/JsonFormatter) | https://github.com/m-a-c-m/JsonFormatter | MIT (inspirasi) | **INTEGRATED (in-house)** |
+| Regex Tester | Implementasi in-house (terinspirasi Dianaekaaa/finch) | https://github.com/Dianaekaaa/finch | MIT (inspirasi) | **INTEGRATED (in-house)** |
+| QR Generator | Paket npm `qrcode` (in-house wrapper) | https://github.com/soldair/node-qrcode | MIT (terverifikasi) | **INTEGRATED** |
+| File Converter (existing) | in-house (Yas-Hub sendiri) | — | — | **INTEGRATED (in-house)** |
 
 ---
 
@@ -65,11 +64,12 @@
 | Kandidat alternatif | halil-yesilyurt/weatherly, riseansmal/weather-lite, ayam04/weather |
 | Lisensi alternatif | MIT (semua terverifikasi) |
 | Stack alternatif | Next.js 15/16, React 19/19.3, Tailwind v3/v4 |
-| Sumber data | Open-Meteo / MET Norway (CC BY 4.0 / NLOD 2.0) |
-| API key | Tidak perlu (semua kandidat) |
-| Biaya operasional | Rp0 (sumber data gratis), tetapi syarat komersial belum diverifikasi |
+| Sumber data | Open-Meteo (non-komersial saja) / MET Norway (komersial diizinkan dengan atribusi + `User-Agent`) |
+| API key | Tidak perlu (keduanya) |
+| Biaya operasional | Rp0 untuk non-komersial / fair-use caching |
+| **Hasil verifikasi resmi (2026-12-18)** | **Open-Meteo**: API publik gratis *hanya untuk penggunaan non-komersial* (CC BY 4.0, wajib atribusi `Weather data by Open-Meteo.com`, rate limit 600/menit, 5K/jam, 10K/hari); penggunaan komersial memerlukan langganan berbayar atau self-hosting. **MET Norway WeatherAPI**: penggunaan komersial *diizinkan* (CC BY 4.0, wajib atribusi dan tidak boleh menyiratkan dukungan Yr/NRK/MET Norway), tanpa API key tetapi *wajib* mengirim header `User-Agent` unik dengan kontak email/URL, direkomendasikan caching fair-use, tanpa SLA. |
 | **Status** | **DEFERRED** |
-| **Alasan** | Alternatif open-source dengan lisensi MIT dan tanpa API key ditemukan. Namun syarat penggunaan komersial data sumber (Open-Meteo via open-meteo.com, atau MET Norway via met.no) belum diverifikasi ke penyedia resmi. Jeda implementasi hingga syarat komersial jelas. Kandidat lama `CrankyHippo/react-weather-app` tetap REJECTED (lisensi tidak terverifikasi, stack usang, API key OpenWeatherMap eksternal). |
+| **Alasan** | Tetap berstatus `planned` / `coming-soon` sampai keputusan produk menetapkan penyedia data dan implementasi server proxy ber-`User-Agent` + caching. Kandidat lama `CrankyHippo/react-weather-app` tetap REJECTED. |
 
 ---
 

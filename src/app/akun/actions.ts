@@ -1,9 +1,16 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { isSupabaseConfigured } from "@/lib/supabase/client"
 import { redirect } from "next/navigation"
 
 export async function logout() {
+  if (!isSupabaseConfigured()) {
+    return {
+      error: "Layanan akun belum siap. Coba lagi nanti.",
+    }
+  }
+
   let signOutError: unknown
   try {
     const supabase = await createClient()

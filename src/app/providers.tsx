@@ -70,6 +70,8 @@ interface AuthContextType {
   session: Session | null
   loading: boolean
   authError: string | null
+  isAdmin: boolean
+  adminCheckLoading: boolean
   signOut: () => Promise<{ error: string | null }>
 }
 
@@ -78,6 +80,8 @@ const AuthContext = createContext<AuthContextType>({
   session: null,
   loading: true,
   authError: null,
+  isAdmin: false,
+  adminCheckLoading: false,
   signOut: async () => ({ error: "Fungsi autentikasi belum tersedia." }),
 })
 
@@ -285,6 +289,8 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [authError, setAuthError] = useState<string | null>(null)
   const [loading, setLoading] = useState(isSupabaseConfigured())
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminCheckLoading, setAdminCheckLoading] = useState(false)
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
@@ -346,6 +352,38 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
     }
   }, [])
 
+  useEffect(() => {
+    if (!user) {
+      return
+    }
+
+    let cancelled = false
+    const checkAdmin = async () => {
+      if (!cancelled) setAdminCheckLoading(true)
+      try {
+        const response = await fetch("/api/auth/admin-check")
+        if (!cancelled && response.ok) {
+          const data = await response.json()
+          setIsAdmin(data.isAdmin === true)
+        } else if (!cancelled) {
+          setIsAdmin(false)
+        }
+      } catch {
+        if (!cancelled) setIsAdmin(false)
+      } finally {
+        if (!cancelled) setAdminCheckLoading(false)
+      }
+    }
+
+    void checkAdmin()
+    return () => {
+      cancelled = true
+    }
+  }, [user])
+
+  const effectiveIsAdmin = user ? isAdmin : false
+  const effectiveAdminLoading = user ? adminCheckLoading : false
+
   const signOut = async () => {
     if (!isSupabaseConfigured()) {
       return { error: "Layanan akun belum siap. Coba lagi nanti." }
@@ -367,6 +405,8 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
 
     setSession(null)
     setUser(null)
+    setIsAdmin(false)
+    setAdminCheckLoading(false)
     setLoading(false)
     router.replace("/login")
     router.refresh()
@@ -374,7 +414,17 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, authError, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        loading,
+        authError,
+        isAdmin: effectiveIsAdmin,
+        adminCheckLoading: effectiveAdminLoading,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )

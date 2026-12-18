@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 interface MiniApp {
@@ -96,13 +95,32 @@ export default function MiniAppManagementPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingApp, setEditingApp] = useState<MiniApp | null>(null);
   const [deletingApp, setDeletingApp] = useState<MiniApp | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const isNewParam = searchParams.get("new") === "true";
+
+  useEffect(() => {
+    if (isNewParam) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setModalError(null);
+      setShowCreateModal(true);
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("new");
+      const qs = params.toString();
+      router.replace(qs ? `/admin/mini-apps?${qs}` : "/admin/mini-apps", { scroll: false });
+    }
+  }, [isNewParam, router, searchParams]);
 
   const fetchApps = useCallback(async () => {
     setLoading(true);
     setError(null);
 
+    const parsedPage = parseInt(searchParams.get("page") || "1", 10);
+    const currentPage = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+
     const params = new URLSearchParams();
-    params.set("page", pagination.page.toString());
+    params.set("page", currentPage.toString());
     params.set("limit", pagination.limit.toString());
 
     const search = searchParams.get("search") || "";
@@ -139,7 +157,7 @@ export default function MiniAppManagementPage() {
     } finally {
       setLoading(false);
     }
-  }, [pagination.page, pagination.limit, searchParams]);
+  }, [pagination.limit, searchParams]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -149,8 +167,15 @@ export default function MiniAppManagementPage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget as HTMLFormElement);
-    const search = formData.get("search") as string;
-    router.push(`/admin/mini-apps?search=${encodeURIComponent(search)}`);
+    const search = ((formData.get("search") as string) || "").trim();
+    const params = new URLSearchParams(searchParams.toString());
+    if (search) {
+      params.set("search", search);
+    } else {
+      params.delete("search");
+    }
+    params.set("page", "1");
+    router.push(`/admin/mini-apps?${params.toString()}`);
   };
 
   const handleFilterChange = (key: string, value: string) => {
@@ -171,22 +196,28 @@ export default function MiniAppManagementPage() {
   };
 
   const handleCreate = async (formData: FormData) => {
+    setModalError(null);
+    setSubmitting(true);
+    const rawSortOrder = parseInt((formData.get("sortOrder") as string) || "", 10);
+    const implStatus = formData.get("implementationStatus") as "implemented" | "planned";
+    const rawEntryPoint = ((formData.get("entryPoint") as string) || "").trim();
+
     const data = {
-      id: formData.get("id") as string,
-      slug: formData.get("slug") as string,
-      name: formData.get("name") as string,
-      description: formData.get("description") as string,
+      id: ((formData.get("id") as string) || "").trim(),
+      slug: ((formData.get("slug") as string) || "").trim(),
+      name: ((formData.get("name") as string) || "").trim(),
+      description: ((formData.get("description") as string) || "").trim(),
       category: formData.get("category") as string,
-      implementationStatus: formData.get("implementationStatus") as "implemented" | "planned",
+      implementationStatus: implStatus,
       availabilityStatus: formData.get("availabilityStatus") as MiniApp["availability_status"],
-      version: formData.get("version") as string,
-      icon: formData.get("icon") as string,
+      version: ((formData.get("version") as string) || "").trim(),
+      icon: ((formData.get("icon") as string) || "").trim(),
       authRequired: formData.get("authRequired") === "on",
-      entryPoint: formData.get("entryPoint") as string,
-      tags: (formData.get("tags") as string).split(",").map((t) => t.trim()).filter(Boolean),
-      permissions: (formData.get("permissions") as string).split(",").map((t) => t.trim()).filter(Boolean),
-      author: formData.get("author") as string,
-      sortOrder: parseInt(formData.get("sortOrder") as string, 10) || 0,
+      entryPoint: implStatus === "planned" ? null : rawEntryPoint || null,
+      tags: ((formData.get("tags") as string) || "").split(",").map((t) => t.trim()).filter(Boolean),
+      permissions: ((formData.get("permissions") as string) || "").split(",").map((t) => t.trim()).filter(Boolean),
+      author: ((formData.get("author") as string) || "").trim() || "Yas-Hub Team",
+      sortOrder: Number.isFinite(rawSortOrder) ? rawSortOrder : 0,
     };
 
     try {
@@ -205,53 +236,37 @@ export default function MiniAppManagementPage() {
       setShowCreateModal(false);
       fetchApps();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal membuat MiniApp");
+      setModalError(err instanceof Error ? err.message : "Gagal membuat MiniApp");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleUpdate = async (formData: FormData) => {
     if (!editingApp) return;
 
-    const data: Record<string, unknown> = {};
-    const fields = [
-      "slug",
-      "name",
-      "description",
-      "category",
-      "implementationStatus",
-      "availabilityStatus",
-      "version",
-      "icon",
-      "authRequired",
-      "entryPoint",
-      "tags",
-      "permissions",
-      "author",
-      "sortOrder",
-    ];
+    setModalError(null);
+    setSubmitting(true);
+    const rawSortOrder = parseInt((formData.get("sortOrder") as string) || "", 10);
+    const implStatus = formData.get("implementationStatus") as "implemented" | "planned";
+    const rawEntryPoint = ((formData.get("entryPoint") as string) || "").trim();
 
-    fields.forEach((field) => {
-      const value = formData.get(field);
-      if (value !== null && value !== "") {
-        if (field === "tags" || field === "permissions") {
-          data[field] = (value as string).split(",").map((t) => t.trim()).filter(Boolean);
-        } else if (field === "authRequired") {
-          data[field] = value === "on";
-        } else if (field === "sortOrder") {
-          data[field] = parseInt(value as string, 10);
-        } else if (field === "implementationStatus") {
-          data["implementation_status"] = value;
-        } else if (field === "availabilityStatus") {
-          data["availability_status"] = value;
-        } else if (field === "entryPoint") {
-          data["entry_point"] = value || null;
-        } else if (field === "sortOrder") {
-          data["sort_order"] = parseInt(value as string, 10);
-        } else {
-          data[field] = value;
-        }
-      }
-    });
+    const data = {
+      slug: ((formData.get("slug") as string) ?? editingApp.slug).trim(),
+      name: ((formData.get("name") as string) ?? editingApp.name).trim(),
+      description: ((formData.get("description") as string) ?? editingApp.description).trim(),
+      category: formData.get("category") as string,
+      implementationStatus: implStatus,
+      availabilityStatus: formData.get("availabilityStatus") as MiniApp["availability_status"],
+      version: ((formData.get("version") as string) ?? editingApp.version).trim(),
+      icon: ((formData.get("icon") as string) ?? editingApp.icon).trim(),
+      authRequired: formData.get("authRequired") === "on",
+      entryPoint: implStatus === "planned" ? null : rawEntryPoint || null,
+      tags: ((formData.get("tags") as string) || "").split(",").map((t) => t.trim()).filter(Boolean),
+      permissions: ((formData.get("permissions") as string) || "").split(",").map((t) => t.trim()).filter(Boolean),
+      author: ((formData.get("author") as string) || "").trim() || "Yas-Hub Team",
+      sortOrder: Number.isFinite(rawSortOrder) ? rawSortOrder : editingApp.sort_order,
+    };
 
     try {
       const response = await fetch(`/api/admin/mini-apps/${editingApp.id}`, {
@@ -269,12 +284,17 @@ export default function MiniAppManagementPage() {
       setEditingApp(null);
       fetchApps();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal memperbarui MiniApp");
+      setModalError(err instanceof Error ? err.message : "Gagal memperbarui MiniApp");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleDelete = async () => {
     if (!deletingApp) return;
+
+    setModalError(null);
+    setSubmitting(true);
 
     try {
       const response = await fetch(`/api/admin/mini-apps/${deletingApp.id}`, {
@@ -290,7 +310,9 @@ export default function MiniAppManagementPage() {
       setDeletingApp(null);
       fetchApps();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal menonaktifkan MiniApp");
+      setModalError(err instanceof Error ? err.message : "Gagal menonaktifkan MiniApp");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -314,7 +336,11 @@ export default function MiniAppManagementPage() {
           </p>
         </div>
         <button
-          onClick={() => setShowCreateModal(true)}
+          type="button"
+          onClick={() => {
+            setModalError(null);
+            setShowCreateModal(true);
+          }}
           className="rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]"
         >
           Tambah MiniApp
@@ -328,6 +354,7 @@ export default function MiniAppManagementPage() {
             Cari MiniApp
           </label>
           <input
+            key={searchParams.get("search") || ""}
             id="search"
             name="search"
             type="search"
@@ -338,7 +365,8 @@ export default function MiniAppManagementPage() {
         </div>
         <select
           name="category"
-          defaultValue={searchParams.get("category") || ""}
+          aria-label="Filter Kategori"
+          value={searchParams.get("category") || ""}
           onChange={(e) => handleFilterChange("category", e.target.value)}
           className="min-w-[150px] rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]"
         >
@@ -351,7 +379,8 @@ export default function MiniAppManagementPage() {
         </select>
         <select
           name="implementationStatus"
-          defaultValue={searchParams.get("implementationStatus") || ""}
+          aria-label="Filter Status Implementasi"
+          value={searchParams.get("implementationStatus") || ""}
           onChange={(e) => handleFilterChange("implementationStatus", e.target.value)}
           className="min-w-[150px] rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]"
         >
@@ -364,7 +393,8 @@ export default function MiniAppManagementPage() {
         </select>
         <select
           name="availabilityStatus"
-          defaultValue={searchParams.get("availabilityStatus") || ""}
+          aria-label="Filter Status Ketersediaan"
+          value={searchParams.get("availabilityStatus") || ""}
           onChange={(e) => handleFilterChange("availabilityStatus", e.target.value)}
           className="min-w-[150px] rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]"
         >
@@ -418,13 +448,21 @@ export default function MiniAppManagementPage() {
                   <td className="p-4">
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => setEditingApp(app)}
+                        type="button"
+                        onClick={() => {
+                          setModalError(null);
+                          setEditingApp(app);
+                        }}
                         className="rounded-[var(--yh-radius-control)] px-3 py-1.5 text-xs font-medium text-[var(--yh-accent-text)] hover:bg-[var(--yh-accent-soft)] transition-colors"
                       >
                         Edit
                       </button>
                       <button
-                        onClick={() => setDeletingApp(app)}
+                        type="button"
+                        onClick={() => {
+                          setModalError(null);
+                          setDeletingApp(app);
+                        }}
                         className="rounded-[var(--yh-radius-control)] px-3 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors"
                       >
                         Nonaktifkan
@@ -469,10 +507,15 @@ export default function MiniAppManagementPage() {
           <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[var(--yh-radius-card)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)]" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-xl font-bold text-[var(--yh-text-primary)]">Tambah MiniApp Baru</h3>
-              <button onClick={() => setShowCreateModal(false)} className="text-[var(--yh-text-muted)] hover:text-[var(--yh-text-primary)]">
+              <button type="button" onClick={() => setShowCreateModal(false)} className="text-[var(--yh-text-muted)] hover:text-[var(--yh-text-primary)]" aria-label="Tutup modal">
                 ✕
               </button>
             </div>
+            {modalError && (
+              <div role="alert" className="mb-4 rounded-[var(--yh-radius-control)] border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+                {modalError}
+              </div>
+            )}
             <form onSubmit={(e) => { e.preventDefault(); handleCreate(new FormData(e.currentTarget)); }}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -549,8 +592,8 @@ export default function MiniAppManagementPage() {
                 <button type="button" onClick={() => setShowCreateModal(false)} className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]">
                   Batal
                 </button>
-                <button type="submit" className="rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]">
-                  Buat MiniApp
+                <button type="submit" disabled={submitting} className="rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed">
+                  {submitting ? "Menyimpan..." : "Buat MiniApp"}
                 </button>
               </div>
             </form>
@@ -564,10 +607,15 @@ export default function MiniAppManagementPage() {
           <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[var(--yh-radius-card)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)]" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-xl font-bold text-[var(--yh-text-primary)]">Edit MiniApp: {editingApp.name}</h3>
-              <button onClick={() => setEditingApp(null)} className="text-[var(--yh-text-muted)] hover:text-[var(--yh-text-primary)]">
+              <button type="button" onClick={() => setEditingApp(null)} className="text-[var(--yh-text-muted)] hover:text-[var(--yh-text-primary)]" aria-label="Tutup modal">
                 ✕
               </button>
             </div>
+            {modalError && (
+              <div role="alert" className="mb-4 rounded-[var(--yh-radius-control)] border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+                {modalError}
+              </div>
+            )}
             <form onSubmit={(e) => { e.preventDefault(); handleUpdate(new FormData(e.currentTarget)); }}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -639,8 +687,8 @@ export default function MiniAppManagementPage() {
                 <button type="button" onClick={() => setEditingApp(null)} className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]">
                   Batal
                 </button>
-                <button type="submit" className="rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]">
-                  Simpan Perubahan
+                <button type="submit" disabled={submitting} className="rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed">
+                  {submitting ? "Menyimpan..." : "Simpan Perubahan"}
                 </button>
               </div>
             </form>
@@ -653,6 +701,11 @@ export default function MiniAppManagementPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setDeletingApp(null)}>
           <div className="w-full max-w-md rounded-[var(--yh-radius-card)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)]" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-xl font-bold text-[var(--yh-text-primary)]">Nonaktifkan MiniApp</h3>
+            {modalError && (
+              <div role="alert" className="mt-4 rounded-[var(--yh-radius-control)] border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+                {modalError}
+              </div>
+            )}
             <p className="mt-4 text-[var(--yh-text-secondary)]">
               Apakah Anda yakin ingin menonaktifkan <strong>{deletingApp.name}</strong>?
               MiniApp akan diberi status <code className="bg-[var(--yh-bg-muted)] px-1.5 py-0.5 rounded text-sm">deprecated</code>
@@ -662,11 +715,11 @@ export default function MiniAppManagementPage() {
               Tindakan ini bersifat soft delete. Data MiniApp tetap tersimpan dan dapat dipulihkan melalui database.
             </p>
             <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setDeletingApp(null)} className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]">
+              <button type="button" onClick={() => setDeletingApp(null)} className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]">
                 Batal
               </button>
-              <button onClick={handleDelete} className="rounded-[var(--yh-radius-control)] border border-red-500 bg-red-500/10 px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-500/20">
-                Ya, Nonaktifkan
+              <button type="button" disabled={submitting} onClick={handleDelete} className="rounded-[var(--yh-radius-control)] border border-red-500 bg-red-500/10 px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-500/20 disabled:opacity-50 disabled:cursor-not-allowed">
+                {submitting ? "Memproses..." : "Ya, Nonaktifkan"}
               </button>
             </div>
           </div>

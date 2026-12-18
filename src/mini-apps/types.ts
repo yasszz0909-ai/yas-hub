@@ -19,6 +19,36 @@ export type MiniAppCategory =
   | "Games"
   | "Informasi";
 
+export type MiniAppPermissionId =
+  | "storage:local"
+  | "storage:cloud"
+  | "file:read"
+  | "file:write"
+  | "notifications"
+  | "camera";
+
+export interface MiniAppDependency {
+  id: string;
+  minVersion?: string;
+  optional?: boolean;
+  conflictsWith?: string[];
+}
+
+export interface MiniAppChangelogEntry {
+  version: string;
+  date: string;
+  summary: string;
+  changes: string[];
+  breaking?: boolean;
+}
+
+export interface MiniAppSourceAttribution {
+  type: "in-house" | "open-source";
+  name?: string;
+  license?: string;
+  url?: string;
+}
+
 export interface MiniApp {
   id: string;
   slug: string;
@@ -33,6 +63,9 @@ export interface MiniApp {
   entryPoint?: string;
   tags?: string[];
   permissions?: string[];
+  dependencies?: MiniAppDependency[];
+  changelog?: MiniAppChangelogEntry[];
+  sourceAttribution?: MiniAppSourceAttribution;
   author?: string;
   createdAt: string;
   updatedAt: string;

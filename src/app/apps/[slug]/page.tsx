@@ -3,8 +3,11 @@ import type { Metadata } from "next"
 import { isSupabaseConfigured } from "@/lib/supabase/client"
 import { createClient } from "@/lib/supabase/server"
 import { getMiniAppElement } from "@/mini-apps/entry-points"
-import { getDynamicMiniAppBySlug, getRoute } from "@/mini-apps/dynamic-registry"
+import { getDynamicMiniAppBySlug } from "@/mini-apps/dynamic-registry"
 import { MiniAppShell } from "@/mini-apps/shell"
+import MiniAppControls from "@/components/mini-apps/MiniAppControls"
+import PermissionGate from "@/components/mini-apps/PermissionGate"
+import MiniAppChangelog from "@/components/mini-apps/MiniAppChangelog"
 
 export async function generateMetadata({
   params,
@@ -55,8 +58,18 @@ export default async function MiniAppPage({
   const miniAppElement = getMiniAppElement(app.entryPoint)
 
   if (!miniAppElement) {
-    throw new Error(
-      `MiniApp "${app.name}" (slug: ${app.slug}) references an unregistered entryPoint "${app.entryPoint}".`
+    return (
+      <MiniAppShell
+        title={app.name}
+        description={app.description}
+        category={app.category}
+        version={app.version}
+        backHref="/apps"
+        backLabel="Mini-App"
+        error={`MiniApp "${app.name}" belum memiliki komponen antarmuka yang terdaftar untuk entry point "${app.entryPoint || "-"}".`}
+      >
+        {null}
+      </MiniAppShell>
     )
   }
 
@@ -69,7 +82,21 @@ export default async function MiniAppPage({
       backHref="/apps"
       backLabel="Mini-App"
     >
+      <MiniAppControls
+        miniAppId={app.id}
+        miniAppName={app.name}
+        latestVersion={app.version}
+      />
       {miniAppElement}
+      <PermissionGate
+        miniAppId={app.id}
+        declaredPermissions={app.permissions ?? []}
+      />
+      <MiniAppChangelog
+        version={app.version}
+        changelog={app.changelog}
+        sourceAttribution={app.sourceAttribution}
+      />
     </MiniAppShell>
   )
 }

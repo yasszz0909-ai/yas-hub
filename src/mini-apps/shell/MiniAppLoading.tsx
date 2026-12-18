@@ -1,19 +1,25 @@
-"use client"
+"use client";
 
 export default function MiniAppLoading() {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex flex-col items-center justify-center py-16 text-center"
+      aria-label="Memuat mini-app"
+      className="space-y-4 py-4"
     >
-      <div
-        aria-hidden="true"
-        className="mb-4 h-8 w-8 animate-spin rounded-full border-2 border-[var(--yh-border-strong)] border-t-[var(--yh-accent)]"
-      />
-      <p className="text-sm text-[var(--yh-text-secondary)]">
+      <div className="flex flex-wrap gap-2">
+        <div className="h-9 w-24 animate-pulse rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-muted)]" />
+        <div className="h-9 w-24 animate-pulse rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-muted)]" />
+        <div className="h-9 w-20 animate-pulse rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-muted)]" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="h-44 animate-pulse rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-muted)]/70" />
+        <div className="h-44 animate-pulse rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-muted)]/70" />
+      </div>
+      <p className="text-center text-xs text-[var(--yh-text-muted)]">
         Memuat mini-app...
       </p>
     </div>
-  )
+  );
 }

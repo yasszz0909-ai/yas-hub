@@ -23,6 +23,7 @@ const FOCUSABLE_ELEMENT_SELECTOR = [
 const drawerItems = [
   { title: "Dashboard", href: "/" },
   { title: "Jelajahi Mini-App", href: "/apps" },
+  { title: "Favorit", href: "/favorit" },
   { title: "Pengaturan", href: "/pengaturan" },
   { title: "Akun", href: "/akun" },
 ]
@@ -40,7 +41,7 @@ function NavList({
   const allItems = [...drawerItems, ...adminItems]
   return (
     <nav className="space-y-1 p-4" aria-label="Navigasi utama">
-      {drawerItems.map((item) => {
+      {allItems.map((item) => {
         const isActive =
           item.href === "/"
             ? pathname === "/"
@@ -83,39 +84,9 @@ export default function SidebarDrawer({
   const drawerRef = useRef<HTMLElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const wasOpen = useRef(false)
-  const { user, signOut, loading, authError } = useAuth()
+  const { user, signOut, loading, authError, isAdmin, adminCheckLoading } = useAuth()
   const [logoutError, setLogoutError] = useState("")
   const [loggingOut, setLoggingOut] = useState(false)
-  const [isAdmin, setIsAdmin] = useState(false)
-  const [adminCheckLoading, setAdminCheckLoading] = useState(true)
-
-  useEffect(() => {
-    if (!user) {
-      setTimeout(() => {
-        setIsAdmin(false)
-        setAdminCheckLoading(false)
-      }, 0)
-      return
-    }
-
-    const checkAdmin = async () => {
-      try {
-        const response = await fetch("/api/auth/admin-check")
-        if (response.ok) {
-          const data = await response.json()
-          setIsAdmin(data.isAdmin === true)
-        } else {
-          setIsAdmin(false)
-        }
-      } catch {
-        setIsAdmin(false)
-      } finally {
-        setAdminCheckLoading(false)
-      }
-    }
-
-    checkAdmin()
-  }, [user])
 
   const handleClose = useCallback(() => {
     onClose()
@@ -296,7 +267,7 @@ export default function SidebarDrawer({
           </button>
         </div>
         <div className="flex-1 overflow-y-auto">
-          <NavList pathname={pathname} isAdmin={isAdmin} />
+          <NavList pathname={pathname} isAdmin={!adminCheckLoading && isAdmin} />
         </div>
         {accountFooter(false)}
       </aside>
@@ -350,7 +321,7 @@ export default function SidebarDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          <NavList pathname={pathname} onNavigate={handleClose} isAdmin={isAdmin} />
+          <NavList pathname={pathname} onNavigate={handleClose} isAdmin={!adminCheckLoading && isAdmin} />
         </div>
 
         {accountFooter(true)}

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 
 export interface AdminCheckResult {
   isAdmin: boolean;
@@ -12,6 +13,10 @@ export interface AdminCheckResult {
  * Tidak mempercayai role dari client state atau request body.
  */
 export async function checkAdminStatus(): Promise<AdminCheckResult> {
+  if (!isSupabaseConfigured()) {
+    return { isAdmin: false, userId: null, error: "Supabase not configured" };
+  }
+
   try {
     const supabase = await createClient();
 
@@ -30,7 +35,13 @@ export async function checkAdminStatus(): Promise<AdminCheckResult> {
     const { data, error } = await supabase.rpc("is_admin");
 
     if (error) {
-      console.error("Error checking admin status:", error);
+      const isSchemaMissing =
+        error.code === "PGRST202" ||
+        error.message?.includes("schema cache") ||
+        error.message?.includes("does not exist");
+      if (!isSchemaMissing) {
+        console.error("Error checking admin status:", error);
+      }
       return { isAdmin: false, userId: user.id, error: "Admin check failed" };
     }
 

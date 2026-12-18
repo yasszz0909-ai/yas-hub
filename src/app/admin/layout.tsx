@@ -1,7 +1,11 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { requireAdmin, isAdminResult } from "@/lib/admin-auth";
 import SectionTitle from "@/components/Common/SectionTitle";
+import AdminNav from "./AdminNav";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({
   children,
@@ -41,30 +45,10 @@ export default async function AdminLayout({
           />
         </header>
 
-        <nav aria-label="Admin navigation" className="mb-8 flex flex-wrap gap-3">
-          <Link
-            href="/admin"
-            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]"
-            aria-current="page"
-          >
-            Overview
-          </Link>
-          <Link
-            href="/admin/mini-apps"
-            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-          >
-            MiniApp Management
-          </Link>
-          <Link
-            href="/admin/audit-logs"
-            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-          >
-            Audit Logs
-          </Link>
-        </nav>
+        <AdminNav />
 
         <div className="rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-[var(--yh-space-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)]">
-          {children}
+          <Suspense fallback={null}>{children}</Suspense>
         </div>
       </div>
     </div>

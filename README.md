@@ -1,86 +1,69 @@
-# Startup - Free Next.js Startup Website Template
+# Yas-Hub — Satu Hub, Banyak Dunia
 
-Startup is a free, open-source, and premium-quality [**Next.js startup website template**](https://nextjstemplates.com/templates/startup) that comes with everything you need to launch a startup, business, or SaaS website, including all essential sections, components, and pages.
+Platform **MultiApp & MiniApp** modern, ringan, dan terpusat berbasis **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, dan **Supabase (Auth SSR + PostgreSQL RLS)**.
 
-If you're looking for a high-quality and visually appealing, feature-rich Next.js Template for your next startup, SaaS, or business website, this is the perfect choice and starting point for you!
+## Fitur Utama
 
-### ✨ Key Features
+- **4 MiniApp Aktif (100% Lokal di Browser)**:
+  - **File Converter** (`/apps/file-converter`) — konversi gambar, teks, dan data lokal tanpa unggah ke server.
+  - **JSON Formatter** (`/apps/json-formatter`) — pretty print (2/4/tab), minify, validasi dengan baris/kolom error, sort keys, salin, dan unduh `.json`.
+  - **Regex Tester** (`/apps/regex-tester`) — flag `g/i/m/s/u`, preset, sorotan kecocokan, capture groups, deteksi quantifier bersarang, serta isolasi **Web Worker dengan timeout perlindungan ReDoS**.
+  - **QR Generator** (`/apps/qr-generator`) — mode URL, teks, dan Wi-Fi menggunakan paket MIT `qrcode`, ekspor PNG dan SVG.
+  - **Cuaca** (`/apps/weather`) — **DEFERRED** (`planned` / `coming-soon`) menunggu keputusan lisensi data cuaca komersial.
+- **Appearance Studio**: 5 gaya UI independen (`Modern`, `Glass`, `Minimal`, `Bento`, `Gradient`), 3 mode warna (`Light`, `Dark`, `System`), 5 aksen, 3 kepadatan, dan kontrol animasi. Mendukung migrasi otomatis preferensi lama (`aurora` → `gradient`, `solid` → `modern`).
+- **Google OAuth Only**: Login dan registrasi eksklusif melalui Google OAuth (Supabase Auth SSR). Tidak ada email/password, OTP, forgot password, atau reset password.
+- **Platform Features**: Favorit (`/favorit`), Pengumuman dengan tanda sudah dibaca, Instalasi & status aktif/nonaktif MiniApp, Izin eksplisit per kapabilitas (`PermissionGate`), Riwayat Versi & Changelog, serta Admin Center (`/admin`) lengkap (Overview + analitik real tanpa dummy, MiniApp Management, Announcements, Users, Audit Logs + ekspor CSV/JSON).
 
-- Crafted for Startup and SaaS Business
-- Next.js and Tailwind CSS
-- All Essential Business Sections and Pages
-- High-quality and Clean Design
-- Dark and Light Version
-- TypeScript Support
-and Much More ...
+## Konfigurasi Environment
 
-### 🙌 Detailed comparison between the Free and Pro versions of Startup
+Salin `.env.example` ke `.env.local`:
 
-| Feature             | Free | Pro |
-|---------------------|------------|----------|
-| Next.js Landing Page             | ✅ Yes      | ✅ Yes      |
-| All The Integrations - Auth, DB, Payments, Blog and many more ...             | ❌ No      | ✅ Yes |
-| Homepage Variations             | 1      | 2 |
-| Additional SaaS Pages and Components             | ❌ No      | ✅ Yes |
-| Functional Blog with Sanity       | ❌ No      | ✅ Yes |
-| Use with Commercial Projects            | ✅ Yes      | ✅ Yes      |
-| Lifetime Free Updates             | ✅ Yes      | ✅ Yes |
-| Email Support       | ❌ No         | ✅ Yes       |
-| Community Support         | ✅ Yes         | ✅ Yes       |
+```env
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+# Opsional (server-only, jangan gunakan prefix NEXT_PUBLIC_)
+SUPABASE_SERVICE_ROLE_KEY=
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
+NEXT_PUBLIC_SENTRY_DSN=
+SENTRY_DSN=
+```
 
-### [🔥 Get Startup Pro](https://nextjstemplates.com/templates/saas-starter-startup)
+> Tanpa konfigurasi Supabase, katalog publik tetap berjalan dengan fallback statis yang aman.
 
-[![Startup Pro](https://raw.githubusercontent.com/NextJSTemplates/startup-nextjs/main/startup-pro.webp)](https://nextjstemplates.com/templates/saas-starter-startup)
+## Migrasi Database (Manual)
 
-Startup Pro - Expertly crafted for fully-functional, high-performing SaaS startup websites. Comes with with Authentication, Database, Blog, and all the essential integrations necessary for SaaS business sites.
+Tinjau lalu jalankan secara manual di Supabase Dashboard → SQL Editor sesuai urutan di `docs/security/FINAL_SUPABASE_MIGRATION_GUIDE.md`:
 
-- [🚀 View Free Demo](https://startup.nextjstemplates.com/)
+1. `supabase/security-final.sql`
+2. `supabase/favorites.sql`
+3. `supabase/migrations/20261218_001_announcements.sql`
+4. `supabase/migrations/20261218_002_user_miniapp_status.sql`
+5. `supabase/migrations/20261218_003_user_permissions.sql`
+6. `supabase/migrations/20261218_004_miniapp_versions.sql`
+7. `supabase/migrations/20261218_005_audit_log_retention.sql`
+8. `supabase/migrations/20261218_006_analytics_events.sql`
 
-- [🚀 View Pro Demo](https://startup-pro.nextjstemplates.com/)
+## Skrip Pengembangan & Validasi
 
-- [📦 Download](https://nextjstemplates.com/templates/startup)
+```bash
+npm run dev
+npm run lint
+npx tsc --noEmit
+NODE_ENV=production npm run build
+node --test tests/core.test.mjs
+```
 
-- [🔥 Get Pro](https://nextjstemplates.com/templates/saas-starter-startup)
+## Dokumentasi
 
-- [🔌 Documentation](https://nextjstemplates.com/docs)
+- `YASHUB_PRODUCT_SPECIFICATION.md` — Spesifikasi produk & batas ruang lingkup
+- `YASHUB_MINIAPP_DEVELOPMENT_GUIDE.md` — Panduan membuat MiniApp baru
+- `YASHUB_OPEN_SOURCE_CATALOG.md` — Status lisensi & sumber kode terbuka
+- `YASHUB_OPEN_SOURCE_POLICY.md` — Kebijakan lisensi open-source
+- `docs/security/FINAL_SUPABASE_MIGRATION_GUIDE.md` — Urutan & verifikasi migrasi database
+- `docs/security/ADMIN_BOOTSTRAP_GUIDE.md` — Panduan bootstrap Admin pertama
+- `CONTRIBUTING.md` & `CHANGELOG.md`
 
-### ⚡ Deploy Now
+## Lisensi
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNextJSTemplates%2Fstartup-nextjs)
-
-[![Deploy with Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/NextJSTemplates/startup-nextjs)
-
-### 📄 License
-
-Startup is 100% free and open-source, feel free to use with your personal and commercial projects.
-
-### 💜 Support
-
-If you like the template, please star this repository to inspire the team to create more stuff like this and reach more users like you!
-
-### ✨ Explore and Download - Free [Next.js Templates](https://nextjstemplates.com)
-
-### Update Log
-
-**17 November 2026**
-
-- Upgrade dependencies.
-- Fixed some code and config changes needed for the new versions.
-
-**03 December 2025**
-
-- Upgrade to Next.js 16
-- Fixed video modal issue
-
-**10 April 2025**
-
-- Fix peer deps issue with Next.js 15
-- Upgrade to tailwind v4
-- Refactored blog cards for handling edge cases(text ellipsis on bio, keeping author details at the bottom etc.)
-- Re-wrote blog details page with icons separation, fallback author image and better markup.
-- Fixed duplicate key errors on homepage.
-- Separated icons on theme-switcher button, and refactored scroll-to-top button.
-
-**29 Jan 2025**
-
-- Upgraded to Next.js 15
+Lihat file `LICENSE`.

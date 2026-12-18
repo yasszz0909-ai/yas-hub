@@ -1,3 +1,5 @@
+import type { MiniAppPermissionId } from "./types";
+
 export const MINIAPP_CATEGORIES: readonly string[] = [
   "Productivity",
   "Utilities",
@@ -55,4 +57,67 @@ export const AVAILABILITY_STATUS_COLORS: Record<string, string> = {
   deprecated: "bg-[var(--yh-bg-muted)] text-[var(--yh-text-muted)]",
 };
 
-export const MINIAPP_VERSION_REGEX = /^\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?(\+[a-zA-Z0-9.-]+)?$/;
+export const MINIAPP_VERSION_REGEX =
+  /^\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?(\+[a-zA-Z0-9.-]+)?$/;
+
+export interface PermissionDefinition {
+  id: MiniAppPermissionId;
+  label: string;
+  description: string;
+  risk: "low" | "medium" | "high";
+}
+
+export const KNOWN_PERMISSIONS: readonly PermissionDefinition[] = Object.freeze([
+  {
+    id: "storage:local",
+    label: "Penyimpanan Lokal",
+    description:
+      "Menyimpan preferensi atau riwayat sementara di browser perangkat Anda (localStorage).",
+    risk: "low",
+  },
+  {
+    id: "storage:cloud",
+    label: "Penyimpanan Cloud",
+    description:
+      "Menyimpan atau menyinkronkan data MiniApp ke akun cloud Yas-Hub Anda.",
+    risk: "medium",
+  },
+  {
+    id: "file:read",
+    label: "Baca File Lokal",
+    description:
+      "Membaca file yang secara eksplisit Anda pilih atau seret ke dalam MiniApp untuk diproses di browser.",
+    risk: "low",
+  },
+  {
+    id: "file:write",
+    label: "Unduh / Simpan File",
+    description:
+      "Membuat file hasil pemrosesan untuk Anda unduh ke perangkat Anda.",
+    risk: "low",
+  },
+  {
+    id: "notifications",
+    label: "Notifikasi",
+    description:
+      "Menampilkan pemberitahuan terkait aktivitas atau hasil tugas MiniApp.",
+    risk: "medium",
+  },
+  {
+    id: "camera",
+    label: "Kamera",
+    description:
+      "Mengakses kamera perangkat (misalnya untuk pemindaian kode) hanya saat Anda mengizinkan.",
+    risk: "high",
+  },
+]);
+
+export const KNOWN_PERMISSION_IDS: readonly string[] = KNOWN_PERMISSIONS.map(
+  (p) => p.id
+);
+
+export function getPermissionDefinition(
+  id: string
+): PermissionDefinition | undefined {
+  return KNOWN_PERMISSIONS.find((p) => p.id === id);
+}

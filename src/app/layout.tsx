@@ -28,7 +28,8 @@ export const metadata: Metadata = {
 
 const APPEARANCE_BOOTSTRAP_SCRIPT = `(() => {
   const colorModes = ["light", "dark", "system"];
-  const uiStyles = ["glass", "minimal", "aurora", "solid"];
+  const uiStyles = ["modern", "glass", "minimal", "bento", "gradient"];
+  const legacyUiStyleMap = { aurora: "gradient", solid: "modern" };
   const accents = ["teal", "violet", "blue", "rose", "green"];
   const densities = ["compact", "comfortable", "spacious"];
   const motions = ["on", "reduced", "off"];
@@ -45,7 +46,11 @@ const APPEARANCE_BOOTSTRAP_SCRIPT = `(() => {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
         if (colorModes.includes(parsed.colorMode)) colorMode = parsed.colorMode;
-        if (uiStyles.includes(parsed.uiStyle)) uiStyle = parsed.uiStyle;
+        if (uiStyles.includes(parsed.uiStyle)) {
+          uiStyle = parsed.uiStyle;
+        } else if (typeof parsed.uiStyle === "string" && legacyUiStyleMap[parsed.uiStyle]) {
+          uiStyle = legacyUiStyleMap[parsed.uiStyle];
+        }
         if (accents.includes(parsed.accentColor)) accent = parsed.accentColor;
         if (densities.includes(parsed.density)) density = parsed.density;
         if (motions.includes(parsed.animation)) motion = parsed.animation;

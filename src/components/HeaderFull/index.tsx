@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useState, type RefObject, useEffect } from "react"
+import { useState, type RefObject } from "react"
 import ThemeToggler from "@/components/Header/ThemeToggler"
 import { useAuth } from "@/app/providers"
 
@@ -20,39 +20,9 @@ export default function HeaderFull({
   drawerTriggerRef,
 }: HeaderFullProps) {
   const pathname = usePathname()
-  const { user, signOut, loading, authError } = useAuth()
+  const { user, signOut, loading, authError, isAdmin, adminCheckLoading } = useAuth()
   const [logoutError, setLogoutError] = useState("")
   const [loggingOut, setLoggingOut] = useState(false)
-  const [isAdmin, setIsAdmin] = useState(false)
-  const [adminCheckLoading, setAdminCheckLoading] = useState(true)
-
-  useEffect(() => {
-    if (!user) {
-      setTimeout(() => {
-        setIsAdmin(false)
-        setAdminCheckLoading(false)
-      }, 0)
-      return
-    }
-
-    const checkAdmin = async () => {
-      try {
-        const response = await fetch("/api/auth/admin-check")
-        if (response.ok) {
-          const data = await response.json()
-          setIsAdmin(data.isAdmin === true)
-        } else {
-          setIsAdmin(false)
-        }
-      } catch {
-        setIsAdmin(false)
-      } finally {
-        setAdminCheckLoading(false)
-      }
-    }
-
-    checkAdmin()
-  }, [user])
 
   const handleSignOut = async () => {
     if (loggingOut) return
@@ -139,7 +109,7 @@ export default function HeaderFull({
                 {!adminCheckLoading && isAdmin && (
                   <Link
                     href="/admin"
-                    className="rounded-[var(--yh-radius-control)] px-3 py-2 text-xs font-medium text-[var(--yh-accent-text)] bg-[var(--yh-accent-soft)] transition-colors hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+                    className="rounded-[var(--yh-radius-control)] bg-[var(--yh-accent-soft)] px-3 py-2 text-xs font-medium text-[var(--yh-accent-text)] transition-colors hover:bg-[var(--yh-btn-primary-hover)] hover:text-[var(--yh-btn-primary-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
                   >
                     Admin Center
                   </Link>

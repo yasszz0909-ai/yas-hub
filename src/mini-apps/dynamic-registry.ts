@@ -1,142 +1,213 @@
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import type { MiniApp, ImplementationStatus, AvailabilityStatus, MiniAppCategory } from "./types";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { isSupabaseSchemaMissingError } from "@/lib/api-utils";
+import { miniApps as staticRegistryMiniApps } from "./registry";
+import type {
+  MiniApp,
+  ImplementationStatus,
+  AvailabilityStatus,
+  MiniAppCategory,
+} from "./types";
 
 /**
- * Dynamic registry that fetches MiniApps from Supabase database.
- * Falls back to static registry if database is not configured or query fails.
+ * Dynamic MiniApp registry with strict cache isolation.
+ *
+ * Security design:
+ * - The shared module-level cache (`cachedPublicMiniApps`) ONLY stores public,
+ *   anonymous-safe `availability_status = 'active'` rows fetched with a
+ *   stateless anon client (no user cookies or sessions).
+ * - Session-scoped queries (e.g., admin or direct lookup of non-active rows)
+ *   bypass the shared cache completely so data can never leak across users.
+ * - Falls back cleanly to the canonical static registry when Supabase is not
+ *   configured, missing schema, or unreachable.
  */
 
-let cachedMiniApps: MiniApp[] | null = null;
+let cachedPublicMiniApps: MiniApp[] | null = null;
 let cacheTimestamp = 0;
 let cacheGeneration = 0;
-let inFlightFetch: Promise<MiniApp[]> | null = null;
-const CACHE_TTL = 30 * 1000; // 30 seconds - reduced from 1 minute for security
+let inFlightPublicFetch: Promise<MiniApp[]> | null = null;
+const CACHE_TTL = 30 * 1000; // 30 seconds
 
-export async function fetchMiniAppsFromDatabase(): Promise<MiniApp[]> {
-  // Return cached data if still valid
+function getStaticFallbackMiniApps(): MiniApp[] {
+  return [...staticRegistryMiniApps];
+}
+
+function mapRowToMiniApp(row: Record<string, unknown>): MiniApp {
+  const slug = String(row.slug ?? "");
+  const staticMatch = staticRegistryMiniApps.find(
+    (app) => app.id === row.id || app.slug === slug
+  );
+
+  return {
+    id: String(row.id ?? ""),
+    slug,
+    name: String(row.name ?? ""),
+    description: String(row.description ?? ""),
+    category: String(row.category ?? "Utilities") as MiniAppCategory,
+    implementationStatus: String(
+      row.implementation_status ?? "planned"
+    ) as ImplementationStatus,
+    availabilityStatus: String(
+      row.availability_status ?? "coming-soon"
+    ) as AvailabilityStatus,
+    version: String(row.version ?? "1.0.0"),
+    icon: String(row.icon ?? "📦"),
+    authRequired: Boolean(row.auth_required),
+    entryPoint:
+      typeof row.entry_point === "string" && row.entry_point.trim() !== ""
+        ? row.entry_point
+        : undefined,
+    tags: Array.isArray(row.tags) ? (row.tags as string[]) : [],
+    permissions: Array.isArray(row.permissions)
+      ? (row.permissions as string[])
+      : [],
+    dependencies: staticMatch?.dependencies,
+    changelog: staticMatch?.changelog,
+    sourceAttribution: staticMatch?.sourceAttribution,
+    author: typeof row.author === "string" ? row.author : "Yas-Hub Team",
+    createdAt: String(row.created_at ?? new Date().toISOString()),
+    updatedAt: String(row.updated_at ?? new Date().toISOString()),
+  };
+}
+
+function createStatelessAnonClient() {
+  return createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    }
+  );
+}
+
+/**
+ * Fetches public, active MiniApps safely using a stateless anon client
+ * and stores them in the shared public cache with TTL, in-flight deduplication,
+ * and generation guard.
+ */
+export async function fetchPublicMiniApps(): Promise<MiniApp[]> {
+  if (!isSupabaseConfigured()) {
+    return getStaticFallbackMiniApps();
+  }
+
   const now = Date.now();
-  const currentGeneration = cacheGeneration;
-  if (cachedMiniApps && now - cacheTimestamp < CACHE_TTL) {
-    return cachedMiniApps;
+  if (cachedPublicMiniApps && now - cacheTimestamp < CACHE_TTL) {
+    return cachedPublicMiniApps;
   }
 
-  // If there's already an in-flight fetch, wait for it (request deduplication)
-  if (inFlightFetch) {
-    return inFlightFetch;
+  if (inFlightPublicFetch) {
+    return inFlightPublicFetch;
   }
 
-  // Increment generation to mark a new fetch cycle
   const myGeneration = ++cacheGeneration;
 
-  // Create the fetch promise
   const fetchPromise = (async () => {
     try {
-      const supabase = await createClient();
-
+      const supabase = createStatelessAnonClient();
       const { data, error } = await supabase
         .from("mini_apps")
         .select("*")
+        .eq("availability_status", "active")
         .order("sort_order", { ascending: true });
 
-      if (error) {
-        console.warn("Failed to fetch mini apps from database, using static fallback:", error.message);
-        return getStaticFallbackMiniApps();
+      if (error || !data || data.length === 0) {
+        if (error && !isSupabaseSchemaMissingError(error)) {
+          console.warn(
+            "Unable to query public mini_apps, using static fallback:",
+            error.message
+          );
+        }
+        const fallbackApps = getStaticFallbackMiniApps();
+        if (cacheGeneration === myGeneration) {
+          cachedPublicMiniApps = fallbackApps;
+          cacheTimestamp = Date.now();
+        }
+        return fallbackApps;
       }
 
-      if (!data || data.length === 0) {
-        console.warn("No mini apps found in database, using static fallback");
-        return getStaticFallbackMiniApps();
-      }
-
-      // Transform database records to MiniApp type
-      const apps: MiniApp[] = data.map((row) => ({
-        id: row.id,
-        slug: row.slug,
-        name: row.name,
-        description: row.description,
-        category: row.category as MiniAppCategory,
-        implementationStatus: row.implementation_status as ImplementationStatus,
-        availabilityStatus: row.availability_status as AvailabilityStatus,
-        version: row.version,
-        icon: row.icon,
-        authRequired: row.auth_required,
-        entryPoint: row.entry_point || undefined,
-        tags: row.tags || [],
-        permissions: row.permissions || [],
-        author: row.author,
-        createdAt: row.created_at,
-        updatedAt: row.updated_at,
-      }));
-
-      // Validate the fetched apps
+      const apps = data.map((row) =>
+        mapRowToMiniApp(row as Record<string, unknown>)
+      );
       validateFetchedApps(apps);
 
-      // Only update cache if this is still the latest generation
-      // This prevents stale data from overwriting newer cache
       if (cacheGeneration === myGeneration) {
-        cachedMiniApps = apps;
+        cachedPublicMiniApps = apps;
         cacheTimestamp = Date.now();
       }
-
       return apps;
-    } catch (error) {
-      console.warn("Unexpected error fetching mini apps from database, using static fallback:", error);
-      return getStaticFallbackMiniApps();
+    } catch {
+      const fallbackApps = getStaticFallbackMiniApps();
+      if (cacheGeneration === myGeneration) {
+        cachedPublicMiniApps = fallbackApps;
+        cacheTimestamp = Date.now();
+      }
+      return fallbackApps;
     } finally {
-      // Clear in-flight fetch after completion
-      if (inFlightFetch === fetchPromise) {
-        inFlightFetch = null;
+      if (inFlightPublicFetch === fetchPromise) {
+        inFlightPublicFetch = null;
       }
     }
   })();
 
-  inFlightFetch = fetchPromise;
+  inFlightPublicFetch = fetchPromise;
   return fetchPromise;
 }
 
 /**
- * Static fallback MiniApps - mirrors the static registry in registry.ts
- * Used when database is unavailable or not configured
+ * Backward-compatible alias for fetching public MiniApps.
  */
-function getStaticFallbackMiniApps(): MiniApp[] {
-  return [
-    {
-      id: "weather",
-      slug: "weather",
-      name: "Cuaca",
-      description: "Informasi cuaca terkini untuk kota Anda.",
-      category: "Informasi",
-      implementationStatus: "planned",
-      availabilityStatus: "coming-soon",
-      version: "0.1.0",
-      icon: "🌤️",
-      authRequired: false,
-      entryPoint: undefined,
-      tags: ["cuaca", "informasi"],
-      permissions: [],
-      author: "Yas-Hub Team",
-      createdAt: "2024-01-15T00:00:00Z",
-      updatedAt: "2024-01-15T00:00:00Z",
-    },
-    {
-      id: "file-converter",
-      slug: "file-converter",
-      name: "File Converter",
-      description: "Konversi file gambar, teks, dan data secara lokal di browser.",
-      category: "Utilities",
-      implementationStatus: "implemented",
-      availabilityStatus: "active",
-      version: "1.0.0",
-      icon: "🔄",
-      authRequired: false,
-      entryPoint: "file-converter",
-      tags: ["konversi", "file", "gambar", "teks", "data"],
-      permissions: [],
-      author: "Yas-Hub Team",
-      createdAt: "2024-01-10T00:00:00Z",
-      updatedAt: "2024-01-20T00:00:00Z",
-    },
-  ];
+export async function fetchMiniAppsFromDatabase(): Promise<MiniApp[]> {
+  return fetchPublicMiniApps();
+}
+
+/**
+ * Uncached, request-scoped lookup by slug using the caller's session cookies.
+ * Never writes into the shared public cache so hidden/admin apps cannot leak.
+ */
+export async function getDynamicMiniAppBySlug(
+  slug: string
+): Promise<MiniApp | undefined> {
+  const staticMatch = staticRegistryMiniApps.find((app) => app.slug === slug);
+
+  if (!isSupabaseConfigured()) {
+    return staticMatch;
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("mini_apps")
+      .select("*")
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (error) {
+      if (isSupabaseSchemaMissingError(error)) {
+        return staticMatch;
+      }
+      return staticMatch;
+    }
+
+    if (!data) {
+      // Check if DB has any rows; if table is empty, fall back to static registry
+      const { count } = await supabase
+        .from("mini_apps")
+        .select("id", { count: "exact", head: true });
+      if (!count) {
+        return staticMatch;
+      }
+      return undefined;
+    }
+
+    return mapRowToMiniApp(data as Record<string, unknown>);
+  } catch {
+    return staticMatch;
+  }
 }
 
 function validateFetchedApps(apps: MiniApp[]): void {
@@ -165,61 +236,62 @@ function validateFetchedApps(apps: MiniApp[]): void {
 }
 
 /**
- * Clear the cache - useful after admin mutations
- * Increments generation to invalidate any in-flight fetch
+ * Invalidates the shared public cache after admin mutations.
+ * Increments generation so any stale in-flight request cannot repopulate old data.
  */
 export function clearMiniAppsCache(): void {
-  cachedMiniApps = null;
+  cachedPublicMiniApps = null;
   cacheTimestamp = 0;
   cacheGeneration++;
 }
 
-/**
- * Re-export registry functions that work with dynamic data
- * These are async versions that fetch from database
- */
 export async function getDynamicMiniApps(): Promise<MiniApp[]> {
-  return fetchMiniAppsFromDatabase();
+  return fetchPublicMiniApps();
 }
 
-export async function getDynamicMiniAppBySlug(slug: string): Promise<MiniApp | undefined> {
-  const apps = await fetchMiniAppsFromDatabase();
-  return apps.find((app) => app.slug === slug);
-}
-
-export async function getDynamicMiniAppById(id: string): Promise<MiniApp | undefined> {
-  const apps = await fetchMiniAppsFromDatabase();
+export async function getDynamicMiniAppById(
+  id: string
+): Promise<MiniApp | undefined> {
+  const apps = await fetchPublicMiniApps();
   return apps.find((app) => app.id === id);
 }
 
 export async function getDynamicImplementedMiniApps(): Promise<MiniApp[]> {
-  const apps = await fetchMiniAppsFromDatabase();
+  const apps = await fetchPublicMiniApps();
   return apps.filter((app) => app.implementationStatus === "implemented");
 }
 
 export async function getDynamicAvailableMiniApps(): Promise<MiniApp[]> {
-  const apps = await fetchMiniAppsFromDatabase();
-  return apps.filter((app) => app.availabilityStatus === "active");
+  const apps = await fetchPublicMiniApps();
+  return apps.filter(
+    (app) =>
+      app.implementationStatus === "implemented" &&
+      app.availabilityStatus === "active"
+  );
 }
 
 export async function getDynamicVisibleMiniApps(): Promise<MiniApp[]> {
-  const apps = await fetchMiniAppsFromDatabase();
-  return apps.filter((app) => app.availabilityStatus === "active" || app.availabilityStatus === "hidden");
+  const apps = await fetchPublicMiniApps();
+  return apps.filter(
+    (app) =>
+      app.availabilityStatus === "active" ||
+      app.availabilityStatus === "hidden"
+  );
 }
 
-export async function getDynamicMiniAppsByCategory(category: string): Promise<MiniApp[]> {
+export async function getDynamicMiniAppsByCategory(
+  category: string
+): Promise<MiniApp[]> {
   const apps = await getDynamicImplementedMiniApps();
-  if (category === "Semua") {
-    return apps;
-  }
+  if (category === "Semua") return apps;
   return apps.filter((app) => app.category === category);
 }
 
-export async function getDynamicAvailableMiniAppsByCategory(category: string): Promise<MiniApp[]> {
+export async function getDynamicAvailableMiniAppsByCategory(
+  category: string
+): Promise<MiniApp[]> {
   const apps = await getDynamicAvailableMiniApps();
-  if (category === "Semua") {
-    return apps;
-  }
+  if (category === "Semua") return apps;
   return apps.filter((app) => app.category === category);
 }
 
@@ -235,7 +307,9 @@ export async function searchDynamicMiniApps(query: string): Promise<MiniApp[]> {
   );
 }
 
-export async function searchDynamicAvailableMiniApps(query: string): Promise<MiniApp[]> {
+export async function searchDynamicAvailableMiniApps(
+  query: string
+): Promise<MiniApp[]> {
   const apps = await getDynamicAvailableMiniApps();
   const q = query.toLowerCase().trim();
   if (!q) return apps;
@@ -247,7 +321,10 @@ export async function searchDynamicAvailableMiniApps(query: string): Promise<Min
   );
 }
 
-export async function searchDynamicAvailableMiniAppsByCategory(category: string, query: string): Promise<MiniApp[]> {
+export async function searchDynamicAvailableMiniAppsByCategory(
+  category: string,
+  query: string
+): Promise<MiniApp[]> {
   const apps = await getDynamicAvailableMiniAppsByCategory(category);
   const q = query.toLowerCase().trim();
   if (!q) return apps;

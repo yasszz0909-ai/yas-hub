@@ -27,6 +27,14 @@ function UiStylePreview({
       chip: string
     }
   > = {
+    modern: {
+      canvas: isDark ? "bg-[#0A0F1C]" : "bg-[#F4F6FA]",
+      card: isDark
+        ? "rounded-lg border border-slate-700 bg-[#121A2B] shadow-md"
+        : "rounded-lg border border-slate-300 bg-white shadow-sm",
+      bar: isDark ? "bg-slate-100" : "bg-slate-900",
+      chip: "rounded-md",
+    },
     glass: {
       canvas: isDark
         ? "bg-[#0B1220] bg-[radial-gradient(circle_at_20%_20%,rgba(20,184,166,0.22),transparent_55%)]"
@@ -45,7 +53,15 @@ function UiStylePreview({
       bar: isDark ? "bg-slate-300" : "bg-slate-800",
       chip: "rounded",
     },
-    aurora: {
+    bento: {
+      canvas: isDark ? "bg-[#090E1A]" : "bg-[#EEF2F7]",
+      card: isDark
+        ? "rounded-2xl border border-white/10 bg-[#131B2E] shadow-sm"
+        : "rounded-2xl border border-slate-900/10 bg-white shadow-sm",
+      bar: isDark ? "bg-slate-200" : "bg-slate-800",
+      chip: "rounded-lg",
+    },
+    gradient: {
       canvas: isDark
         ? "bg-[#0B1220] bg-[radial-gradient(circle_at_15%_15%,rgba(20,184,166,0.35),transparent_50%),radial-gradient(circle_at_85%_80%,rgba(139,92,246,0.35),transparent_55%)]"
         : "bg-slate-50 bg-[radial-gradient(circle_at_15%_15%,rgba(20,184,166,0.25),transparent_50%),radial-gradient(circle_at_85%_80%,rgba(139,92,246,0.25),transparent_55%)]",
@@ -54,14 +70,6 @@ function UiStylePreview({
         : "rounded-2xl border border-violet-500/25 bg-white/75 shadow-md",
       bar: isDark ? "bg-slate-100" : "bg-slate-900",
       chip: "rounded-full",
-    },
-    solid: {
-      canvas: isDark ? "bg-[#0B1220]" : "bg-slate-200",
-      card: isDark
-        ? "rounded border-2 border-slate-600 bg-[#131C31] shadow-[0_3px_0_0_#050911]"
-        : "rounded border-2 border-slate-400 bg-white shadow-[0_3px_0_0_#94A3B8]",
-      bar: isDark ? "bg-white" : "bg-slate-900",
-      chip: "rounded-sm",
     },
   }
 
@@ -161,7 +169,7 @@ export default function AppearanceStudio() {
 
         <fieldset>
           <legend className="sr-only">Pilih gaya antarmuka Yas-Hub</legend>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {UI_STYLE_OPTIONS.map((option) => {
               const isSelected = mounted && appearance.uiStyle === option.value
               return (

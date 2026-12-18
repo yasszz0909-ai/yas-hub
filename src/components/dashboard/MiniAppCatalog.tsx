@@ -11,10 +11,8 @@ import {
 } from "@/components/dashboard/catalog-search-params"
 import {
   getDynamicAvailableMiniApps,
-  getDynamicAvailableMiniAppsByCategory,
   searchDynamicAvailableMiniApps,
   searchDynamicAvailableMiniAppsByCategory,
-  getDynamicMiniAppCategories,
   getRoute,
 } from "@/mini-apps/dynamic-registry"
 import { MINIAPP_CATEGORIES } from "@/mini-apps/constants"
@@ -35,8 +33,7 @@ export default async function MiniAppCatalog({
   const rawQuery = getSearchParamValue(searchParams.q)
   const query = rawQuery.trim()
   const requestedCategory = getSearchParamValue(searchParams.category)
-  const dynamicCategories = await getDynamicMiniAppCategories()
-  const category = dynamicCategories.includes(requestedCategory)
+  const category = MINIAPP_CATEGORIES.includes(requestedCategory)
     ? requestedCategory
     : "Semua"
   const shouldNormalizeUrl =

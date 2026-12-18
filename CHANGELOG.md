@@ -1,0 +1,30 @@
+# Changelog
+
+Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.0.0/) dan [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- **3 Core MiniApps baru** (in-house, pemrosesan 100% lokal di browser):
+  - **JSON Formatter** (`/apps/json-formatter`): pretty print (2/4/tab), minify, validasi dengan baris/kolom error, sort keys, contoh JSON, salin, dan unduh `.json` (batas 500 KB).
+  - **Regex Tester** (`/apps/regex-tester`): dukungan flag `g/i/m/s/u`, preset, sorotan hasil, capture groups, deteksi quantifier bersarang, batas input, serta isolasi **Web Worker dengan timeout 350ms** untuk perlindungan ReDoS.
+  - **QR Generator** (`/apps/qr-generator`): berbasis paket MIT `qrcode`, mode URL/Teks/Wi-Fi, pilihan ukuran & ECC (L/M/Q/H), unduh PNG, unduh/salin SVG.
+- **Favorites / Bookmark System**: API `/api/favorites` & `/api/favorites/[miniAppId]`, halaman `/favorit`, skeleton `loading.tsx`, tombol hati pada `MiniAppCard`, dan hardening statis `supabase/favorites.sql` (`FORCE RLS`, `ON DELETE CASCADE`).
+- **Announcement System**: Migrasi statis `20261218_001_announcements.sql`, API user & admin, `AnnouncementBanner` pada Dashboard dengan indikator belum dibaca & tandai dibaca, serta CRUD Admin `/admin/announcements`.
+- **Admin User Management**: Helper `server-only` `src/lib/supabase/admin.ts`, API `/api/admin/users` & `/api/admin/users/[id]`, halaman `/admin/users` dengan proteksi self-action, last-admin safeguard, dialog konfirmasi, serta fallback `503` saat `SUPABASE_SERVICE_ROLE_KEY` belum disetel.
+- **Install / Enable System**: Migrasi statis `20261218_002_user_miniapp_status.sql`, API `/api/mini-apps/installed`, `InstalledStrip` di Dashboard, serta kontrol Pasang/Aktif/Nonaktif/Perbarui/Copot di `/apps/[slug]`.
+- **Dependencies, Permissions & Versioning**: Modul `versioning.ts`, `dependencies.ts`, `KNOWN_PERMISSIONS`, komponen `PermissionGate` (tanpa auto-grant), `MiniAppChangelog`, serta migrasi statis `20261218_003_user_permissions.sql` dan `20261218_004_miniapp_versions.sql`.
+- **Audit Log & Analytics Foundations**: Filter `resourceId`, `dateFrom`, `dateTo`, ekspor CSV (aman formula-injection) & JSON, redaksi field sensitif, helper retensi 1 tahun `20261218_005_audit_log_retention.sql`, serta `mini_app_events` privacy-first (`20261218_006_analytics_events.sql`) tanpa PII/file/chat.
+- **Rate Limiting & API Safety Utilities**: `src/lib/rate-limit.ts` (Upstash Redis REST opsional + bounded in-memory fallback), `src/lib/api-utils.ts`, dan `src/lib/monitoring/error-tracker.ts` (Sentry-compatible no-op opsional).
+- **Unit Tests**: Suite `tests/core.test.mjs` untuk logika inti (formatter, regex, versioning, dependencies, migrasi UI style, CSV escaping, redaksi sensitif).
+
+### Changed
+- **Appearance Studio** diselaraskan menjadi tepat **5 gaya UI**: `modern`, `glass`, `minimal`, `bento`, dan `gradient`, lengkap dengan migrasi otomatis preferensi lama (`aurora` → `gradient`, `solid` → `modern`) di `config.ts` maupun skrip bootstrap inline di `src/app/layout.tsx`.
+- **Dynamic Registry Cache Isolation**: Cache bersama hanya menyimpan row publik `availability_status = 'active'` dari stateless anon client; lookup `/apps/[slug]` kini uncached dan request-scoped.
+- **Weather MiniApp**: Tetap dipertahankan sebagai `planned` / `coming-soon` (**DEFERRED**) hingga keputusan lisensi API cuaca komersial/attribution ditetapkan.
+
+### Security
+- Memisahkan helper `server-only` untuk `SUPABASE_SERVICE_ROLE_KEY`.
+- Menambahkan rate limit dan batas ukuran body JSON (64 KB default) pada endpoint API admin dan mutasi pengguna.
+- Menambahkan proteksi formula-injection pada ekspor CSV Audit Logs dan redaksi otomatis field sensitif.
+- Memastikan seluruh file migrasi baru menerapkan `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY`, `REVOKE ALL`, dan policy idempotent berbasis `auth.uid()` / `public.is_admin()`.

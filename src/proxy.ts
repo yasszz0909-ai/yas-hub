@@ -1,14 +1,15 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { getSafeRedirectPath } from "@/lib/redirect"
+import { isSupabaseConfigured } from "@/lib/supabase/client"
 
 export async function proxy(request: NextRequest) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-  if (!supabaseUrl || !supabaseKey) {
+  if (!isSupabaseConfigured()) {
     return NextResponse.next()
   }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
   const response = NextResponse.next({
     request: {
@@ -34,7 +35,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const pathname = request.nextUrl.pathname
-  const protectedRoutes = ["/akun"]
+  const protectedRoutes = ["/akun", "/admin"]
   const isProtectedRoute = protectedRoutes.some((route) =>
     pathname === route || pathname.startsWith(`${route}/`)
   )
@@ -68,6 +69,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/akun/:path*",
+    "/admin/:path*",
     "/login",
     "/signup",
     "/verifikasi-email",

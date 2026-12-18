@@ -1,4 +1,8 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+
+import { isSupabaseSchemaMissingError } from "@/lib/api-utils";
 
 interface MiniAppStat {
   total: number;
@@ -12,16 +16,51 @@ interface MiniAppStat {
   implemented: number;
 }
 
+function getThirtyDaysAgoIso(): string {
+  const now = new Date();
+  now.setDate(now.getDate() - 30);
+  return now.toISOString();
+}
+
 export default async function AdminOverview() {
-  const supabase = await createClient();
+  let allApps: { availability_status: string; implementation_status: string }[] | null = [];
+  let analyticsSchemaReady = false;
+  let totalEvents30d = 0;
+  let topApps30d: Array<{ miniAppId: string; opens: number }> = [];
 
-  // Fetch stats in parallel
-  const [{ data: allApps, error: appsError }] = await Promise.all([
-    supabase.from("mini_apps").select("availability_status, implementation_status"),
-  ]);
+  if (isSupabaseConfigured()) {
+    const supabase = await createClient();
+    const { data, error: appsError } = await supabase
+      .from("mini_apps")
+      .select("availability_status, implementation_status");
 
-  if (appsError) {
-    console.error("Error fetching admin stats:", appsError);
+    if (appsError && !isSupabaseSchemaMissingError(appsError)) {
+      console.error("Error fetching admin stats:", appsError);
+    }
+    allApps = data;
+
+    const sinceIso = getThirtyDaysAgoIso();
+    const { data: eventsData, error: eventsError } = await supabase
+      .from("mini_app_events")
+      .select("mini_app_id, event_type")
+      .gte("created_at", sinceIso)
+      .limit(5000);
+
+    if (!eventsError && eventsData) {
+      analyticsSchemaReady = true;
+      totalEvents30d = eventsData.length;
+      const counts: Record<string, number> = {};
+      for (const row of eventsData) {
+        if (row.event_type === "app_open") {
+          const id = String(row.mini_app_id);
+          counts[id] = (counts[id] ?? 0) + 1;
+        }
+      }
+      topApps30d = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([miniAppId, opens]) => ({ miniAppId, opens }));
+    }
   }
 
   const stats: MiniAppStat = {
@@ -97,24 +136,68 @@ export default async function AdminOverview() {
             Tindakan cepat untuk pengelolaan MiniApp.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a
+            <Link
               href="/admin/mini-apps?new=true"
               className="rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]"
             >
               Tambah MiniApp Baru
-            </a>
-            <a
+            </Link>
+            <Link
               href="/admin/mini-apps"
               className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
             >
               Kelola Semua MiniApp
-            </a>
-            <a
+            </Link>
+            <Link
               href="/admin/audit-logs"
               className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
             >
               Lihat Audit Logs
-            </a>
+            </Link>
+            <Link
+              href="/admin/announcements"
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+            >
+              Kelola Pengumuman
+            </Link>
+            <Link
+              href="/admin/users"
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+            >
+              Kelola Pengguna
+            </Link>
+          </div>
+
+          <div className="mt-6 border-t border-[var(--yh-border-surface)] pt-5">
+            <h3 className="text-sm font-semibold text-[var(--yh-text-primary)]">
+              Analitik 30 Hari Terakhir (Real Data)
+            </h3>
+            {analyticsSchemaReady ? (
+              <div className="mt-2 space-y-2 text-sm text-[var(--yh-text-secondary)]">
+                <p>
+                  Total event tercatat:{" "}
+                  <strong className="text-[var(--yh-text-primary)]">{totalEvents30d}</strong>
+                </p>
+                {topApps30d.length > 0 ? (
+                  <ul className="space-y-1 text-xs">
+                    {topApps30d.map((item) => (
+                      <li key={item.miniAppId} className="flex justify-between">
+                        <span className="font-mono">{item.miniAppId}</span>
+                        <span>{item.opens} dibuka</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-[var(--yh-text-muted)]">
+                    Belum ada event pembukaan MiniApp pada periode ini.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-[var(--yh-text-muted)]">
+                Tabel <code>mini_app_events</code> belum aktif atau Supabase belum dikonfigurasi. Tidak ada angka tiruan yang ditampilkan.
+              </p>
+            )}
           </div>
         </section>
 

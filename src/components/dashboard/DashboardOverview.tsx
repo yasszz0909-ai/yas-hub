@@ -1,4 +1,6 @@
 import Link from "next/link"
+import AnnouncementBanner from "@/components/announcements/AnnouncementBanner"
+import InstalledStrip from "@/components/dashboard/InstalledStrip"
 import {
   getDynamicImplementedMiniApps,
   getRoute,
@@ -12,6 +14,8 @@ export default async function DashboardOverview() {
   return (
     <section className="min-h-screen pb-24 pt-6 sm:pt-8 md:pb-32 lg:pt-10">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+        <AnnouncementBanner />
+
         <header className="relative isolate overflow-hidden rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] sm:p-8 lg:p-10">
           <div
             aria-hidden="true"
@@ -36,6 +40,8 @@ export default async function DashboardOverview() {
             </span>
           </div>
         </header>
+
+        <InstalledStrip allApps={apps} />
 
         <section className="mt-10" aria-labelledby="quick-access-heading">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -113,6 +119,28 @@ export default async function DashboardOverview() {
               className="mt-5 inline-flex rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors duration-[var(--yh-duration)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
             >
               Buka katalog
+            </Link>
+          </section>
+
+          <section
+            aria-labelledby="favorites-heading"
+            className="rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-[var(--yh-space-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)]"
+          >
+            <h2
+              id="favorites-heading"
+              className="text-xl font-bold text-[var(--yh-text-primary)]"
+            >
+              MiniApp Favorit
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--yh-text-secondary)]">
+              Simpan alat yang paling sering digunakan agar mudah dibuka kembali
+              dari akun Anda.
+            </p>
+            <Link
+              href="/favorit"
+              className="mt-5 inline-flex rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/60 px-4 py-2 text-sm font-medium text-[var(--yh-text-primary)] transition-colors duration-[var(--yh-duration)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+            >
+              Lihat favorit
             </Link>
           </section>
         </div>

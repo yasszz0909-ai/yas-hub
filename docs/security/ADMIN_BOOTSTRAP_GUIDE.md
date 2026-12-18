@@ -246,10 +246,11 @@ update public.profiles set role = 'admin' where id = auth.uid();
 
 | File | Deskripsi |
 |------|-----------|
-| `supabase/security-final-phase-3.sql` | Migration final v3.3: tabel, trigger SECURITY INVOKER, fungsi, RLS, seed data |
+| `supabase/security-final.sql` | Migration final: tabel inti (`profiles`, `mini_apps`, `admin_audit_logs`), trigger `SECURITY INVOKER`, fungsi `is_admin()`, RLS, FORCE RLS |
 | `src/lib/admin-auth.ts` | Server-side admin check via RPC `is_admin()` |
+| `src/lib/supabase/admin.ts` | Server-only service role client (diperlukan khusus `/admin/users`; jangan gunakan prefix `NEXT_PUBLIC_`) |
 | `src/app/admin/layout.tsx` | Server Component admin check |
-| `src/app/api/admin/*/route.ts` | API routes dengan `checkAdminStatus()` |
+| `src/app/api/admin/*/route.ts` | API routes dengan `checkAdminStatus()`, rate limiting, dan audit log |
 
 ---
 
@@ -261,6 +262,7 @@ update public.profiles set role = 'admin' where id = auth.uid();
 | `is_admin()` return false untuk admin | Profil belum terbuat atau role bukan 'admin' | Cek Langkah 2 & 3 |
 | RLS deny untuk admin | `is_admin()` menggunakan `auth.uid()` tapi session tidak valid | Pastikan login ulang di aplikasi |
 | UUID tidak ditemukan | Akun belum login via Google OAuth | Minta user login dulu |
+| `/admin/users` menampilkan HTTP 503 | `SUPABASE_SERVICE_ROLE_KEY` belum disetel di server | Tambahkan `SUPABASE_SERVICE_ROLE_KEY` di environment server (bukan client) |
 
 ---
 
@@ -297,6 +299,6 @@ update public.profiles set role = 'admin' where id = auth.uid();
 
 ---
 
-**Document Version:** 3.0  
-**Last Updated:** 2026-12-17  
+**Document Version:** 3.1  
+**Last Updated:** 2026-12-18  
 **Next Review:** Sebelum eksekusi bootstrap di production
