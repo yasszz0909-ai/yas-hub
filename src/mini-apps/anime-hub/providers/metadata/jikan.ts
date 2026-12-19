@@ -1,0 +1,218 @@
+import type { Anime, AnimeDetail, AnimeListResult, RelatedAnime } from "../../types";
+
+/**
+ * Jikan REST API v4 adapter (unofficial MyAnimeList API, public, no API key).
+ * Docs: https://docs.api.jikan.moe/
+ * Used as a metadata fallback only. Never used as a video source.
+ */
+
+export const JIKAN_BASE_URL = "https://api.jikan.moe/v4";
+const REQUEST_TIMEOUT_MS = 12000;
+
+interface JikanImage {
+  jpg?: { large_image_url?: string | null; image_url?: string | null };
+  webp?: { large_image_url?: string | null; image_url?: string | null };
+}
+
+interface JikanAnime {
+  mal_id?: number;
+  title?: string | null;
+  title_english?: string | null;
+  title_japanese?: string | null;
+  title_synonyms?: Array<string | null> | null;
+  images?: JikanImage | null;
+  synopsis?: string | null;
+  genres?: Array<{ name?: string | null }> | null;
+  status?: string | null;
+  episodes?: number | null;
+  year?: number | null;
+  aired?: { prop?: { from?: { year?: number | null } } };
+  score?: number | null;
+  type?: string | null;
+  url?: string | null;
+}
+
+export class JikanRequestError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "JikanRequestError";
+  }
+}
+
+function normalizeJikanStatus(status?: string | null): Anime["status"] {
+  if (!status) return "unknown";
+  const s = status.toLowerCase();
+  if (s.includes("currently airing")) return "ongoing";
+  if (s.includes("finished airing")) return "completed";
+  if (s.includes("not yet aired")) return "upcoming";
+  return "unknown";
+}
+
+function toFiniteNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+export function mapJikanAnime(item: JikanAnime): Anime | null {
+  if (!item || typeof item.mal_id !== "number") return null;
+  const title = item.title || item.title_english || item.title_japanese;
+  if (!title) return null;
+
+  const cover =
+    item.images?.webp?.large_image_url ||
+    item.images?.jpg?.large_image_url ||
+    item.images?.webp?.image_url ||
+    item.images?.jpg?.image_url ||
+    undefined;
+
+  const year =
+    toFiniteNumber(item.year) ?? toFiniteNumber(item.aired?.prop?.from?.year);
+
+  return {
+    id: item.mal_id,
+    provider: "jikan",
+    title,
+    titleEnglish: item.title_english || undefined,
+    titleNative: item.title_japanese || undefined,
+    synonyms: Array.isArray(item.title_synonyms)
+      ? item.title_synonyms.filter((s): s is string => typeof s === "string" && s.trim() !== "")
+      : [],
+    coverImage: cover,
+    synopsis: item.synopsis?.trim() || undefined,
+    genres: Array.isArray(item.genres)
+      ? item.genres.map((g) => g?.name).filter((n): n is string => typeof n === "string" && n.trim() !== "")
+      : [],
+    status: normalizeJikanStatus(item.status),
+    statusLabel: item.status || undefined,
+    episodes: toFiniteNumber(item.episodes),
+    year,
+    score: toFiniteNumber(item.score),
+    format: item.type || undefined,
+    siteUrl: item.url || undefined,
+  };
+}
+
+async function jikanGet<T>(path: string): Promise<T> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${JIKAN_BASE_URL}${path}`, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (response.status === 429) {
+      throw new JikanRequestError("Batas permintaan Jikan tercapai");
+    }
+    if (!response.ok) {
+      throw new JikanRequestError(`Jikan HTTP ${response.status}`);
+    }
+    return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof JikanRequestError) throw error;
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new JikanRequestError("Permintaan Jikan habis waktu");
+    }
+    throw new JikanRequestError("Gagal menghubungi Jikan");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export interface JikanListParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  genre?: string;
+  status?: "ongoing" | "completed" | "";
+  year?: number | "";
+  orderBy?: "members" | "score" | "start_date";
+}
+
+/**
+ * Jikan filter support is limited: genre needs a numeric MAL genre id, so free-text
+ * genres are not sent here. The metadata service only falls back here when AniList fails.
+ */
+export async function fetchJikanList(params: JikanListParams): Promise<AnimeListResult> {
+  const page = Math.max(1, Math.trunc(params.page ?? 1));
+  const limit = Math.min(24, Math.max(1, Math.trunc(params.limit ?? 12)));
+  const search = new URLSearchParams();
+  search.set("page", String(page));
+  search.set("limit", String(limit));
+  search.set("sfw", "true");
+  if (params.orderBy) search.set("order_by", params.orderBy);
+  search.set("sort", "desc");
+
+  let path: string;
+  if (params.search?.trim()) {
+    search.set("q", params.search.trim());
+    if (params.status === "ongoing") search.set("status", "airing");
+    if (params.status === "completed") search.set("status", "complete");
+    path = `/anime?${search.toString()}`;
+  } else {
+    if (params.status === "ongoing") search.set("status", "airing");
+    if (params.status === "completed") search.set("status", "complete");
+    if (params.orderBy === "start_date") {
+      if (typeof params.year === "number" && Number.isFinite(params.year)) {
+        const start = `${params.year}-01-01`;
+        const end = `${params.year}-12-31`;
+        search.set("start_date", start);
+        search.set("end_date", end);
+      }
+    }
+    path = `/top/anime?${search.toString()}`;
+  }
+
+  const payload = await jikanGet<{
+    data?: JikanAnime[];
+    pagination?: { has_next_page?: boolean };
+  }>(path);
+
+  const items = (payload.data ?? [])
+    .map(mapJikanAnime)
+    .filter((item): item is Anime => item !== null);
+
+  return {
+    items,
+    page,
+    hasNextPage: Boolean(payload.pagination?.has_next_page),
+    source: "jikan",
+  };
+}
+
+export async function fetchJikanDetail(id: number): Promise<AnimeDetail> {
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new JikanRequestError("ID Jikan tidak valid");
+  }
+  const payload = await jikanGet<{ data?: JikanAnime & { studios?: Array<{ name?: string | null }> } }>(
+    `/anime/${id}/full`
+  );
+  const base = mapJikanAnime(payload.data ?? {});
+  if (!base) throw new JikanRequestError("Anime tidak ditemukan di Jikan");
+
+  let related: RelatedAnime[] = [];
+  try {
+    const recs = await jikanGet<{ data?: Array<{ entry?: { mal_id?: number; title?: string; images?: JikanImage } }> }>(
+      `/anime/${id}/recommendations`
+    );
+    related = (recs.data ?? [])
+      .map((rec) => rec.entry)
+      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry && typeof entry.mal_id === "number"))
+      .map((entry) => ({
+        id: entry.mal_id as number,
+        provider: "jikan" as const,
+        title: entry.title || "Tanpa judul",
+        coverImage:
+          entry.images?.webp?.image_url || entry.images?.jpg?.image_url || undefined,
+      }))
+      .slice(0, 8);
+  } catch {
+    related = [];
+  }
+
+  return {
+    ...base,
+    studios: (payload.data?.studios ?? [])
+      .map((s) => s?.name)
+      .filter((n): n is string => typeof n === "string" && n.trim() !== ""),
+    related,
+  };
+}

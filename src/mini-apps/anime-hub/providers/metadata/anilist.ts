@@ -1,0 +1,260 @@
+import type {
+  Anime,
+  AnimeDetail,
+  AnimeListResult,
+  AnimeListSort,
+  MetadataProvider,
+  RelatedAnime,
+} from "../../types";
+
+/**
+ * AniList GraphQL adapter (public, no API key required).
+ * Docs: https://docs.anilist.co/
+ */
+
+export const ANILIST_ENDPOINT = "https://graphql.anilist.co";
+const REQUEST_TIMEOUT_MS = 12000;
+
+const MEDIA_FIELDS = `
+  id
+  title { romaji english native }
+  synonyms
+  coverImage { large medium }
+  bannerImage
+  description(asHtml: false)
+  genres
+  status
+  episodes
+  seasonYear
+  averageScore
+  format
+  siteUrl
+`;
+
+const SEARCH_QUERY = `
+  query ($page: Int, $perPage: Int, $search: String, $genre: String, $status: MediaStatus, $seasonYear: Int, $sort: [MediaSort]) {
+    Page(page: $page, perPage: $perPage) {
+      pageInfo { hasNextPage currentPage }
+      media(type: ANIME, search: $search, genre: $genre, status: $status, seasonYear: $seasonYear, sort: $sort, isAdult: false) {
+        ${MEDIA_FIELDS}
+      }
+    }
+  }
+`;
+
+const DETAIL_QUERY = `
+  query ($id: Int) {
+    Media(id: $id, type: ANIME, isAdult: false) {
+      ${MEDIA_FIELDS}
+      studios(isMain: true) { nodes { name } }
+      recommendations(sort: RATING_DESC, perPage: 8) {
+        nodes {
+          mediaRecommendation {
+            id
+            type
+            title { romaji english }
+            coverImage { large medium }
+          }
+        }
+      }
+    }
+  }
+`;
+
+interface AniListMedia {
+  id?: number;
+  title?: { romaji?: string | null; english?: string | null; native?: string | null };
+  synonyms?: Array<string | null> | null;
+  coverImage?: { large?: string | null; medium?: string | null } | null;
+  bannerImage?: string | null;
+  description?: string | null;
+  genres?: Array<string | null> | null;
+  status?: string | null;
+  episodes?: number | null;
+  seasonYear?: number | null;
+  averageScore?: number | null;
+  format?: string | null;
+  siteUrl?: string | null;
+}
+
+export class MetadataRequestError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MetadataRequestError";
+  }
+}
+
+function normalizeAniListStatus(status?: string | null): Anime["status"] {
+  switch (status) {
+    case "RELEASING":
+      return "ongoing";
+    case "FINISHED":
+      return "completed";
+    case "NOT_YET_RELEASED":
+      return "upcoming";
+    default:
+      return "unknown";
+  }
+}
+
+function cleanText(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  const text = value
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return text || undefined;
+}
+
+function toFiniteNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+export function mapAniListMedia(media: AniListMedia): Anime | null {
+  if (!media || typeof media.id !== "number") return null;
+  const title = media.title?.romaji || media.title?.english || media.title?.native;
+  if (!title) return null;
+
+  return {
+    id: media.id,
+    provider: "anilist" satisfies MetadataProvider,
+    title,
+    titleEnglish: media.title?.english || undefined,
+    titleNative: media.title?.native || undefined,
+    synonyms: Array.isArray(media.synonyms)
+      ? media.synonyms.filter((s): s is string => typeof s === "string" && s.trim() !== "")
+      : [],
+    coverImage: media.coverImage?.large || media.coverImage?.medium || undefined,
+    bannerImage: media.bannerImage || undefined,
+    synopsis: cleanText(media.description),
+    genres: Array.isArray(media.genres)
+      ? media.genres.filter((g): g is string => typeof g === "string")
+      : [],
+    status: normalizeAniListStatus(media.status),
+    statusLabel: media.status || undefined,
+    episodes: toFiniteNumber(media.episodes),
+    year: toFiniteNumber(media.seasonYear),
+    score: toFiniteNumber(media.averageScore),
+    format: media.format || undefined,
+    siteUrl: media.siteUrl || undefined,
+  };
+}
+
+async function anilistRequest<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(ANILIST_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ query, variables }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new MetadataRequestError(`AniList HTTP ${response.status}`);
+    }
+    const payload = (await response.json()) as { data?: T; errors?: Array<{ message?: string }> };
+    if (payload.errors && payload.errors.length > 0) {
+      throw new MetadataRequestError(payload.errors[0]?.message || "AniList GraphQL error");
+    }
+    if (!payload.data) {
+      throw new MetadataRequestError("AniList mengembalikan data kosong");
+    }
+    return payload.data;
+  } catch (error) {
+    if (error instanceof MetadataRequestError) throw error;
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new MetadataRequestError("Permintaan AniList habis waktu");
+    }
+    throw new MetadataRequestError("Gagal menghubungi AniList");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export interface AniListListParams {
+  page?: number;
+  perPage?: number;
+  search?: string;
+  genre?: string;
+  status?: "ongoing" | "completed" | "";
+  year?: number | "";
+  sort?: AnimeListSort;
+}
+
+export async function fetchAniListList(params: AniListListParams): Promise<AnimeListResult> {
+  const page = Math.max(1, Math.trunc(params.page ?? 1));
+  const perPage = Math.min(24, Math.max(1, Math.trunc(params.perPage ?? 12)));
+  const variables: Record<string, unknown> = {
+    page,
+    perPage,
+    sort: [params.sort ?? "POPULARITY_DESC"],
+  };
+  if (params.search?.trim()) variables.search = params.search.trim();
+  if (params.genre?.trim()) variables.genre = params.genre.trim();
+  if (params.status === "ongoing") variables.status = "RELEASING";
+  if (params.status === "completed") variables.status = "FINISHED";
+  if (typeof params.year === "number" && Number.isFinite(params.year)) variables.seasonYear = params.year;
+
+  const data = await anilistRequest<{
+    Page?: { pageInfo?: { hasNextPage?: boolean }; media?: AniListMedia[] };
+  }>(SEARCH_QUERY, variables);
+
+  const items = (data.Page?.media ?? [])
+    .map(mapAniListMedia)
+    .filter((item): item is Anime => item !== null);
+
+  return {
+    items,
+    page,
+    hasNextPage: Boolean(data.Page?.pageInfo?.hasNextPage),
+    source: "anilist",
+  };
+}
+
+export async function fetchAniListDetail(id: number): Promise<AnimeDetail> {
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new MetadataRequestError("ID AniList tidak valid");
+  }
+  const data = await anilistRequest<{
+    Media?: AniListMedia & {
+      studios?: { nodes?: Array<{ name?: string | null }> };
+      recommendations?: {
+        nodes?: Array<{
+          mediaRecommendation?: {
+            id?: number;
+            type?: string;
+            title?: { romaji?: string | null; english?: string | null };
+            coverImage?: { large?: string | null; medium?: string | null };
+          } | null;
+        }>;
+      };
+    };
+  }>(DETAIL_QUERY, { id });
+
+  const base = mapAniListMedia(data.Media ?? {});
+  if (!base) throw new MetadataRequestError("Anime tidak ditemukan di AniList");
+
+  const related: RelatedAnime[] = (data.Media?.recommendations?.nodes ?? [])
+    .map((node) => node?.mediaRecommendation)
+    .filter((rec): rec is NonNullable<typeof rec> => Boolean(rec && rec.type === "ANIME" && typeof rec.id === "number"))
+    .map((rec) => ({
+      id: rec.id as number,
+      provider: "anilist" as const,
+      title: rec.title?.romaji || rec.title?.english || "Tanpa judul",
+      coverImage: rec.coverImage?.large || rec.coverImage?.medium || undefined,
+    }))
+    .slice(0, 8);
+
+  return {
+    ...base,
+    studios: (data.Media?.studios?.nodes ?? [])
+      .map((s) => s?.name)
+      .filter((n): n is string => typeof n === "string" && n.trim() !== ""),
+    related,
+  };
+}

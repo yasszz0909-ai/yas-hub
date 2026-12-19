@@ -1,0 +1,384 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Bookmark,
+  Clock,
+  Heart,
+  Play,
+  Star,
+  Tv,
+} from "lucide-react";
+import {
+  STREAMING_STATUS_LABELS,
+  getPlayableEntry,
+  getStreamingStatusForAnime,
+  isVerifiedPlayable,
+} from "../catalog/playable-catalog";
+import { AnimeDetailSkeleton } from "../components/AnimeSkeleton";
+import { useLibrary } from "../hooks/useLibrary";
+import { fetchAnimeDetail } from "../services/metadata-service";
+import type { Anime, AnimeDetail, PlayableAnime } from "../types";
+
+interface AnimeDetailPageProps {
+  anime: Anime;
+  onBack: () => void;
+  onWatch: (anime: AnimeDetail, playable: PlayableAnime) => void;
+  onSelectAnime: (anime: Anime) => void;
+}
+
+export default function AnimeDetailPage({
+  anime,
+  onBack,
+  onWatch,
+  onSelectAnime,
+}: AnimeDetailPageProps) {
+  const [detail, setDetail] = useState<AnimeDetail | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [error, setError] = useState("");
+  const lib = useLibrary();
+
+  useEffect(() => {
+    let active = true;
+    fetchAnimeDetail(anime.provider, anime.id)
+      .then((result) => {
+        if (!active) return;
+        setDetail(result);
+        setStatus("ready");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Gagal memuat detail anime.");
+        setStatus("error");
+      });
+    return () => {
+      active = false;
+    };
+  }, [anime.id, anime.provider]);
+
+  const current = detail ?? anime;
+  const playable = getPlayableEntry(current.provider, current.id);
+  const streamingStatus = getStreamingStatusForAnime(current);
+  const verified = streamingStatus === "available" && isVerifiedPlayable(playable);
+  const streamingLabel = STREAMING_STATUS_LABELS[streamingStatus];
+
+  const inWatchlist = lib.isSaved("watchlist", current.id, current.provider);
+  const inFavorites = lib.isSaved("favorites", current.id, current.provider);
+
+  return (
+    <div className="space-y-6">
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] text-sm font-medium text-[var(--yh-accent-text)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Kembali ke Jelajah
+      </button>
+
+      {current.bannerImage && (
+        <div className="relative h-40 w-full overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] sm:h-52">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={current.bannerImage}
+            alt={`Gambar sampul ${current.title}`}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
+        </div>
+      )}
+
+      <div className="grid gap-6 md:grid-cols-[220px_1fr]">
+        <div className="mx-auto w-full max-w-[220px]">
+          {current.coverImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={current.coverImage}
+              alt={`Poster ${current.title}`}
+              loading="lazy"
+              className="aspect-[2/3] w-full rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] object-cover"
+            />
+          ) : (
+            <div className="flex aspect-[2/3] w-full items-center justify-center rounded-[var(--yh-radius-card)] border border-dashed border-[var(--yh-border-strong)] text-[var(--yh-text-muted)]">
+              <Tv className="h-10 w-10" aria-hidden="true" />
+            </div>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-4">
+          <div>
+            <h2 className="text-xl font-bold text-[var(--yh-text-primary)] sm:text-2xl">
+              {current.title}
+            </h2>
+            {current.titleEnglish && current.titleEnglish !== current.title && (
+              <p className="text-sm text-[var(--yh-text-secondary)]">{current.titleEnglish}</p>
+            )}
+            {current.titleNative && (
+              <p className="text-xs text-[var(--yh-text-muted)]">{current.titleNative}</p>
+            )}
+            {current.synonyms.length > 0 && (
+              <p className="mt-1 text-xs text-[var(--yh-text-muted)]">
+                Judul lain: {current.synonyms.slice(0, 4).join(", ")}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-accent-soft)] px-2.5 py-1 font-medium text-[var(--yh-accent-text)]">
+              {current.status === "ongoing"
+                ? "Sedang Tayang"
+                : current.status === "completed"
+                  ? "Selesai"
+                  : current.status === "upcoming"
+                    ? "Akan Datang"
+                    : "Status tidak diketahui"}
+            </span>
+            {current.year && (
+              <span className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-2.5 py-1 text-[var(--yh-text-secondary)]">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                {current.year}
+              </span>
+            )}
+            <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-2.5 py-1 text-[var(--yh-text-secondary)]">
+              {current.episodes ? `${current.episodes} episode` : "Jumlah episode belum diketahui"}
+            </span>
+            {current.score ? (
+              <span className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-amber-500/15 px-2.5 py-1 font-medium text-amber-800 dark:text-amber-200">
+                <Star className="h-3 w-3" aria-hidden="true" />
+                {Math.round(current.score)}/100
+              </span>
+            ) : null}
+          </div>
+
+          {current.genres.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {current.genres.map((genre) => (
+                <span
+                  key={genre}
+                  className="rounded-[var(--yh-radius-pill)] border border-[var(--yh-border-surface)] px-2.5 py-0.5 text-xs text-[var(--yh-text-secondary)]"
+                >
+                  {genre}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                void lib.toggle("watchlist", {
+                  id: current.id,
+                  provider: current.provider,
+                  title: current.title,
+                  coverImage: current.coverImage,
+                })
+              }
+              disabled={lib.busy}
+              aria-pressed={inWatchlist}
+              className={`inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60 ${
+                inWatchlist
+                  ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                  : "border-[var(--yh-border-surface)] text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)]"
+              }`}
+            >
+              <Bookmark className="h-4 w-4" fill={inWatchlist ? "currentColor" : "none"} aria-hidden="true" />
+              {inWatchlist ? "Di Watchlist" : "Tambahkan ke Watchlist"}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void lib.toggle("favorites", {
+                  id: current.id,
+                  provider: current.provider,
+                  title: current.title,
+                  coverImage: current.coverImage,
+                })
+              }
+              disabled={lib.busy}
+              aria-pressed={inFavorites}
+              className={`inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60 ${
+                inFavorites
+                  ? "border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                  : "border-[var(--yh-border-surface)] text-[var(--yh-text-primary)] hover:border-rose-500/60"
+              }`}
+            >
+              <Heart className="h-4 w-4" fill={inFavorites ? "currentColor" : "none"} aria-hidden="true" />
+              {inFavorites ? "Favorit" : "Favoritkan"}
+            </button>
+          </div>
+
+          {lib.notice && (
+            <p role="status" className="text-xs text-[var(--yh-text-secondary)]">
+              {lib.notice}
+            </p>
+          )}
+          {!lib.user && !lib.authLoading && (
+            <p className="text-xs text-[var(--yh-text-muted)]">
+              Masuk dengan Google untuk menyimpan Watchlist, Favorit, dan riwayat tontonan ke akun
+              Yas-Hub.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Synopsis */}
+      <section aria-labelledby="anime-synopsis-heading" className="space-y-2">
+        <h3 id="anime-synopsis-heading" className="text-base font-semibold text-[var(--yh-text-primary)]">
+          Sinopsis
+        </h3>
+        <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--yh-text-secondary)]">
+          {current.synopsis || "Sinopsis belum tersedia untuk judul ini."}
+        </p>
+      </section>
+
+      {/* Streaming source */}
+      <section
+        aria-labelledby="anime-streaming-heading"
+        className="rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4"
+      >
+        <h3 id="anime-streaming-heading" className="mb-2 text-base font-semibold text-[var(--yh-text-primary)]">
+          Sumber Streaming Resmi
+        </h3>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-[var(--yh-radius-pill)] px-3 py-1 text-xs font-semibold ${
+            verified
+              ? "bg-emerald-600 text-white"
+              : "bg-[var(--yh-bg-muted)] text-[var(--yh-text-secondary)]"
+          }`}
+        >
+          {streamingLabel}
+        </span>
+
+        {verified && playable ? (
+          <div className="mt-4 space-y-3">
+            <dl className="grid gap-2 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-[var(--yh-text-muted)]">Kanal resmi</dt>
+                <dd className="text-[var(--yh-text-primary)]">{playable.channelName}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--yh-text-muted)]">Bahasa</dt>
+                <dd className="text-[var(--yh-text-primary)]">{playable.language || "Tidak diketahui"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--yh-text-muted)]">Wilayah</dt>
+                <dd className="text-[var(--yh-text-primary)]">
+                  {playable.region && playable.region.length > 0
+                    ? playable.region.join(", ")
+                    : "Tidak dibatasi / belum terverifikasi"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--yh-text-muted)]">Diverifikasi</dt>
+                <dd className="text-[var(--yh-text-primary)]">
+                  {playable.verifiedAt ? new Date(playable.verifiedAt).toLocaleDateString("id-ID") : "-"}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-xs text-[var(--yh-text-muted)]">
+              {playable.playlistId
+                ? "Sumber berupa playlist resmi. Daftar episode ditampilkan di halaman tonton."
+                : "Sumber berupa video tunggal resmi dari kanal di atas."}
+            </p>
+            <a
+              href={playable.channelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block text-xs font-medium text-[var(--yh-accent-text)] hover:underline"
+            >
+              Buka kanal resmi di YouTube
+            </a>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => detail && onWatch(detail, playable)}
+                disabled={!detail}
+                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Tonton Sekarang
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 space-y-2">
+            <p className="text-sm text-[var(--yh-text-secondary)]">
+              {streamingStatus === "pending"
+                ? "Sumber video untuk judul ini masih menunggu verifikasi. Tombol tonton belum aktif."
+                : "Sumber streaming resmi belum tersedia untuk judul ini. AnimeHub tidak menyediakan sumber ilegal atau scraper."}
+            </p>
+            <button
+              type="button"
+              disabled
+              className="inline-flex cursor-not-allowed items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-text-muted)] opacity-60"
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              Tonton Sekarang
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Detail loading / error */}
+      {status === "loading" && <AnimeDetailSkeleton />}
+      {status === "error" && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200"
+        >
+          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+          {error} Menampilkan data dasar dari kartu katalog.
+        </div>
+      )}
+
+      {/* Related */}
+      {detail && detail.related.length > 0 && (
+        <section aria-labelledby="anime-related-heading" className="space-y-3">
+          <h3 id="anime-related-heading" className="text-base font-semibold text-[var(--yh-text-primary)]">
+            Rekomendasi Terkait
+          </h3>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {detail.related.map((rel) => (
+              <button
+                key={`${rel.provider}:${rel.id}`}
+                type="button"
+                onClick={() =>
+                  onSelectAnime({
+                    id: rel.id,
+                    provider: rel.provider,
+                    title: rel.title,
+                    synonyms: [],
+                    coverImage: rel.coverImage,
+                    genres: [],
+                    status: "unknown",
+                  })
+                }
+                className="overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+              >
+                {rel.coverImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={rel.coverImage}
+                    alt={`Poster ${rel.title}`}
+                    loading="lazy"
+                    className="aspect-[2/3] w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex aspect-[2/3] w-full items-center justify-center bg-[var(--yh-bg-muted)] text-[var(--yh-text-muted)]">
+                    <Tv className="h-8 w-8" aria-hidden="true" />
+                  </div>
+                )}
+                <span className="line-clamp-2 block p-2.5 text-sm font-medium text-[var(--yh-text-primary)]">
+                  {rel.title}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
