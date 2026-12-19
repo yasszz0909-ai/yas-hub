@@ -130,9 +130,18 @@ export async function fetchPublicMiniApps(): Promise<MiniApp[]> {
         return fallbackApps;
       }
 
-      const apps = data.map((row) =>
+      const appsFromDb = data.map((row) =>
         mapRowToMiniApp(row as Record<string, unknown>)
       );
+
+      const dbSlugs = new Set(appsFromDb.map((a) => a.slug));
+      const apps = [...appsFromDb];
+      for (const staticApp of staticRegistryMiniApps) {
+        if (!dbSlugs.has(staticApp.slug) && staticApp.availabilityStatus === "active") {
+          apps.push(staticApp);
+        }
+      }
+
       validateFetchedApps(apps);
 
       if (cacheGeneration === myGeneration) {
