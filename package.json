@@ -3,7 +3,10 @@
   "version": "2.2.2",
   "private": true,
   "scripts": {
+    "registry:generate": "node scripts/generate-miniapp-registry.mjs",
+    "predev": "npm run registry:generate",
     "dev": "next dev --webpack -p 3000 -H 0.0.0.0",
+    "prebuild": "npm run registry:generate",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint ."

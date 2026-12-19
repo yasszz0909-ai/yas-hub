@@ -1,9 +1,7 @@
-export const animeHubManifest = {
-  id: "anime-hub",
-  name: "AnimeHub",
-  description: "Streaming anime gratis semua episode, tonton serial pilihan lengkap dengan pemutar YouTube resmi dan daftar perpustakaan pribadi.",
-  version: "1.0.0",
-  category: "Entertainment",
-  icon: "🍿",
-  tags: ["anime", "streaming", "nonton", "youtube", "anilist"],
-};
+import manifest from "./manifest.json";
+
+/**
+ * Kept for backward compatibility. The canonical manifest lives in manifest.json
+ * and is discovered by scripts/generate-miniapp-registry.mjs at build time.
+ */
+export const animeHubManifest = manifest;

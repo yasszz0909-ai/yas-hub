@@ -1,0 +1,40 @@
+{
+  "manifestVersion": 1,
+  "id": "qr-generator",
+  "slug": "qr-generator",
+  "name": "QR Generator",
+  "description": "Buat kode QR untuk URL, teks, dan Wi-Fi dengan ekspor PNG atau SVG.",
+  "category": "Utilities",
+  "implementationStatus": "implemented",
+  "defaultAvailabilityStatus": "active",
+  "version": "1.0.0",
+  "icon": "📱",
+  "authRequired": false,
+  "entryPoint": "qr-generator",
+  "wrapper": "./MiniAppWrapper",
+  "tags": ["qr", "qrcode", "url", "wifi", "svg", "png"],
+  "permissions": ["file:write"],
+  "compatibility": {
+    "minPlatformVersion": "1.0.0"
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-18",
+      "summary": "Rilis perdana QR Generator lokal berbasis qrcode (MIT).",
+      "changes": [
+        "Mendukung mode URL, teks, dan konfigurasi Wi-Fi (WPA/WEP/nopass).",
+        "Unduh PNG, unduh/salin SVG, pilihan ukuran dan error correction level L/M/Q/H."
+      ]
+    }
+  ],
+  "sourceAttribution": {
+    "type": "open-source",
+    "name": "qrcode (npm)",
+    "license": "MIT",
+    "url": "https://github.com/soldair/node-qrcode"
+  },
+  "author": "Yas-Hub Team",
+  "createdAt": "2026-12-18T00:00:00Z",
+  "updatedAt": "2026-12-18T18:00:00Z"
+}

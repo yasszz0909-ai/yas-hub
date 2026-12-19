@@ -1,0 +1,37 @@
+{
+  "manifestVersion": 1,
+  "id": "file-converter",
+  "slug": "file-converter",
+  "name": "File Converter",
+  "description": "Konversi file gambar, teks, dan data secara lokal di browser.",
+  "category": "Utilities",
+  "implementationStatus": "implemented",
+  "defaultAvailabilityStatus": "active",
+  "version": "1.0.0",
+  "icon": "🔄",
+  "authRequired": false,
+  "entryPoint": "file-converter",
+  "wrapper": "./MiniAppWrapper",
+  "tags": ["konversi", "file", "gambar", "teks", "data"],
+  "permissions": ["file:read", "file:write"],
+  "compatibility": {
+    "minPlatformVersion": "1.0.0"
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2024-01-20",
+      "summary": "Rilis stabil pertama konverter file lokal di browser.",
+      "changes": [
+        "Mendukung konversi PNG, JPG, WEBP, TXT, MD, CSV, dan JSON.",
+        "Pemrosesan 100% lokal di browser tanpa unggah ke server."
+      ]
+    }
+  ],
+  "sourceAttribution": {
+    "type": "in-house"
+  },
+  "author": "Yas-Hub Team",
+  "createdAt": "2024-01-10T00:00:00Z",
+  "updatedAt": "2024-01-20T00:00:00Z"
+}

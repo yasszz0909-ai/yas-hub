@@ -46,6 +46,30 @@ interface ApiResponse {
   details?: string[];
 }
 
+interface RegistryHealthResponse {
+  health?: {
+    codeCount: number;
+    dbCount: number;
+    synced: boolean;
+    insertsPending: number;
+    updatesPending: number;
+    missingFromCode: Array<{ id: string; slug: string; availability_status: string | null }>;
+    duplicateSlugsInCode: string[];
+    duplicateSlugsInDb: string[];
+    validationErrors: Array<{ folder: string; slug: string | null; errors: string[] }>;
+    brokenEntryPoints: Array<{ folder: string; slug: string | null; errors: string[] }>;
+    versionMismatch: Array<{ slug: string; codeVersion: string; dbVersion: string | null }>;
+  };
+  validationReport?: {
+    totalCandidates: number;
+    valid: string[];
+    errors: Array<{ folder: string; slug: string | null; errors: string[] }>;
+  };
+  lastSync?: { createdAt: string; adminUserId: string; summary: Record<string, unknown> | null } | null;
+  error?: string;
+  details?: string[];
+}
+
 const AVAILABILITY_STATUS_LABELS: Record<string, string> = {
   active: "Aktif",
   hidden: "Tersembunyi",
@@ -97,8 +121,49 @@ export default function MiniAppManagementPage() {
   const [deletingApp, setDeletingApp] = useState<MiniApp | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [registryHealth, setRegistryHealth] = useState<RegistryHealthResponse | null>(null);
+  const [registryHealthError, setRegistryHealthError] = useState<string | null>(null);
+  const [syncingRegistry, setSyncingRegistry] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   const isNewParam = searchParams.get("new") === "true";
+
+  const fetchRegistryHealth = useCallback(async () => {
+    try {
+      const response = await fetch("/api/admin/mini-apps/sync");
+      const result: RegistryHealthResponse = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Gagal memuat kesehatan registry");
+      }
+      setRegistryHealth(result);
+      setRegistryHealthError(null);
+    } catch (err) {
+      setRegistryHealthError(err instanceof Error ? err.message : "Gagal memuat kesehatan registry");
+    }
+  }, []);
+
+  const handleSyncRegistry = async () => {
+    setSyncingRegistry(true);
+    setSyncMessage(null);
+    try {
+      const response = await fetch("/api/admin/mini-apps/sync", { method: "POST" });
+      const result = await response.json();
+      if (!response.ok && response.status !== 207) {
+        throw new Error(result.details?.join(", ") || result.error || "Gagal sinkronisasi registry");
+      }
+      const summary = result.data ?? result.summary;
+      setSyncMessage(
+        summary
+          ? `Sinkronisasi selesai: ${summary.inserted} baru (status disabled), ${summary.updated} diperbarui, ${summary.unchanged} tetap.`
+          : "Sinkronisasi selesai."
+      );
+      await Promise.all([fetchRegistryHealth(), fetchApps()]);
+    } catch (err) {
+      setSyncMessage(err instanceof Error ? err.message : "Gagal sinkronisasi registry");
+    } finally {
+      setSyncingRegistry(false);
+    }
+  };
 
   useEffect(() => {
     if (isNewParam) {
@@ -163,6 +228,11 @@ export default function MiniAppManagementPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchApps();
   }, [fetchApps]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchRegistryHealth();
+  }, [fetchRegistryHealth]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -346,6 +416,64 @@ export default function MiniAppManagementPage() {
           Tambah MiniApp
         </button>
       </div>
+
+      {/* Registry Health (automatic discovery + sync) */}
+      <section
+        aria-label="Kesehatan Registry MiniApp"
+        className="mb-6 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/40 p-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--yh-text-primary)]">Registry Otomatis</h3>
+            <p className="mt-1 text-xs text-[var(--yh-text-secondary)]">
+              MiniApp ditemukan dari manifest di folder src/mini-apps. Metadata teknis disinkronkan dari kode; status publikasi tetap dikelola Admin dan tidak ditimpa.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleSyncRegistry}
+            disabled={syncingRegistry}
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] px-3 py-1.5 text-xs font-medium text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] disabled:opacity-50"
+          >
+            {syncingRegistry ? "Menyinkronkan..." : "Sinkronkan Registry"}
+          </button>
+        </div>
+        {syncMessage && (
+          <p role="status" className="mt-3 text-xs text-[var(--yh-text-primary)]">{syncMessage}</p>
+        )}
+        {registryHealthError ? (
+          <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-400">{registryHealthError}</p>
+        ) : registryHealth?.health ? (
+          <div className="mt-3 space-y-2 text-xs text-[var(--yh-text-secondary)]">
+            <p>
+              Kode: <strong>{registryHealth.health.codeCount}</strong> MiniApp · Database:{" "}
+              <strong>{registryHealth.health.dbCount}</strong> record · Status:{" "}
+              <strong>{registryHealth.health.synced ? "Tersinkron" : "Perlu sinkronisasi"}</strong>
+              {" "}({registryHealth.health.insertsPending} baru, {registryHealth.health.updatesPending} update tertunda)
+            </p>
+            {registryHealth.validationReport && registryHealth.validationReport.totalCandidates > 0 && (
+              <p>
+                Validasi build: {registryHealth.validationReport.valid.length} valid, {registryHealth.validationReport.errors.length} gagal.
+                {registryHealth.validationReport.errors.length > 0 && (
+                  <span className="text-red-600 dark:text-red-400"> Gagal: {registryHealth.validationReport.errors.map((e) => e.folder).join(", ")}.</span>
+                )}
+              </p>
+            )}
+            {registryHealth.health.missingFromCode.length > 0 && (
+              <p>
+                Missing from code (tidak dihapus otomatis): {registryHealth.health.missingFromCode.map((m) => m.slug).join(", ")}.
+              </p>
+            )}
+            {registryHealth.health.duplicateSlugsInDb.length > 0 && (
+              <p className="text-red-600 dark:text-red-400">Duplikasi slug database: {registryHealth.health.duplicateSlugsInDb.join(", ")}.</p>
+            )}
+            <p>
+              Sinkronisasi terakhir:{" "}
+              {registryHealth.lastSync ? new Date(registryHealth.lastSync.createdAt).toLocaleString("id-ID") : "belum pernah"}
+            </p>
+          </div>
+        ) : null}
+      </section>
 
       {/* Search & Filter */}
       <form onSubmit={handleSearch} className="mb-6 flex flex-wrap gap-3">

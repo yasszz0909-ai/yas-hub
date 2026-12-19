@@ -1,0 +1,10 @@
+{
+  "totalCandidates": 4,
+  "valid": [
+    "anime-hub",
+    "file-converter",
+    "qr-generator",
+    "weather"
+  ],
+  "errors": []
+}

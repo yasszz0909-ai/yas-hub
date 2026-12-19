@@ -1,0 +1,42 @@
+{
+  "manifestVersion": 1,
+  "id": "anime-hub",
+  "slug": "anime-hub",
+  "name": "AnimeHub",
+  "description": "Katalog anime dengan metadata AniList/Jikan dan pemutar YouTube resmi untuk judul yang sumbernya sudah diverifikasi.",
+  "category": "Media",
+  "implementationStatus": "implemented",
+  "defaultAvailabilityStatus": "active",
+  "version": "1.0.0",
+  "icon": "🎬",
+  "authRequired": false,
+  "entryPoint": "anime-hub",
+  "wrapper": "./MiniAppWrapper",
+  "tags": ["anime", "katalog", "streaming", "youtube", "anilist", "jikan"],
+  "permissions": ["storage:local", "storage:cloud"],
+  "compatibility": {
+    "minPlatformVersion": "1.0.0"
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-19",
+      "summary": "Rilis perdana AnimeHub: katalog metadata, cache lokal, katalog streaming terverifikasi, dan pemutar YouTube.",
+      "changes": [
+        "Adapter metadata AniList GraphQL (utama), Jikan REST dan Kitsu (kandidat cadangan).",
+        "Cache localStorage dengan TTL 6-12 jam (default 8 jam).",
+        "Source Directory dan Playable Catalog dipisahkan; hanya sumber resmi terverifikasi yang dapat diputar.",
+        "Pemutar YouTube IFrame API (playlist dan video tunggal) dengan error handling dan cleanup.",
+        "Watchlist, Favorit, dan riwayat tontonan memakai API /api/anime-hub/library (skema usulan belum dijalankan)."
+      ]
+    }
+  ],
+  "sourceAttribution": {
+    "type": "in-house",
+    "name": "Metadata: AniList (https://anilist.co), Jikan (https://jikan.moe), Kitsu (https://kitsu.io). Video: YouTube IFrame Player API resmi.",
+    "url": "https://anilist.co"
+  },
+  "author": "Yas-Hub Team",
+  "createdAt": "2026-12-19T00:00:00Z",
+  "updatedAt": "2026-12-19T00:00:00Z"
+}

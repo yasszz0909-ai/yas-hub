@@ -167,6 +167,10 @@ export async function POST(request: NextRequest) {
           { status: 503 }
         );
       }
+      if (error) {
+        console.error("Error removing AnimeHub library item:", error);
+        return NextResponse.json({ error: "Gagal menghapus data." }, { status: 500 });
+      }
       return NextResponse.json({ ok: true });
     }
 
@@ -191,6 +195,10 @@ export async function POST(request: NextRequest) {
           { status: 503 }
         );
       }
+      if (error) {
+        console.error("Error saving AnimeHub history:", error);
+        return NextResponse.json({ error: "Gagal menyimpan riwayat tontonan." }, { status: 500 });
+      }
       return NextResponse.json({ ok: true });
     }
 
@@ -212,6 +220,10 @@ export async function POST(request: NextRequest) {
         { error: "Tabel belum dibuat di database. Skema menunggu konfirmasi." },
         { status: 503 }
       );
+    }
+    if (error) {
+      console.error("Error saving AnimeHub library item:", error);
+      return NextResponse.json({ error: "Gagal menyimpan data." }, { status: 500 });
     }
 
     return NextResponse.json({ ok: true });

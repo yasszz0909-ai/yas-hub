@@ -11,6 +11,7 @@ import {
   MINIAPP_VERSION_REGEX,
 } from "./constants";
 import { analyzeDependencyGraph } from "./dependencies";
+import generatedApps from "./generated/miniapp-apps.generated.json";
 
 export type {
   MiniApp,
@@ -19,132 +20,32 @@ export type {
   MiniAppCategory,
 };
 
-const miniAppsRaw: MiniApp[] = [
-  {
-    id: "file-converter",
-    slug: "file-converter",
-    name: "File Converter",
-    description: "Konversi file gambar, teks, dan data secara lokal di browser.",
-    category: "Utilities",
-    implementationStatus: "implemented",
-    availabilityStatus: "active",
-    version: "1.0.0",
-    icon: "🔄",
-    authRequired: false,
-    entryPoint: "file-converter",
-    tags: ["konversi", "file", "gambar", "teks", "data"],
-    permissions: ["file:read", "file:write"],
-    changelog: [
-      {
-        version: "1.0.0",
-        date: "2024-01-20",
-        summary: "Rilis stabil pertama konverter file lokal di browser.",
-        changes: [
-          "Mendukung konversi PNG, JPG, WEBP, TXT, MD, CSV, dan JSON.",
-          "Pemrosesan 100% lokal di browser tanpa unggah ke server.",
-        ],
-      },
-    ],
-    sourceAttribution: { type: "in-house" },
-    author: "Yas-Hub Team",
-    createdAt: "2024-01-10T00:00:00Z",
-    updatedAt: "2024-01-20T00:00:00Z",
-  },
-  {
-    id: "qr-generator",
-    slug: "qr-generator",
-    name: "QR Generator",
-    description: "Buat kode QR untuk URL, teks, dan Wi-Fi dengan ekspor PNG atau SVG.",
-    category: "Utilities",
-    implementationStatus: "implemented",
-    availabilityStatus: "active",
-    version: "1.0.0",
-    icon: "📱",
-    authRequired: false,
-    entryPoint: "qr-generator",
-    tags: ["qr", "qrcode", "url", "wifi", "svg", "png"],
-    permissions: ["file:write"],
-    changelog: [
-      {
-        version: "1.0.0",
-        date: "2026-12-18",
-        summary: "Rilis perdana QR Generator lokal berbasis qrcode (MIT).",
-        changes: [
-          "Mendukung mode URL, teks, dan konfigurasi Wi-Fi (WPA/WEP/nopass).",
-          "Unduh PNG, unduh/salin SVG, pilihan ukuran dan error correction level L/M/Q/H.",
-        ],
-      },
-    ],
-    sourceAttribution: {
-      type: "open-source",
-      name: "qrcode (npm)",
-      license: "MIT",
-      url: "https://github.com/soldair/node-qrcode",
-    },
-    author: "Yas-Hub Team",
-    createdAt: "2026-12-18T00:00:00Z",
-    updatedAt: "2026-12-18T00:00:00Z",
-  },
-  {
-    id: "anime-hub",
-    slug: "anime-hub",
-    name: "AnimeHub",
-    description:
-      "Katalog anime dengan metadata AniList/Jikan dan pemutar YouTube resmi untuk judul yang sumbernya sudah diverifikasi.",
-    category: "Media",
-    implementationStatus: "implemented",
-    availabilityStatus: "active",
-    version: "1.0.0",
-    icon: "🎬",
-    authRequired: false,
-    entryPoint: "anime-hub",
-    tags: ["anime", "katalog", "streaming", "youtube", "anilist", "jikan"],
-    permissions: ["storage:local", "storage:cloud"],
-    changelog: [
-      {
-        version: "1.0.0",
-        date: "2026-12-19",
-        summary:
-          "Rilis perdana AnimeHub: katalog metadata, cache lokal, katalog streaming terverifikasi, dan pemutar YouTube.",
-        changes: [
-          "Adapter metadata AniList GraphQL (utama) dan Jikan REST (cadangan).",
-          "Cache localStorage dengan TTL 6-12 jam (default 8 jam).",
-          "Katalog sumber resmi YouTube dengan validasi ID playlist/video; masih kosong hingga ada playlist terverifikasi.",
-          "Pemutar YouTube IFrame API (playlist dan video tunggal) dengan error handling, pembatasan auto-next, dan cleanup.",
-          "Watchlist, Favorit, dan riwayat tontonan memakai API /api/anime-hub/library (skema usulan belum dijalankan).",
-        ],
-      },
-    ],
-    sourceAttribution: {
-      type: "in-house",
-      name: "Metadata: AniList (https://anilist.co) dan Jikan (https://jikan.moe). Video: YouTube IFrame Player API resmi.",
-    },
-    author: "Yas-Hub Team",
-    createdAt: "2026-12-19T00:00:00Z",
-    updatedAt: "2026-12-19T00:00:00Z",
-  },
-  {
-    id: "weather",
-    slug: "weather",
-    name: "Cuaca",
-    description: "Informasi cuaca terkini (ditunda hingga ketentuan data sumber difinalisasi).",
-    category: "Informasi",
-    implementationStatus: "planned",
-    availabilityStatus: "coming-soon",
-    version: "0.1.0",
-    icon: "🌤️",
-    authRequired: false,
-    tags: ["cuaca", "informasi"],
-    permissions: [],
-    sourceAttribution: {
-      type: "in-house",
-      name: "DEFERRED — Open-Meteo non-commercial only; MET Norway CC BY 4.0 requires User-Agent",
-    },
-    author: "Yas-Hub Team",
-    createdAt: "2024-01-15T00:00:00Z",
-    updatedAt: "2026-12-18T00:00:00Z",
-  },
-];
+/**
+ * Canonical registry data is generated at build time from
+ * `src/mini-apps/<folder>/manifest.json` by `scripts/generate-miniapp-registry.mjs`.
+ * Do not add MiniApps manually here. Add a folder with a valid manifest instead.
+ */
+const miniAppsRaw: MiniApp[] = (generatedApps as unknown as MiniApp[]).map((app) => ({
+  id: app.id,
+  slug: app.slug,
+  name: app.name,
+  description: app.description,
+  category: app.category,
+  implementationStatus: app.implementationStatus,
+  availabilityStatus: app.availabilityStatus ?? (app as unknown as { defaultAvailabilityStatus: AvailabilityStatus }).defaultAvailabilityStatus,
+  version: app.version,
+  icon: app.icon,
+  authRequired: app.authRequired,
+  entryPoint: app.entryPoint,
+  tags: app.tags,
+  permissions: app.permissions,
+  dependencies: app.dependencies,
+  changelog: app.changelog,
+  sourceAttribution: app.sourceAttribution,
+  author: app.author,
+  createdAt: app.createdAt,
+  updatedAt: app.updatedAt,
+}));
 
 function validateMiniApps(apps: MiniApp[]): void {
   const seenIds = new Set<string>();

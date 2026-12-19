@@ -1,0 +1,25 @@
+{
+  "manifestVersion": 1,
+  "id": "weather",
+  "slug": "weather",
+  "name": "Cuaca",
+  "description": "Informasi cuaca terkini (ditunda hingga ketentuan data sumber difinalisasi).",
+  "category": "Informasi",
+  "implementationStatus": "planned",
+  "defaultAvailabilityStatus": "coming-soon",
+  "version": "0.1.0",
+  "icon": "🌤️",
+  "authRequired": false,
+  "tags": ["cuaca", "informasi"],
+  "permissions": [],
+  "compatibility": {
+    "minPlatformVersion": "1.0.0"
+  },
+  "sourceAttribution": {
+    "type": "in-house",
+    "name": "DEFERRED — Open-Meteo non-commercial only; MET Norway CC BY 4.0 requires User-Agent"
+  },
+  "author": "Yas-Hub Team",
+  "createdAt": "2024-01-15T00:00:00Z",
+  "updatedAt": "2026-12-18T00:00:00Z"
+}

@@ -35,6 +35,9 @@ import {
   getYouTubeErrorMessage,
   loadYouTubeIframeApi,
 } from "../src/mini-apps/anime-hub/providers/video/youtube-player.ts";
+import { mapKitsuAnime } from "../src/mini-apps/anime-hub/providers/metadata/kitsu.ts";
+import { getSankaBaseUrl, isSankaEnabled } from "../src/mini-apps/anime-hub/providers/metadata/sanka.ts";
+import { getVerificationStatusesForEntry, getPlaylistVideoCount } from "../src/mini-apps/anime-hub/catalog/playable-catalog.ts";
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
@@ -318,22 +321,116 @@ test("YouTube IFrame API loader refuses to load during SSR and is not imported o
 // ---------- Registry & integration (static source checks) ----------
 
 test("AnimeHub is registered in registry, entry-points, and manifest", () => {
-  const registry = read("src/mini-apps/registry.ts");
-  const entryPoints = read("src/mini-apps/entry-points.tsx");
+  const generated = read("src/mini-apps/generated/miniapp-apps.generated.json");
+  const entryPoints = read("src/mini-apps/generated/entry-points.generated.tsx");
   const catalog = read("src/mini-apps/anime-hub/catalog/playable-catalog.ts");
-  const manifest = read("src/mini-apps/anime-hub/manifest.ts");
+  const manifestJson = read("src/mini-apps/anime-hub/manifest.json");
 
-  assert.match(registry, /id:\s*"anime-hub"/);
-  assert.match(registry, /slug:\s*"anime-hub"/);
-  assert.match(registry, /entryPoint:\s*"anime-hub"/);
-  assert.match(entryPoints, /"anime-hub":\s*AnimeHubWrapper/);
-  assert.match(entryPoints, /from "\.\/anime-hub\/MiniAppWrapper"/);
-  assert.match(manifest, /id:\s*"anime-hub"/);
+  assert.match(generated, /"id":\s*"anime-hub"/);
+  assert.match(generated, /"slug":\s*"anime-hub"/);
+  assert.match(generated, /"entryPoint":\s*"anime-hub"/);
+  assert.match(entryPoints, /"anime-hub":\s*MiniApp_anime_hub/);
+  assert.match(entryPoints, /from "\.\.\/anime-hub\/MiniAppWrapper"/);
+  assert.match(manifestJson, /"id":\s*"anime-hub"/);
   // Catalog must contain verified entries (not an empty placeholder) and never a fake empty array.
   assert.match(catalog, /PLAYABLE_CATALOG:\s*readonly PlayableAnime\[\]\s*=\s*Object\.freeze\(\[/);
   assert.doesNotMatch(catalog, /Object\.freeze\(\[\]\)/);
   assert.match(catalog, /playlistId:\s*"PL[A-Za-z0-9_-]{10,}"/);
   assert.match(catalog, /channelName:\s*MUSE_CHANNEL_NAME/);
+});
+
+test("Kitsu candidate adapter maps JSON:API anime and normalizes rating scale", () => {
+  const mapped = mapKitsuAnime({
+    id: "46474",
+    attributes: {
+      slug: "sousou-no-frieren",
+      canonicalTitle: "Sousou no Frieren",
+      titles: { en: "Frieren: Beyond Journey's End", ja_jp: "葬送のフリーレン" },
+      synopsis: "  Elf mage story  ",
+      startDate: "2023-09-29",
+      status: "finished",
+      episodeCount: 28,
+      averageRating: "86.5",
+      subtype: "TV",
+      posterImage: { large: "https://media.kitsu.io/anime/poster.jpg" },
+      coverImage: { large: "https://media.kitsu.io/anime/cover.jpg" },
+    },
+  });
+  assert.equal(mapped.id, 46474);
+  assert.equal(mapped.title, "Sousou no Frieren");
+  assert.equal(mapped.status, "completed");
+  assert.equal(mapped.year, 2023);
+  assert.equal(mapped.episodes, 28);
+  assert.equal(mapped.score, 865);
+  assert.equal(mapped.siteUrl, "https://kitsu.io/anime/sousou-no-frieren");
+  assert.equal(mapKitsuAnime({ id: "x" }), null);
+  assert.equal(mapKitsuAnime({ id: "1", attributes: {} }), null);
+});
+
+test("Sanka boundary adapter is disabled and never returns a base URL", () => {
+  assert.equal(isSankaEnabled(), false);
+  assert.throws(() => getSankaBaseUrl(), /tidak diaktifkan/i);
+  const sanka = read("src/mini-apps/anime-hub/providers/metadata/sanka.ts");
+  assert.match(sanka, /tidak diaktifkan/i);
+  assert.match(sanka, /MIT/);
+});
+
+test("Source Directory is separate from Playable Catalog and counts every discovered playlist", () => {
+  const SOURCE_DIRECTORY = JSON.parse(read("src/mini-apps/anime-hub/catalog/source-directory.json"));
+  assert.ok(SOURCE_DIRECTORY.length >= 70, "must include all discovered playlists, not a subset");
+  const anime = SOURCE_DIRECTORY.filter((e) => e.isAnime);
+  assert.ok(anime.length > 0);
+  assert.ok(SOURCE_DIRECTORY.some((e) => !e.isAnime), "non-anime playlists must be counted");
+  const verified = anime.filter((e) => e.status === "VERIFIED");
+  assert.equal(verified.length, PLAYABLE_CATALOG.length);
+  assert.ok(anime.some((e) => e.status === "PENDING_REVIEW"));
+  assert.ok(anime.some((e) => e.status === "UNAVAILABLE"));
+  assert.ok(anime.some((e) => e.status === "REGION_RESTRICTED"));
+  // Every verified playable entry is recorded as VERIFIED in the directory.
+  for (const entry of PLAYABLE_CATALOG) {
+    const dir = SOURCE_DIRECTORY.find((e) => e.playlistId === entry.playlistId);
+    assert.ok(dir, `missing source directory entry for ${entry.playlistId}`);
+    assert.equal(dir.status, "VERIFIED");
+    assert.equal(dir.matchedAnimeId, entry.animeId);
+    assert.ok((dir.totalVideos ?? 0) > 0, "real video count must be recorded");
+    assert.equal(getPlaylistVideoCount(entry.playlistId), dir.totalVideos);
+  }
+  // Pending/region-restricted playlists are NOT in the Playable Catalog.
+  for (const dir of SOURCE_DIRECTORY) {
+    if (dir.status !== "VERIFIED") {
+      assert.equal(getVerifiedPlayableEntry("anilist", dir.matchedAnimeId ?? -1), undefined);
+    }
+  }
+  // Duplicate playlist IDs must not exist.
+  const ids = SOURCE_DIRECTORY.map((e) => e.playlistId);
+  assert.equal(new Set(ids).size, ids.length);
+  // The module must expose the separated statuses without a single boolean verified.
+  const moduleSrc = read("src/mini-apps/anime-hub/catalog/source-directory.ts");
+  for (const key of [
+    "CHANNEL_VERIFIED",
+    "PLAYLIST_VERIFIED",
+    "METADATA_VERIFIED",
+    "VIDEO_LIST_VERIFIED",
+    "REGION_VERIFIED",
+    "EMBEDDING_VERIFIED",
+    "PLAYBACK_VERIFIED",
+    "LICENSE_VERIFIED",
+  ]) {
+    assert.match(moduleSrc, new RegExp(key));
+  }
+});
+
+test("Verification statuses are separate and playback stays not tested", () => {
+  const statuses = getVerificationStatusesForEntry(PLAYABLE_CATALOG[0]);
+  assert.equal(statuses.CHANNEL_VERIFIED, "verified");
+  assert.equal(statuses.PLAYLIST_VERIFIED, "verified");
+  assert.equal(statuses.METADATA_VERIFIED, "verified");
+  assert.equal(statuses.VIDEO_LIST_VERIFIED, "verified");
+  assert.equal(statuses.LICENSE_VERIFIED, "verified");
+  assert.equal(statuses.PLAYBACK_VERIFIED, "not_tested");
+  assert.equal(statuses.REGION_VERIFIED, "not_tested");
+  assert.equal(statuses.EMBEDDING_VERIFIED, "not_tested");
+  assert.equal(getVerificationStatusesForEntry(undefined), null);
 });
 
 test("AnimeHub API route and proposed SQL enforce per-user RLS without running migrations", () => {

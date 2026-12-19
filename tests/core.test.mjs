@@ -23,13 +23,14 @@ test("Appearance Studio supports exact 5 UI styles, radius, background & legacy 
   assert.match(layout, /root\.dataset\.bg = bg/);
 });
 
-test("Registry registers 2 active MiniApps, keeps weather deferred, rejects removed MiniApps", () => {
-  const registry = read("src/mini-apps/registry.ts");
-  for (const id of ["file-converter", "qr-generator", "weather"]) {
-    assert.match(registry, new RegExp(`id:\\s*"${id}"`), `Missing MiniApp id: ${id}`);
+test("Registry registers active MiniApps from manifests, keeps weather deferred, rejects removed MiniApps", () => {
+  const generated = JSON.parse(read("src/mini-apps/generated/miniapp-apps.generated.json"));
+  const ids = generated.map((app) => app.id);
+  for (const id of ["file-converter", "qr-generator", "anime-hub", "weather"]) {
+    assert.ok(ids.includes(id), `Missing MiniApp id: ${id}`);
   }
   for (const removed of ["calculator", "notes", "json-formatter", "regex-tester"]) {
-    assert.doesNotMatch(registry, new RegExp(`id:\\s*"${removed}"`), `Removed MiniApp still registered: ${removed}`);
+    assert.ok(!ids.includes(removed), `Removed MiniApp still registered: ${removed}`);
   }
 });
 

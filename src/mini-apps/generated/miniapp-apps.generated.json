@@ -1,0 +1,181 @@
+[
+  {
+    "manifestVersion": 1,
+    "id": "anime-hub",
+    "slug": "anime-hub",
+    "name": "AnimeHub",
+    "description": "Katalog anime dengan metadata AniList/Jikan dan pemutar YouTube resmi untuk judul yang sumbernya sudah diverifikasi.",
+    "category": "Media",
+    "implementationStatus": "implemented",
+    "defaultAvailabilityStatus": "active",
+    "version": "1.0.0",
+    "icon": "🎬",
+    "authRequired": false,
+    "entryPoint": "anime-hub",
+    "wrapper": "./MiniAppWrapper",
+    "tags": [
+      "anime",
+      "katalog",
+      "streaming",
+      "youtube",
+      "anilist",
+      "jikan"
+    ],
+    "permissions": [
+      "storage:local",
+      "storage:cloud"
+    ],
+    "compatibility": {
+      "minPlatformVersion": "1.0.0"
+    },
+    "changelog": [
+      {
+        "version": "1.0.0",
+        "date": "2026-12-19",
+        "summary": "Rilis perdana AnimeHub: katalog metadata, cache lokal, katalog streaming terverifikasi, dan pemutar YouTube.",
+        "changes": [
+          "Adapter metadata AniList GraphQL (utama), Jikan REST dan Kitsu (kandidat cadangan).",
+          "Cache localStorage dengan TTL 6-12 jam (default 8 jam).",
+          "Source Directory dan Playable Catalog dipisahkan; hanya sumber resmi terverifikasi yang dapat diputar.",
+          "Pemutar YouTube IFrame API (playlist dan video tunggal) dengan error handling dan cleanup.",
+          "Watchlist, Favorit, dan riwayat tontonan memakai API /api/anime-hub/library (skema usulan belum dijalankan)."
+        ]
+      }
+    ],
+    "sourceAttribution": {
+      "type": "in-house",
+      "name": "Metadata: AniList (https://anilist.co), Jikan (https://jikan.moe), Kitsu (https://kitsu.io). Video: YouTube IFrame Player API resmi.",
+      "url": "https://anilist.co"
+    },
+    "author": "Yas-Hub Team",
+    "createdAt": "2026-12-19T00:00:00Z",
+    "updatedAt": "2026-12-19T00:00:00Z",
+    "sourceFolder": "anime-hub"
+  },
+  {
+    "manifestVersion": 1,
+    "id": "file-converter",
+    "slug": "file-converter",
+    "name": "File Converter",
+    "description": "Konversi file gambar, teks, dan data secara lokal di browser.",
+    "category": "Utilities",
+    "implementationStatus": "implemented",
+    "defaultAvailabilityStatus": "active",
+    "version": "1.0.0",
+    "icon": "🔄",
+    "authRequired": false,
+    "entryPoint": "file-converter",
+    "wrapper": "./MiniAppWrapper",
+    "tags": [
+      "konversi",
+      "file",
+      "gambar",
+      "teks",
+      "data"
+    ],
+    "permissions": [
+      "file:read",
+      "file:write"
+    ],
+    "compatibility": {
+      "minPlatformVersion": "1.0.0"
+    },
+    "changelog": [
+      {
+        "version": "1.0.0",
+        "date": "2024-01-20",
+        "summary": "Rilis stabil pertama konverter file lokal di browser.",
+        "changes": [
+          "Mendukung konversi PNG, JPG, WEBP, TXT, MD, CSV, dan JSON.",
+          "Pemrosesan 100% lokal di browser tanpa unggah ke server."
+        ]
+      }
+    ],
+    "sourceAttribution": {
+      "type": "in-house"
+    },
+    "author": "Yas-Hub Team",
+    "createdAt": "2024-01-10T00:00:00Z",
+    "updatedAt": "2024-01-20T00:00:00Z",
+    "sourceFolder": "file-converter"
+  },
+  {
+    "manifestVersion": 1,
+    "id": "qr-generator",
+    "slug": "qr-generator",
+    "name": "QR Generator",
+    "description": "Buat kode QR untuk URL, teks, dan Wi-Fi dengan ekspor PNG atau SVG.",
+    "category": "Utilities",
+    "implementationStatus": "implemented",
+    "defaultAvailabilityStatus": "active",
+    "version": "1.0.0",
+    "icon": "📱",
+    "authRequired": false,
+    "entryPoint": "qr-generator",
+    "wrapper": "./MiniAppWrapper",
+    "tags": [
+      "qr",
+      "qrcode",
+      "url",
+      "wifi",
+      "svg",
+      "png"
+    ],
+    "permissions": [
+      "file:write"
+    ],
+    "compatibility": {
+      "minPlatformVersion": "1.0.0"
+    },
+    "changelog": [
+      {
+        "version": "1.0.0",
+        "date": "2026-12-18",
+        "summary": "Rilis perdana QR Generator lokal berbasis qrcode (MIT).",
+        "changes": [
+          "Mendukung mode URL, teks, dan konfigurasi Wi-Fi (WPA/WEP/nopass).",
+          "Unduh PNG, unduh/salin SVG, pilihan ukuran dan error correction level L/M/Q/H."
+        ]
+      }
+    ],
+    "sourceAttribution": {
+      "type": "open-source",
+      "name": "qrcode (npm)",
+      "license": "MIT",
+      "url": "https://github.com/soldair/node-qrcode"
+    },
+    "author": "Yas-Hub Team",
+    "createdAt": "2026-12-18T00:00:00Z",
+    "updatedAt": "2026-12-18T18:00:00Z",
+    "sourceFolder": "qr-generator"
+  },
+  {
+    "manifestVersion": 1,
+    "id": "weather",
+    "slug": "weather",
+    "name": "Cuaca",
+    "description": "Informasi cuaca terkini (ditunda hingga ketentuan data sumber difinalisasi).",
+    "category": "Informasi",
+    "implementationStatus": "planned",
+    "defaultAvailabilityStatus": "coming-soon",
+    "version": "0.1.0",
+    "icon": "🌤️",
+    "authRequired": false,
+    "tags": [
+      "cuaca",
+      "informasi"
+    ],
+    "permissions": [],
+    "compatibility": {
+      "minPlatformVersion": "1.0.0"
+    },
+    "sourceAttribution": {
+      "type": "in-house",
+      "name": "DEFERRED — Open-Meteo non-commercial only; MET Norway CC BY 4.0 requires User-Agent"
+    },
+    "author": "Yas-Hub Team",
+    "createdAt": "2024-01-15T00:00:00Z",
+    "updatedAt": "2026-12-18T00:00:00Z",
+    "sourceFolder": "weather"
+  }
+]

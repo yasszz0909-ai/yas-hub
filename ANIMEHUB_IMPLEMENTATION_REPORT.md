@@ -1,176 +1,184 @@
 # ANIMEHUB IMPLEMENTATION REPORT
 
-Tanggal verifikasi: 2026-12-19
-Lingkungan: sandbox Linux (Node v24.22.1, npm 11.19.1), bukan jaringan Indonesia.
+Tanggal: 2026-12-19
+Lingkungan: sandbox Linux (Node v24), di luar Indonesia.
+**STATUS KESELURUHAN: PARTIALLY VERIFIED**
 
-**STATUS: PARTIAL**
+Laporan pendukung: `AUTOMATIC_MINIAPP_REGISTRY_AUDIT.md`, `ANIMEHUB_REST_API_AUDIT.md`, `ANIMEHUB_PLAYLIST_INVENTORY.md`, `ANIMEHUB_PLAYBACK_VERIFICATION.md`, `SANKA_API_AUDIT.md`.
 
-Alasan: metadata AniList dan keberadaan 11 playlist resmi Muse Indonesia sudah diverifikasi dengan request asli, tetapi pemutaran video belum dapat dibuktikan dari sandbox karena YouTube membatasi video ini hanya untuk wilayah Indonesia. Jikan tidak dapat dihubungi dari sandbox. Wajik tidak tersedia sebagai API publik dan memakai scraper situs tidak resmi. Tabel data pengguna belum dijalankan (menunggu izin).
+## 1. Repository Audit
 
----
+- Next.js 16.4.6 App Router, React 19.3.1, TypeScript 6, Tailwind CSS v4, Supabase.
+- MiniApp directory: `src/mini-apps/` (`anime-hub`, `file-converter`, `qr-generator`, `shell`, plus `weather` planned).
+- Sebelum pekerjaan: registry dan entry point ditulis manual; manifest AnimeHub tidak terhubung; `PLAYABLE_CATALOG` sudah berisi 11 playlist Muse Indonesia; Explore hanya menampilkan katalog terverifikasi; Wajik adapter ada; Supabase library route ada.
+- Tidak ada SQL/migration dijalankan. Tidak ada `.env`, OAuth, tema, atau dependensi npm diubah. Tidak ada commit/push/merge/deploy.
 
-## 1. AUDIT PROJECT
+## 2. Automatic Registry Status — PARTIALLY VERIFIED
 
-- Framework: Next.js 16.4.6 (App Router), React 19.3.1, TypeScript 6.0.3, Tailwind CSS v4.
-- MiniApp: `src/mini-apps/registry.ts`, `entry-points.tsx`, `dynamic-registry.ts`, `manifest.ts`. AnimeHub sudah terdaftar dengan slug `anime-hub`, entryPoint `AnimeHubWrapper`; status Admin tidak diubah.
-- Sebelum perubahan, `PLAYABLE_CATALOG` kosong sehingga tidak ada judul yang bisa ditonton, dan Explore menampilkan seluruh anime AniList/Jikan walau tanpa streaming.
-- Pola yang dipakai ulang: cache localStorage `animehub:meta:v1:*` (TTL 6–12 jam, default 8 jam), API route `src/app/api/anime-hub/library/route.ts` dengan `supabase.auth.getUser()` + RLS, SQL usulan `supabase/anime-hub-user-data.proposed.sql` (tidak dijalankan).
-- Tidak ada dependensi npm baru. Tidak ada `.env`, OAuth, tema global, atau migration yang diubah.
+- Manifest: `manifest.json` untuk `anime-hub`, `file-converter`, `qr-generator`, `weather`; `anime-hub/manifest.ts` menjadi re-export.
+- Generator: `scripts/generate-miniapp-registry.mjs` (dijalankan `predev`/`prebuild`) memindai manifest, memvalidasi, menulis `src/mini-apps/generated/*`.
+- `registry.ts` dan `entry-points.tsx` sekarang memakai file generated; API publik tetap.
+- Tidak ada pemindaian filesystem di browser/runtime.
+- `registry-sync.ts` + `src/app/api/admin/mini-apps/sync/route.ts` untuk sinkronisasi server-side admin-only.
+- Admin Center `/admin/mini-apps` punya panel health + tombol "Sinkronkan Registry".
 
-## 2. WAJIK API VERIFICATION — BLOCKED
+## 3. Discovery Status — VERIFIED (build time)
 
-- Repository: `https://github.com/wajik45/wajik-anime-api`.
-- Wajik adalah server Express self-hosted (port 3001). `src/configs/app.config.ts` hanya berisi `PORT` dan `sourceUrl`; tidak ada base URL publik.
-- Route yang benar-benar ada di repo:
-  - `/otakudesu/{home,schedule,anime,ongoing,completed,genre,search,anime/:animeId,episode/:episodeId,server/:serverId}`
-  - `/kuramanime/{home,anime,schedule,properties/:propertyType,anime/:animeId/:animeSlug,episode/:animeId/:animeSlug/:episodeId}`
-  - `/oploverz/{home,schedule,anime,anime/:animeId,episode/:episodeId,search}`
-- Sumber: scraper situs tidak resmi (otakudesu, kuramanime, oploverz) yang domainnya sering berubah. Sumber video berupa iframe eksternal tanpa bukti lisensi/embed.
-- Keputusan: tidak dipakai untuk metadata maupun streaming. Adapter batas provider ditambahkan di `providers/metadata/wajik.ts` dan selalu mengembalikan `WajikUnavailableError`. Tidak ada API pengganti palsu.
+- 4 manifest ditemukan, 4 valid, 0 error.
+- Folder dengan `index.tsx`/`MiniAppWrapper.tsx` tanpa `manifest.json` akan dicatat sebagai error validasi.
+- Folder pendukung `shell` dan `generated` diabaikan.
 
-## 3. METADATA PROVIDER
+## 4. Validation Status — VERIFIED (unit + generator)
 
-| Provider | Status | Bukti |
-|---|---|---|
-| AniList GraphQL (`https://graphql.anilist.co`) | IMPLEMENTED AND VERIFIED | Request `POST` asli berhasil, query `SEARCH_QUERY`, `DETAIL_QUERY`, dan `CATALOG_QUERY` dipakai apa adanya. |
-| Jikan v4 (`https://api.jikan.moe/v4`) | IMPLEMENTED BUT NOT VERIFIED | Adapter ada dan mapping diuji unit; request asli dari sandbox timeout (HTTP 000) setelah 25 detik. |
-| Wajik | BLOCKED | Lihat bagian 2. |
+- Validasi: manifestVersion, id/slug (= nama folder), name, description, category resmi, implementationStatus, defaultAvailabilityStatus, semver, icon, authRequired, permissions dikenal, sourceAttribution, tanggal ISO, changelog, compatibility, entryPoint + file wrapper, duplikat id/slug/entryPoint, dependensi/versi/konflik.
+- Manifest gagal tidak masuk registry generated dan tercatat di `validation-report.generated.json`.
 
-Perbaikan provider:
-- Skor Jikan (0–10) dinormalisasi ke skala 0–100 (`Math.round(score * 10)`) sehingga detail tidak lagi menampilkan `9/100`.
-- Entitas HTML pada sinopsis AniList (`&quot;`, `&amp;`, numerik) didekode.
-- `popularity` AniList dipetakan untuk urutan Populer.
-- Cache daftar memakai kunci per provider (`...:anilist` / `...:jikan`) agar hasil fallback Jikan tidak dianggap data AniList.
+## 5. Synchronization Status — IMPLEMENTED, NOT TESTED LIVE
 
-## 4. REAL DATA VERIFICATION
+- Insert MiniApp baru: `availability_status = disabled` (planned: `coming-soon`) — tidak auto-publish.
+- Update hanya field teknis; `availability_status` dikecualikan dan dihapus defensif di route.
+- `missing_from_code` dilaporkan, tidak dihapus otomatis.
+- Idempotent dan retry aman (diuji unit). Penulisan database nyata belum diuji (butuh sesi Admin; tidak ada operasi DB dilakukan).
 
-Contoh response asli AniList (2026-12-19, query katalog dengan 11 ID):
+## 6. Admin Center Integration — IMPLEMENTED, NOT VIEWED IN BROWSER
 
-```
-180136 | Tsuihou Sareta Tensei Juukishi wa Game Chishiki de Musou Suru | The Exiled Heavy Knight Knows How to Game the System | 2026 | RELEASING | score 68 | pop 83262
-186742 | Toaru Anbu no ITEM | A Certain Dark Item | 2026 | RELEASING | score 66 | pop 20055
-187402 | Tensei shita Dai Seijo wa, Seijo de Aru Koto wo Hita Kakusu | A Tale of the Secret Saint | 2026 | RELEASING | score 69 | pop 23237
-182205 | Tensei Shitara Slime Datta Ken 4th Season Part 1 & 2 | That Time I Got Reincarnated as a Slime Season 4 | 2026 | FINISHED | score 83 | pop 152997
-129898 | Sekai Saikou no Ansatsusha, Isekai Kizoku ni Tensei suru | The World's Finest Assassin... | 2021 | FINISHED | score 72 | pop 213571
-8937   | Toaru Majutsu no Index II | A Certain Magical Index II | 2010 | FINISHED | score 72 | pop 105073
-183231 | Rilakkuma | RILAKKUMA | 2026 | RELEASING | score 65 | pop 1893
-4654   | Toaru Majutsu no Index | A Certain Magical Index | 2008 | FINISHED | score 70 | pop 196324
-100185 | Toaru Majutsu no Index III | A Certain Magical Index III | 2018 | FINISHED | score 66 | pop 76114
-6213   | Toaru Kagaku no Railgun | A Certain Scientific Railgun | 2009 | FINISHED | score 75 | pop 158437
-16049  | Toaru Kagaku no Railgun S | A Certain Scientific Railgun S | 2013 | FINISHED | score 79 | pop 98111
-```
+- Panel kesehatan registry: jumlah kode vs database, status sinkron, pending insert/update, error validasi, `missing_from_code`, duplikasi slug, waktu sinkronisasi terakhir (dari audit log), tombol sinkronisasi.
+- CRUD manual lama dipertahankan. Tampilan belum dibuka di browser.
 
-- Jumlah item: 11, semua punya judul, poster, genre, status, skor, dan popularitas asli. Tidak ada data anime buatan.
-- Jikan: `HTTP 000` (timeout) untuk `/anime?q=Frieren&limit=1&sfw=true`; tidak ada fallback palsu.
-- Explore sekarang hanya menampilkan katalog ini. Pencarian/filter (judul, genre, tahun, status) dijalankan lokal di atas katalog; tab Trending (urutan `TRENDING_DESC` AniList), Populer (popularitas AniList), Sedang Tayang, Selesai, dan Baru Ditambahkan (tanggal verifikasi).
+## 7. AniList Status — VERIFIED
 
-## 5. PLAYABLE CATALOG — IMPLEMENTED AND VERIFIED (keberadaan sumber)
+- Request asli berhasil: search, detail, catalog 11 ID (judul, poster, genre, status, tahun, skor 0-100, popularitas).
+- Tetap metadata utama; cache localStorage 8 jam.
 
-File: `src/mini-apps/anime-hub/catalog/playable-catalog.ts`.
+## 8. Jikan Status — BLOCKED (dari sandbox)
 
-Aturan baru:
-- Hanya entri `verificationStatus: "verified"` dengan `playlistId` valid, `licenseVerification: "verified"`, `embeddingStatus: "allowed"`, `language`, dan `verifiedAt` yang boleh masuk katalog.
-- Validator (`utils/validation.ts`) menolak entri verified tanpa field tersebut.
-- Katalog berisi 11 anime, semuanya memakai playlist resmi kanal **Muse Indonesia** (`https://www.youtube.com/@MuseIndonesia`) dengan `region: ["ID"]`, `language: "id"` (Takarir Indonesia).
+- Dua request asli timeout HTTP 000 (15-20 detik). Tidak menyimpulkan Jikan rusak global.
+- Mapping skor 0-10 → 0-100 dipertahankan; unit test lulus. Tidak dipakai sebagai fallback katalog (ID tidak kompatibel).
 
-## 6. OFFICIAL VIDEO SOURCE VERIFICATION
+## 9. Kitsu Status — VERIFIED (list/search/filter), adapter kandidat
 
-Metode: `GET https://www.youtube.com/oembed?url=https://www.youtube.com/playlist?list=<ID>&format=json`. Playlist valid → HTTP 200 dengan `author_name: "Muse Indonesia"` dan `author_url: "/@MuseIndonesia"`. Playlist palsu (`PLaaaa...`) → HTTP 400. Playlist juga ditautkan dari deskripsi video resmi Muse Indonesia (RSS channel `UCxxnxya_32jcKj4yN1_kD7A` / Innertube player).
+- Request asli HTTP 200: `/anime?filter[text]=Frieren&page[limit]=1` (id 46474), `/anime?filter[categories]=action&page[limit]=1`.
+- Adapter terisolasi `providers/metadata/kitsu.ts` (JSON:API mapping, pagination, 429 handling, error handling). Belum diaktifkan sebagai fallback aktif. Bukan video provider.
 
-| AniList ID | Judul AniList | Playlist ID | Judul playlist (oEmbed) |
-|---|---|---|---|
-| 180136 | Tsuihou Sareta Tensei Juukishi... | `PLPanbgyToztbWhdmVP8yU_0qG27x6iX43` | Kesatria Kelas Berat Tereinkarnasi yang Diasingkan [Takarir Indonesia] |
-| 182205 | Tensei Shitara Slime Datta Ken 4th Season | `PLPanbgyToztbl5IdZxm_aC5G7U5QYHjTG` | (Tensura) Bereinkarnasi Malah Menjadi Slime [Takarir Indonesia] |
-| 183231 | Rilakkuma | `PLPanbgyToztaSr8LdNGYYE1E_52_E-qf2` | Rilakkuma [Takarir Indonesia] |
-| 4654 | Toaru Majutsu no Index | `PLPanbgyToztZEmovyH76p5rW4_-D2cGK0` | A Certain Magical Index [Takarir Indonesia] |
-| 8937 | Toaru Majutsu no Index II | `PLPanbgyToztYkOTyEMl3BKG2sxwnHYTxe` | A Certain Magical Index II [Takarir Indonesia] |
-| 100185 | Toaru Majutsu no Index III | `PLPanbgyToztZQRkvKpTG77pCYM0Y4Lmog` | A Certain Magical Index III [Takarir Indonesia] |
-| 6213 | Toaru Kagaku no Railgun | `PLPanbgyToztZC46EV_N7yorBU3yNkP_yx` | A Certain Scientific Railgun [Takarir Indonesia] |
-| 16049 | Toaru Kagaku no Railgun S | `PLPanbgyToztYPsdynBf0SgrsT0EeRuHHi` | A Certain Scientific Railgun S [Takarir Indonesia] |
-| 186742 | Toaru Anbu no ITEM | `PLe0J1xBsqrvQ` | A Certain Item of Dark Side [Takarir Indonesia] |
-| 129898 | Sekai Saikou no Ansatsusha... | `PLPanbgyToztb9yKUoPxMyV207MpGzwYfh` | Pembunuh Terhebat di Dunia Reinkarnasi Menjadi Bangsawan Dunia lain [Takarir Indonesia] |
-| 187402 | Tensei shita Dai Seijo... | `PLOp4VKjM-d10` | Reinkarnasi Santa Agung yang Menyembunyikan Jati Dirinya Sebagai Santa [Takarir Indonesia] |
+## 10. Sanka API Status — BLOCKED (tidak diintegrasikan)
 
-Bukti pembatasan wilayah: Innertube player (`youtubei/v1/player`, WEB, `gl: ID`) untuk video resmi Muse Indonesia mengembalikan `playabilityStatus.status: "UNPLAYABLE"` dengan pesan `"Uploader belum membuat video ini tersedia di negara Anda."` Halaman playlist dari sandbox juga menyembunyikan video tidak tersedia. Artinya video kemungkinan hanya tersedia untuk wilayah Indonesia; **pemutaran nyata belum terverifikasi**.
+- README, LICENSE (MIT kode saja), repo (hanya README + auto-update workflow), endpoint didokumentasikan diaudit.
+- Request asli: root/anime 403 Cloudflare; `/anime/kura/*` 503 (sumber nonaktif); `/anime/otakudesu/*` 403; `/anime/samehadaku/home` 200 JSON scrape `v1.samehadaku.si`.
+- Sumber adalah situs streaming tidak resmi. Tidak layak untuk streaming; adapter batas `providers/metadata/sanka.ts` selalu menolak.
 
-Playlist resmi lain yang terverifikasi tetapi sengaja TIDAK dimasukkan karena pemetaan musim ambigu atau tidak ada playlist: Doraemon [Bahasa Indonesia] (`PLNa7zQqHz9Uc`), The Detective Is Already Dead (`PLPanbgyToztY4q1nOfOTjngbaQhwLZOgk`), video Pernikahan Kunang-kunang (tidak ada tautan playlist di deskripsi), dan semua playlist non-anime Muse (Interview, Mabar, Freetalk, Nonton bareng).
+## 11. Wajik Status — BLOCKED (tetap dipertahankan)
 
-## 7. YOUTUBE PLAYER — IMPLEMENTED BUT NOT VERIFIED (runtime)
+- `providers/metadata/wajik.ts` tidak dihapus; selalu `WajikUnavailableError`.
+- Tidak ada base URL publik; self-hosted scraper situs tidak resmi. Tidak dipakai untuk metadata/streaming.
 
-- `providers/video/youtube-player.ts`: loader lazy `https://www.youtube.com/iframe_api`, sekali muat, reset untuk test, error code 2/5/100/101/150.
-- `components/AnimePlayer.tsx`: YouTube IFrame Player API, dukungan playlist dan video tunggal, play/pause, volume/mute, fullscreen, next/previous, `playVideoAt`, status, loading, error, rasio 16:9, cleanup `destroy()`, `origin: window.location.origin`, batas auto-next 2 kali.
-- Tidak ada modifikasi/unduhan/penyimpanan ulang video. Iklan YouTube tetap muncul.
-- Label Watch diubah menjadi "Video ke-N (playlist)" agar tidak menebak nomor/judul episode. Daftar video berasal dari `getPlaylist()` milik player.
+## 12. YouTube Data API Status — NOT TESTED
 
-## 8. UI IMPLEMENTATION — IMPLEMENTED BUT NOT VERIFIED (belum dilihat di browser)
+- Tidak ada `YOUTUBE_API_KEY` di environment; `channels.list`, `playlists.list`, `playlistItems.list`, `videos.list` tidak dijalankan.
+- Discovery dilakukan lewat halaman publik channel (`/@handle/playlists`) dengan pagination continuation, plus oEmbed dan halaman playlist. Ini bukan YouTube Data API dan tidak mengklaim cakupan API resmi.
 
-- Explore: hero trending dari katalog terverifikasi, tab kategori, pencarian debounce 450 ms, filter genre/tahun/status lokal, skeleton, error state + tombol Coba Lagi yang menyebut sumber AniList, empty state jujur.
-- Detail: metadata asli, perbaikan skor `/100`, info sumber streaming (kanal, bahasa, wilayah, status embed, judul playlist, tanggal verifikasi), tombol Tonton hanya untuk entri verified. Rekomendasi terkait difilter ke judul yang juga punya streaming terverifikasi.
-- Watch: player, info kanal, bahasa, wilayah, daftar video playlist, kembali ke detail.
-- Sumber daya UI tidak diubah, tema global dipakai apa adanya.
+## 13. All Discovered Anime Playlists
 
-Catatan: build sukses dan lint sukses, tetapi tampilan belum dibuka/diperiksa di browser.
+- Total 75 playlist ditemukan: Muse Indonesia 22 (13 anime: 11 VERIFIED, 1 PENDING_REVIEW, 1 UNAVAILABLE; 9 non-anime), Ani-One Indonesia 20 (18 anime PENDING_REVIEW, 2 non-anime), It's Anime powered by REMOW 33 (31 anime: 26 PENDING_REVIEW, 5 REGION_RESTRICTED; 2 non-anime).
+- Daftar lengkap dengan kolom yang diminta ada di `ANIMEHUB_PLAYLIST_INVENTORY.md`.
+- Channel ID: Muse `UCxxnxya_32jcKj4yN1_kD7A`; Ani-One Indonesia `UCUn0hEbVJc273anl_0ozDMQ`; It's Anime `UCsj_CYajUSQ2ca8bYCMan9g`. Identitas dicek dari halaman channel (judul + vanity URL).
+- Duplikasi playlist dicegah; 75 ID unik.
+- Playlist Muse yang masuk Playable Catalog tidak tampil di tab Playlists publik (kemungkinan unlisted/otomatis) tetapi terverifikasi via oEmbed + halaman playlist.
 
-## 9. SUPABASE INTEGRATION — IMPLEMENTED BUT NOT VERIFIED
+## 14. Playback Verification — NOT TESTED / BLOCKED
 
-- Route `src/app/api/anime-hub/library/route.ts` memakai `supabase.auth.getUser()`, tanpa service role, menangani schema missing.
-- Watchlist, Favorit, Riwayat, dan progress detik dari player sudah terhubung ke route tersebut.
-- `supabase/anime-hub-user-data.proposed.sql` berisi tabel `anime_hub_watchlist`, `anime_hub_favorites`, `anime_hub_history` dengan RLS `auth.uid() = user_id`, FORCE RLS, dan REVOKE ALL. Migration TIDAK dijalankan. Karena tabel belum ada, fitur akun belum terverifikasi end-to-end.
+- 11 playlist Muse lolos oEmbed (HTTP 200, author Muse Indonesia) dan judul/jumlah video asli terbaca.
+- Status verifikasi dipisah: CHANNEL, PLAYLIST, METADATA, VIDEO_LIST, LICENSE = verified; REGION, EMBEDDING, PLAYBACK = not_tested.
+- Pemutaran dari sandbox `UNPLAYABLE` ("Uploader belum membuat video ini tersedia di negara Anda"). Playback di Indonesia belum diuji.
+- Detail: `ANIMEHUB_PLAYBACK_VERIFICATION.md`.
 
-## 10. MINIAPP REGISTRY — IMPLEMENTED AND VERIFIED (test statis + build)
+## 15. UI Implementation — IMPLEMENTED, NOT VIEWED IN BROWSER
 
-- Entri `anime-hub` tetap di registry statis, entry point, dan manifest; status Admin tidak diubah.
-- `npm run build` sukses sehingga integrasi registry tetap valid.
+- Explore: katalog terverifikasi, hero, tab Semua/Trending/Populer/Sedang Tayang/Selesai/Baru Ditambahkan, search debounce, filter genre/tahun/status lokal, error state dengan nama sumber + Coba Lagi, empty state jujur.
+- Detail: metadata asli, info sumber (channel, playlist, bahasa, region, embedding, tanggal verifikasi), rekomendasi hanya judul terverifikasi.
+- Watch: player YouTube IFrame, label "Video ke-N (playlist)", daftar video dari player.
+- Source Directory dipisah dari Playable Catalog (`catalog/source-directory.json` + `.ts`).
+- Tampilan belum dibuka/diperiksa di browser.
 
-## 11. TEST RESULTS
+## 16. TypeScript, Lint, Build, Test Results
 
 | Pemeriksaan | Status | Hasil |
 |---|---|---|
 | `npx tsc --noEmit` | PASS | exit 0 |
-| `npm run lint` | PASS | 0 error, 8 warning lama (`@next/next/no-img-element` di file lain/AnimeHub) |
-| `npm run build` | PASS | exit 0 |
-| `node --test tests/anime-hub.test.mjs tests/core.test.mjs` | PASS | 27/27 lulus (12 test AnimeHub + 15 test core) |
-| Request asli AniList | PASS | 11 item katalog + search/detail berhasil |
-| Request asli YouTube oEmbed | PASS | 11 playlist HTTP 200, author Muse Indonesia; playlist palsu HTTP 400 |
-| Request asli Jikan | FAIL | timeout HTTP 000 dari sandbox |
-| Pemutaran video nyata | NOT TESTED | YouTube membatasi video untuk region Indonesia; sandbox di luar Indonesia |
-| Wajik API | NOT TESTED / BLOCKED | Tidak ada endpoint publik; self-hosted scraper situs tidak resmi |
+| `npm run lint` | PASS | 0 error, 9 warning `@next/next/no-img-element` (sudah ada) |
+| `npm run build` | PASS | exit 0; prebuild registry 4 valid, 0 error |
+| `node --test tests/anime-hub.test.mjs tests/core.test.mjs tests/registry.test.mjs` | PASS | 41/41 lulus |
+| Real API: AniList | PASS | search/detail/catalog |
+| Real API: Kitsu | PASS | list/search/filter HTTP 200 |
+| Real API: Jikan | FAIL (sandbox) | timeout HTTP 000 |
+| Real API: Sanka | BLOCKED | 403/503; 1 endpoint scrape 200 |
+| Real API: YouTube oEmbed | PASS | 11 playlist HTTP 200; palsu HTTP 400 |
+| Real data: halaman publik YouTube | PASS | 75 playlist, judul + jumlah video |
+| Real API: YouTube Data API v3 | NOT TESTED | tidak ada API key |
+| Playback IFrame di Indonesia | NOT TESTED | sandbox di luar Indonesia |
+| Sinkronisasi DB & UI Admin | NOT TESTED | butuh sesi Admin; no DB ops |
 
-Test mocking/statis di atas bukan bukti API streaming dapat diputar di browser pengguna.
+Mock/unit test tidak mengklaim API eksternal berhasil.
 
-## 12. FILES CREATED
+## 17. Files Created and Modified
 
-- `src/mini-apps/anime-hub/providers/metadata/wajik.ts`
+Created:
+- `scripts/generate-miniapp-registry.mjs`
+- `src/mini-apps/generated/miniapp-apps.generated.json`
+- `src/mini-apps/generated/entry-points.generated.tsx`
+- `src/mini-apps/generated/validation-report.generated.json`
+- `src/mini-apps/registry-sync.ts`
+- `src/app/api/admin/mini-apps/sync/route.ts`
+- `src/mini-apps/anime-hub/manifest.json`
+- `src/mini-apps/file-converter/manifest.json`
+- `src/mini-apps/qr-generator/manifest.json`
+- `src/mini-apps/weather/manifest.json`
+- `src/mini-apps/anime-hub/catalog/source-directory.json`
+- `src/mini-apps/anime-hub/catalog/source-directory.ts`
+- `src/mini-apps/anime-hub/providers/metadata/kitsu.ts`
+- `src/mini-apps/anime-hub/providers/metadata/sanka.ts`
+- `tests/registry.test.mjs`
+- `AUTOMATIC_MINIAPP_REGISTRY_AUDIT.md`
+- `ANIMEHUB_REST_API_AUDIT.md`
+- `ANIMEHUB_PLAYLIST_INVENTORY.md`
+- `ANIMEHUB_PLAYBACK_VERIFICATION.md`
+- `SANKA_API_AUDIT.md`
+
+Modified:
+- `package.json` (scripts registry:generate/predev/prebuild)
+- `src/mini-apps/registry.ts` (memakai generated JSON)
+- `src/mini-apps/entry-points.tsx` (memakai generated entry points)
+- `src/mini-apps/anime-hub/manifest.ts`
+- `src/mini-apps/anime-hub/catalog/playable-catalog.ts` (jumlah video asli + status verifikasi terpisah)
+- `src/app/admin/mini-apps/page.tsx` (panel registry + tombol sinkronisasi)
+- `tests/anime-hub.test.mjs`
+- `tests/core.test.mjs` (menyesuaikan registry generated)
 - `ANIMEHUB_IMPLEMENTATION_REPORT.md`
 
-## 13. FILES MODIFIED
+## 18. Remaining Issues
 
-- `src/mini-apps/anime-hub/types.ts`
-- `src/mini-apps/anime-hub/catalog/playable-catalog.ts`
-- `src/mini-apps/anime-hub/utils/validation.ts`
-- `src/mini-apps/anime-hub/providers/metadata/anilist.ts`
-- `src/mini-apps/anime-hub/providers/metadata/jikan.ts`
-- `src/mini-apps/anime-hub/services/metadata-service.ts`
-- `src/mini-apps/anime-hub/pages/ExplorePage.tsx`
-- `src/mini-apps/anime-hub/pages/AnimeDetailPage.tsx`
-- `src/mini-apps/anime-hub/pages/WatchPage.tsx`
-- `src/mini-apps/anime-hub/components/EpisodeList.tsx`
-- `tests/anime-hub.test.mjs`
+1. Playback di Indonesia dan embedding belum diuji.
+2. YouTube Data API v3 belum dijalankan (tidak ada API key); cakupan inventory berasal dari halaman publik channel.
+3. Cara frame: halaman publik channel bisa berbeda dari hasil YouTube Data API; playlist unlisted hanya tertangkap lewat verifikasi oEmbed sebelumnya.
+4. Sinkronisasi database nyata dan UI Admin belum diuji live.
+5. Jikan timeout dari sandbox.
+6. Ani-One Indonesia dan It's Anime playlists belum diverifikasi lisensi/embedding/region sehingga tetap PENDING_REVIEW.
+7. Tabel Supabase AnimeHub (watchlist/favorit/riwayat) masih usulan; belum dijalankan.
+8. `availableVideos` per playlist belum diverifikasi satu per satu.
 
-## 14. KNOWN ISSUES
+## 19. Security Risks
 
-1. Pemutaran di Indonesia belum diuji karena sandbox berada di luar wilayah yang diizinkan YouTube; pemutar baru terbukti lewat build, unit test, dan kode.
-2. Jumlah episode pada playlist tidak dapat ditampilkan sebagai daftar bernomor episode tanpa YouTube Data API; Watch memakai urutan playlist dari player.
-3. Halaman playlist tidak dapat di-scrape dari sandbox untuk menghitung jumlah video (YouTube menyembunyikan video yang dibatasi wilayah).
-4. Jikan tidak dapat dihubungi dari sandbox; fallback Jikan belum terbukti bekerja end-to-end. Jika AniList gagal, katalog menampilkan error state dengan tombol Coba Lagi.
-5. Tabel Supabase pengguna belum dibuat; fitur akun belum aktif sampai migration disetujui dan dijalankan.
-6. Katalog hanya berisi 11 judul Muse Indonesia berlisensi yang playlist-nya terverifikasi. Judul metadata lain sengaja tidak ditampilkan.
-7. Status AnimeHub di laporan ini PARTIAL, bukan COMPLETE, karena bukti pemutaran nyata belum ada.
+1. Sinkronisasi memakai insert/update per baris, belum transaksi; kegagalan sebagian dilaporkan 207 dan perlu retry.
+2. `entry_point` belum punya unique constraint database; duplikasi dicegah di aplikasi dan dilaporkan di health check.
+3. Route sync memakai service role bila tersedia; pastikan `SUPABASE_SERVICE_ROLE_KEY` tetap server-only dan hanya dipanggil setelah `checkAdminStatus()`.
+4. Manifest adalah kode yang di-build; hanya developer dengan akses repo yang dapat menambah MiniApp. Role Admin tidak diambil dari manifest.
+5. Playlist eksternal pihak ketiga (Ani-One, It's Anime) belum diverifikasi hak distribusi; jangan dipublikasikan sebagai playable sebelum ada bukti.
+6. API eksternal (AniList/Kitsu) menerima query pengguna; tidak ada data pribadi yang dikirim.
 
-## 15. NEXT STEPS
+## 20. Recommended Next Steps
 
-1. Uji pemutaran dari jaringan Indonesia (browser) untuk minimal satu playlist, misalnya `PLPanbgyToztbWhdmVP8yU_0qG27x6iX43`, dan catat hasilnya.
-2. Tambah playlist resmi Muse Indonesia/Ani-One Asia lain setelah verifikasi oEmbed + pencocokan metadata yang tidak ambigu.
-3. Setujui dan jalankan `supabase/anime-hub-user-data.proposed.sql` untuk mengaktifkan watchlist/favorit/riwayat.
-4. Uji ulang Jikan dari jaringan yang dapat menjangkaunya, atau tetap andalkan AniList sebagai sumber katalog.
-5. Bila ingin dukungan Wajik di masa depan, gunakan hanya setelah ada sumber berlisensi dan persetujuan legal.
+1. Uji Manual di jaringan Indonesia: playback, embedding, next/previous, error state via IFrame Player.
+2. Tambahkan `YOUTUBE_API_KEY` sebagai secret server (bukan NEXT_PUBLIC) lalu jalankan discovery YouTube Data API v3 lengkap dengan pagination dan bandingkan hasilnya dengan inventory ini.
+3. Uji Admin Center (panel registry + tombol sinkronisasi) dengan akun Admin di staging.
+4. Setujui dan jalankan migration Supabase yang relevan secara terpisah bila diperlukan (registry sync fields/unique entry_point, user library AnimeHub).
+5. Petakan playlist Ani-One/It's Anime yang jelas setelah verifikasi lisensi, embedding, dan region; biarkan sisanya PENDING_REVIEW.
+6. Pertimbangkan unique index `entry_point` dan kolom status sinkronisasi bila ingin menyimpan `missing_from_code` secara persisten.

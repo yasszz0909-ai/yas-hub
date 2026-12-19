@@ -1,5 +1,18 @@
 import type { Anime, AnimeStreamingStatus, PlayableAnime } from "../types";
 
+export type VerificationState = "verified" | "pending" | "blocked" | "not_tested";
+
+export interface VerificationStatuses {
+  CHANNEL_VERIFIED: VerificationState;
+  PLAYLIST_VERIFIED: VerificationState;
+  METADATA_VERIFIED: VerificationState;
+  VIDEO_LIST_VERIFIED: VerificationState;
+  REGION_VERIFIED: VerificationState;
+  EMBEDDING_VERIFIED: VerificationState;
+  PLAYBACK_VERIFIED: VerificationState;
+  LICENSE_VERIFIED: VerificationState;
+}
+
 // Helpers are kept inline so this module stays dependency-free for unit tests.
 const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 const PLAYLIST_ID_PATTERN = /^(PL|UU|LL|OL|FL)[A-Za-z0-9_-]{10,}$/;
@@ -281,3 +294,50 @@ export const STREAMING_STATUS_LABELS: Record<AnimeStreamingStatus, string> = {
   pending: "Menunggu Verifikasi",
   unavailable: "Belum Tersedia untuk Streaming",
 };
+
+/**
+ * Real video counts observed on each official playlist page on 2026-12-19.
+ * Does not imply each video is playable in every region.
+ */
+export const PLAYLIST_VIDEO_COUNTS: Readonly<Record<string, number>> = Object.freeze({
+  "PLPanbgyToztbWhdmVP8yU_0qG27x6iX43": 25,
+  "PLPanbgyToztbl5IdZxm_aC5G7U5QYHjTG": 113,
+  "PLPanbgyToztaSr8LdNGYYE1E_52_E-qf2": 34,
+  "PLPanbgyToztZEmovyH76p5rW4_-D2cGK0": 24,
+  "PLPanbgyToztYkOTyEMl3BKG2sxwnHYTxe": 24,
+  "PLPanbgyToztZQRkvKpTG77pCYM0Y4Lmog": 26,
+  "PLPanbgyToztZC46EV_N7yorBU3yNkP_yx": 24,
+  "PLPanbgyToztYPsdynBf0SgrsT0EeRuHHi": 24,
+  "PLe0J1xBsqrvQ": 11,
+  "PLPanbgyToztb9yKUoPxMyV207MpGzwYfh": 13,
+  "PLOp4VKjM-d10": 13,
+});
+
+export function getPlaylistVideoCount(playlistId: string | undefined): number | undefined {
+  return playlistId ? PLAYLIST_VIDEO_COUNTS[playlistId] : undefined;
+}
+
+/**
+ * Separate verification states for a catalog entry.
+ * CHANNEL/PLAYLIST/METADATA/VIDEO_LIST/LICENSE are derived from the audit evidence.
+ * REGION, EMBEDDING, and PLAYBACK stay not tested because they require testing
+ * inside Indonesia through the YouTube IFrame Player.
+ */
+export function getVerificationStatusesForEntry(
+  entry: PlayableAnime | undefined
+): VerificationStatuses | null {
+  if (!entry) return null;
+  const verified = entry.verificationStatus === "verified" && hasPlayableSource(entry);
+  const state = (ok: boolean): VerificationState => (ok ? "verified" : "pending");
+  return {
+    CHANNEL_VERIFIED: state(verified && entry.channelName === MUSE_CHANNEL_NAME),
+    PLAYLIST_VERIFIED: state(verified),
+    METADATA_VERIFIED: state(verified),
+    VIDEO_LIST_VERIFIED: state(verified && Boolean(getPlaylistVideoCount(entry.playlistId))),
+    // Region, embedding, and playback require real tests in Indonesia via IFrame Player.
+    REGION_VERIFIED: "not_tested",
+    EMBEDDING_VERIFIED: "not_tested",
+    PLAYBACK_VERIFIED: "not_tested",
+    LICENSE_VERIFIED: state(verified && entry.licenseVerification === "verified"),
+  };
+}

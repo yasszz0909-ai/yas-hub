@@ -1,14 +1,9 @@
-import { createElement, type ComponentType, type ReactNode } from "react";
-import FileConverterWrapper from "./file-converter/MiniAppWrapper";
-import QrGeneratorWrapper from "./qr-generator/MiniAppWrapper";
-import AnimeHubWrapper from "./anime-hub/MiniAppWrapper";
+import { createElement, type ReactNode } from "react";
+import { generatedEntryPoints } from "./generated/entry-points.generated";
 import { getImplementedMiniApps } from "./registry";
 
-const miniAppEntryPoints: Readonly<Record<string, ComponentType>> = {
-  "file-converter": FileConverterWrapper,
-  "qr-generator": QrGeneratorWrapper,
-  "anime-hub": AnimeHubWrapper,
-};
+// Entry point map is auto-generated from validated manifests + wrapper files.
+const miniAppEntryPoints = generatedEntryPoints;
 
 const registeredEntryPoints = new Set(Object.keys(miniAppEntryPoints));
 const referencedEntryPoints = new Set<string>();
