@@ -85,7 +85,11 @@ export function mapJikanAnime(item: JikanAnime): Anime | null {
     statusLabel: item.status || undefined,
     episodes: toFiniteNumber(item.episodes),
     year,
-    score: toFiniteNumber(item.score),
+    // Jikan scores are 0-10; AnimeHub stores scores on a 0-100 scale like AniList.
+    score: (() => {
+      const raw = toFiniteNumber(item.score);
+      return raw === undefined ? undefined : Math.round(raw * 10);
+    })(),
     format: item.type || undefined,
     siteUrl: item.url || undefined,
   };

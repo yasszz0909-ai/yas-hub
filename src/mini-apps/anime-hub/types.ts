@@ -19,7 +19,10 @@ export interface Anime {
   statusLabel?: string;
   episodes?: number;
   year?: number;
+  /** Rating normalized to 0-100 (AniList averageScore, or Jikan score x10). */
   score?: number;
+  /** AniList popularity count. Undefined for Jikan. */
+  popularity?: number;
   format?: string;
   siteUrl?: string;
 }
@@ -52,16 +55,33 @@ export interface AnimeListResult {
   source: MetadataProvider;
 }
 
-export interface PlayableAnime {
-  animeId: number;
-  provider: MetadataProvider;
-  providerAnimeId: number;
+export interface AnimeStreamingSource {
+  provider: "youtube";
   playlistId?: string;
   videoId?: string;
   channelName: string;
   channelUrl: string;
   language?: string;
+  regionAvailability?: string[];
+  licenseVerification: "verified" | "unverified";
+  embeddingStatus: "allowed" | "unknown" | "blocked";
+}
+
+export interface PlayableAnime {
+  animeId: number;
+  provider: MetadataProvider;
+  providerAnimeId: number;
+  streamingProvider: "youtube";
+  playlistId?: string;
+  videoId?: string;
+  /** Judul playlist/video as returned by YouTube oEmbed at verification time. */
+  playlistTitle?: string;
+  channelName: string;
+  channelUrl: string;
+  language?: string;
   region?: string[];
+  licenseVerification: "verified" | "unverified";
+  embeddingStatus: "allowed" | "unknown" | "blocked";
   verifiedAt?: string;
   verificationStatus: "verified" | "pending" | "unavailable";
 }

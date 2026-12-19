@@ -261,7 +261,9 @@ export default function AnimeDetailPage({
               </div>
               <div>
                 <dt className="text-xs text-[var(--yh-text-muted)]">Bahasa</dt>
-                <dd className="text-[var(--yh-text-primary)]">{playable.language || "Tidak diketahui"}</dd>
+                <dd className="text-[var(--yh-text-primary)]">
+                  {playable.language === "id" ? "Indonesia (takarir)" : playable.language || "Tidak diketahui"}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-[var(--yh-text-muted)]">Wilayah</dt>
@@ -271,6 +273,18 @@ export default function AnimeDetailPage({
                     : "Tidak dibatasi / belum terverifikasi"}
                 </dd>
               </div>
+              <div>
+                <dt className="text-xs text-[var(--yh-text-muted)]">Status embed</dt>
+                <dd className="text-[var(--yh-text-primary)]">
+                  {playable.embeddingStatus === "allowed" ? "Diizinkan (oEmbed 200)" : playable.embeddingStatus}
+                </dd>
+              </div>
+              {playable.playlistTitle && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-[var(--yh-text-muted)]">Judul playlist resmi</dt>
+                  <dd className="text-[var(--yh-text-primary)]">{playable.playlistTitle}</dd>
+                </div>
+              )}
               <div>
                 <dt className="text-xs text-[var(--yh-text-muted)]">Diverifikasi</dt>
                 <dd className="text-[var(--yh-text-primary)]">
@@ -334,14 +348,14 @@ export default function AnimeDetailPage({
         </div>
       )}
 
-      {/* Related */}
-      {detail && detail.related.length > 0 && (
+      {/* Related: only titles that also have a verified streaming source */}
+      {detail && detail.related.filter((rel) => getStreamingStatusForAnime(rel) === "available").length > 0 && (
         <section aria-labelledby="anime-related-heading" className="space-y-3">
           <h3 id="anime-related-heading" className="text-base font-semibold text-[var(--yh-text-primary)]">
-            Rekomendasi Terkait
+            Rekomendasi Terkait yang Tersedia
           </h3>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {detail.related.map((rel) => (
+            {detail.related.filter((rel) => getStreamingStatusForAnime(rel) === "available").map((rel) => (
               <button
                 key={`${rel.provider}:${rel.id}`}
                 type="button"

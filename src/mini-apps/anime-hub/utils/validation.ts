@@ -89,6 +89,15 @@ export function validatePlayableEntry(entry: PlayableAnime): string[] {
     if (!entry.language) {
       issues.push("Entri verified wajib mencantumkan language.");
     }
+    if (entry.licenseVerification !== "verified") {
+      issues.push("Entri verified wajib memiliki licenseVerification = verified.");
+    }
+    if (entry.embeddingStatus !== "allowed") {
+      issues.push("Entri verified wajib memiliki embeddingStatus = allowed.");
+    }
+    if (entry.streamingProvider !== "youtube") {
+      issues.push("streamingProvider harus youtube.");
+    }
   }
   if (entry.verificationStatus !== "verified" && entry.verificationStatus !== "pending" && entry.verificationStatus !== "unavailable") {
     issues.push("verificationStatus tidak dikenal.");

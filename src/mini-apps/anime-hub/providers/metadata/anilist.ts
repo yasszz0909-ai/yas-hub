@@ -27,6 +27,7 @@ const MEDIA_FIELDS = `
   episodes
   seasonYear
   averageScore
+  popularity
   format
   siteUrl
 `;
@@ -36,6 +37,17 @@ const SEARCH_QUERY = `
     Page(page: $page, perPage: $perPage) {
       pageInfo { hasNextPage currentPage }
       media(type: ANIME, search: $search, genre: $genre, status: $status, seasonYear: $seasonYear, sort: $sort, isAdult: false) {
+        ${MEDIA_FIELDS}
+      }
+    }
+  }
+`;
+
+const CATALOG_QUERY = `
+  query ($ids: [Int], $sort: [MediaSort]) {
+    Page(page: 1, perPage: 50) {
+      pageInfo { hasNextPage currentPage }
+      media(type: ANIME, id_in: $ids, sort: $sort, isAdult: false) {
         ${MEDIA_FIELDS}
       }
     }
@@ -73,6 +85,7 @@ interface AniListMedia {
   episodes?: number | null;
   seasonYear?: number | null;
   averageScore?: number | null;
+  popularity?: number | null;
   format?: string | null;
   siteUrl?: string | null;
 }
@@ -97,11 +110,39 @@ function normalizeAniListStatus(status?: string | null): Anime["status"] {
   }
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  quot: '"',
+  apos: "'",
+  lt: "<",
+  gt: ">",
+  nbsp: " ",
+  mdash: "—",
+  ndash: "–",
+  hellip: "…",
+};
+
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (match, entity: string) => {
+    if (entity.startsWith("#x") || entity.startsWith("#X")) {
+      const code = Number.parseInt(entity.slice(2), 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+    }
+    if (entity.startsWith("#")) {
+      const code = Number.parseInt(entity.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+    }
+    return HTML_ENTITIES[entity] ?? match;
+  });
+}
+
 function cleanText(value?: string | null): string | undefined {
   if (!value) return undefined;
-  const text = value
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+  const text = decodeEntities(
+    value
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<[^>]+>/g, "")
+  )
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return text || undefined;
@@ -136,6 +177,7 @@ export function mapAniListMedia(media: AniListMedia): Anime | null {
     episodes: toFiniteNumber(media.episodes),
     year: toFiniteNumber(media.seasonYear),
     score: toFiniteNumber(media.averageScore),
+    popularity: typeof media.popularity === "number" && Number.isFinite(media.popularity) ? media.popularity : undefined,
     format: media.format || undefined,
     siteUrl: media.siteUrl || undefined,
   };
@@ -211,6 +253,31 @@ export async function fetchAniListList(params: AniListListParams): Promise<Anime
   return {
     items,
     page,
+    hasNextPage: Boolean(data.Page?.pageInfo?.hasNextPage),
+    source: "anilist",
+  };
+}
+
+export async function fetchAniListCatalog(
+  ids: number[],
+  sort: AnimeListSort = "TRENDING_DESC"
+): Promise<AnimeListResult> {
+  const cleanIds = Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0)));
+  if (cleanIds.length === 0) {
+    return { items: [], page: 1, hasNextPage: false, source: "anilist" };
+  }
+
+  const data = await anilistRequest<{
+    Page?: { pageInfo?: { hasNextPage?: boolean }; media?: AniListMedia[] };
+  }>(CATALOG_QUERY, { ids: cleanIds, sort: [sort] });
+
+  const items = (data.Page?.media ?? [])
+    .map(mapAniListMedia)
+    .filter((item): item is Anime => item !== null);
+
+  return {
+    items,
+    page: 1,
     hasNextPage: Boolean(data.Page?.pageInfo?.hasNextPage),
     source: "anilist",
   };

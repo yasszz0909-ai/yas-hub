@@ -6,8 +6,13 @@ import type {
   MetadataProvider,
 } from "../types";
 import { readCache, writeCache } from "../utils/cache";
-import { fetchAniListDetail, fetchAniListList } from "../providers/metadata/anilist";
+import {
+  fetchAniListCatalog,
+  fetchAniListDetail,
+  fetchAniListList,
+} from "../providers/metadata/anilist";
 import { fetchJikanDetail, fetchJikanList } from "../providers/metadata/jikan";
+import { getVerifiedCatalogIds, getVerifiedPlayableEntry } from "../catalog/playable-catalog";
 
 /**
  * Metadata service: AniList primary, Jikan fallback, localStorage cache with TTL (6-12h, default 8h).
@@ -46,12 +51,15 @@ async function fetchListWithFallback(
     jikanOrderBy: "members" | "score" | "start_date";
   }
 ): Promise<AnimeListResult> {
-  const cached = readCache<AnimeListResult>(cacheKey);
+  // Cache keys include the provider so a Jikan fallback never masquerades as AniList data.
+  const primaryKey = `${cacheKey}:anilist`;
+  const fallbackKey = `${cacheKey}:jikan`;
+  const cached = readCache<AnimeListResult>(primaryKey);
   if (cached && Array.isArray(cached.items)) return cached;
 
-  return dedupe(cacheKey, async () => {
+  return dedupe(primaryKey, async () => {
     // Re-check after awaiting another identical in-flight request.
-    const cachedAgain = readCache<AnimeListResult>(cacheKey);
+    const cachedAgain = readCache<AnimeListResult>(primaryKey);
     if (cachedAgain && Array.isArray(cachedAgain.items)) return cachedAgain;
 
     try {
@@ -64,9 +72,11 @@ async function fetchListWithFallback(
         year: options.filters.year,
         sort: options.sort,
       });
-      writeCache(cacheKey, result);
+      writeCache(primaryKey, result);
       return result;
     } catch (primaryError) {
+      const cachedFallback = readCache<AnimeListResult>(fallbackKey);
+      if (cachedFallback && Array.isArray(cachedFallback.items)) return cachedFallback;
       try {
         const result = await fetchJikanList({
           page: options.page,
@@ -76,12 +86,40 @@ async function fetchListWithFallback(
           year: options.filters.year,
           orderBy: options.jikanOrderBy,
         });
-        writeCache(cacheKey, result);
+        writeCache(fallbackKey, result);
         return result;
       } catch {
         throw primaryError instanceof Error ? primaryError : new Error("Gagal memuat metadata anime");
       }
     }
+  });
+}
+
+/**
+ * Main catalog feed: only anime with a verified official streaming source.
+ * Metadata comes from AniList GraphQL (real API); no fallback data is fabricated.
+ */
+export async function fetchCatalogAnime(
+  sort: AnimeListSort = "TRENDING_DESC"
+): Promise<AnimeListResult> {
+  const ids = getVerifiedCatalogIds();
+  if (ids.length === 0) {
+    return { items: [], page: 1, hasNextPage: false, source: "anilist" };
+  }
+  const cacheKey = `catalog:${sort}:${ids.join(".")}`;
+  const cached = readCache<AnimeListResult>(cacheKey);
+  if (cached && Array.isArray(cached.items)) return cached;
+
+  return dedupe(cacheKey, async () => {
+    const result = await fetchAniListCatalog(ids, sort);
+    const filtered: AnimeListResult = {
+      ...result,
+      items: result.items.filter(
+        (item) => item.provider === "anilist" && Boolean(getVerifiedPlayableEntry(item.provider, item.id))
+      ),
+    };
+    writeCache(cacheKey, filtered);
+    return filtered;
   });
 }
 

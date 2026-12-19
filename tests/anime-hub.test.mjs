@@ -151,11 +151,15 @@ const validEntry = {
   animeId: 21,
   provider: "anilist",
   providerAnimeId: 21,
+  streamingProvider: "youtube",
   playlistId: "PLxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  playlistTitle: "Contoh Playlist",
   channelName: "Muse Indonesia",
   channelUrl: "https://www.youtube.com/@MuseIndonesia",
   language: "id",
   region: ["ID"],
+  licenseVerification: "verified",
+  embeddingStatus: "allowed",
   verifiedAt: "2026-12-19T00:00:00Z",
   verificationStatus: "verified",
 };
@@ -181,15 +185,30 @@ test("Playable entry validation distinguishes verified, pending, and invalid ent
   const verifiedWithoutDate = { ...validEntry, verifiedAt: undefined };
   assert.ok(validatePlayableEntry(verifiedWithoutDate).some((i) => i.includes("verifiedAt")));
 
+  const unverifiedLicense = { ...validEntry, licenseVerification: "unverified" };
+  assert.ok(validatePlayableEntry(unverifiedLicense).some((i) => i.includes("licenseVerification")));
+
+  const unknownEmbed = { ...validEntry, embeddingStatus: "unknown" };
+  assert.ok(validatePlayableEntry(unknownEmbed).some((i) => i.includes("embeddingStatus")));
+
   const duplicate = validatePlayableCatalog([validEntry, { ...validEntry }]);
   assert.ok(duplicate.some((i) => i.includes("Duplikat")));
 });
 
-test("PLAYABLE_CATALOG is valid and contains no unverified or fabricated sources", () => {
+test("PLAYABLE_CATALOG is valid and every entry has a verified official Muse Indonesia playlist", () => {
   assert.ok(Array.isArray(PLAYABLE_CATALOG));
   assert.deepEqual(validatePlayableCatalog(PLAYABLE_CATALOG), []);
+  assert.ok(PLAYABLE_CATALOG.length > 0, "catalog must contain the verified official sources");
   for (const entry of PLAYABLE_CATALOG) {
     assert.equal(entry.verificationStatus, "verified");
+    assert.equal(entry.streamingProvider, "youtube");
+    assert.equal(entry.channelName, "Muse Indonesia");
+    assert.equal(entry.channelUrl, "https://www.youtube.com/@MuseIndonesia");
+    assert.equal(entry.licenseVerification, "verified");
+    assert.equal(entry.embeddingStatus, "allowed");
+    assert.ok(entry.playlistId, "each entry must use a real playlistId");
+    assert.ok(entry.playlistTitle, "each entry must record the oEmbed playlist title");
+    assert.ok(entry.region.includes("ID"));
   }
   // Titles outside the catalog must be reported as unavailable.
   assert.equal(getStreamingStatus("anilist", 1), "unavailable");
@@ -254,6 +273,8 @@ test("Jikan adapter maps media and tolerates incomplete metadata", () => {
   assert.equal(mapped.provider, "jikan");
   assert.equal(mapped.status, "completed");
   assert.equal(mapped.year, 2009);
+  // Jikan 0-10 score is normalized to the same 0-100 scale as AniList.
+  assert.equal(mapped.score, 91);
   assert.equal(mapped.coverImage, "https://cdn.myanimelist.net/images/x.webp");
   assert.deepEqual(mapped.genres, ["Action"]);
   assert.equal(mapped.synopsis, "Alchemy story");
@@ -308,8 +329,11 @@ test("AnimeHub is registered in registry, entry-points, and manifest", () => {
   assert.match(entryPoints, /"anime-hub":\s*AnimeHubWrapper/);
   assert.match(entryPoints, /from "\.\/anime-hub\/MiniAppWrapper"/);
   assert.match(manifest, /id:\s*"anime-hub"/);
-  // Catalog must not contain invented playlist/video IDs.
-  assert.match(catalog, /PLAYABLE_CATALOG:\s*readonly PlayableAnime\[\]\s*=\s*Object\.freeze\(\[\]\)/);
+  // Catalog must contain verified entries (not an empty placeholder) and never a fake empty array.
+  assert.match(catalog, /PLAYABLE_CATALOG:\s*readonly PlayableAnime\[\]\s*=\s*Object\.freeze\(\[/);
+  assert.doesNotMatch(catalog, /Object\.freeze\(\[\]\)/);
+  assert.match(catalog, /playlistId:\s*"PL[A-Za-z0-9_-]{10,}"/);
+  assert.match(catalog, /channelName:\s*MUSE_CHANNEL_NAME/);
 });
 
 test("AnimeHub API route and proposed SQL enforce per-user RLS without running migrations", () => {

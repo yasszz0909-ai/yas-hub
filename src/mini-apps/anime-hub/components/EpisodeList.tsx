@@ -26,7 +26,7 @@ export default function EpisodeList({ videoIds, activeIndex, onSelect }: Episode
         className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--yh-text-primary)]"
       >
         <ListVideo className="h-4 w-4 text-[var(--yh-accent-text)]" aria-hidden="true" />
-        Daftar Episode ({videoIds.length})
+        Daftar Video Playlist ({videoIds.length})
       </h3>
       <ol className="grid max-h-72 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
         {videoIds.map((videoId, index) => {
@@ -44,7 +44,7 @@ export default function EpisodeList({ videoIds, activeIndex, onSelect }: Episode
                     : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
                 }`}
               >
-                <span>Episode {index + 1}</span>
+                <span>Video ke-{index + 1}</span>
                 {active && <span className="text-xs font-medium">Diputar</span>}
               </button>
             </li>
@@ -52,8 +52,8 @@ export default function EpisodeList({ videoIds, activeIndex, onSelect }: Episode
         })}
       </ol>
       <p className="mt-3 text-xs text-[var(--yh-text-muted)]">
-        Nomor episode mengikuti urutan playlist resmi di YouTube. Judul episode tidak diambil karena
-        memerlukan YouTube Data API.
+        Urutan mengikuti playlist resmi di YouTube yang dimuat oleh pemutar. Nomor episode dan judul
+        episode tidak ditebak karena metadata episode tidak tersedia tanpa YouTube Data API.
       </p>
     </section>
   );

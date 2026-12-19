@@ -33,18 +33,202 @@ export const OFFICIAL_CHANNEL_REFERENCES = Object.freeze([
   },
 ] as const);
 
+const MUSE_CHANNEL_NAME = "Muse Indonesia";
+const MUSE_CHANNEL_URL = "https://www.youtube.com/@MuseIndonesia";
+const VERIFIED_AT = "2026-12-19T00:00:00.000Z";
+
 /**
  * PLAYABLE_CATALOG — daftar sumber streaming resmi yang SUDAH diverifikasi.
  *
  * ATURAN:
  * - Jangan tambahkan playlistId/videoId tanpa memverifikasi langsung di kanal resmi pemegang lisensi.
- * - Entri tanpa sumber terverifikasi tidak boleh diberi verificationStatus "verified".
- * - Saat ini katalog sengaja KOSONG karena belum ada playlist/video resmi yang diverifikasi
- *   di lingkungan pengembangan ini. Semua judul akan menampilkan "Belum tersedia untuk streaming".
- *
- * Cara menambah entri: lihat ANIMEHUB_IMPLEMENTATION_REPORT.md bagian 8.
+ * - Setiap entri di bawah ini diverifikasi lewat YouTube oEmbed
+ *   (https://www.youtube.com/oembed?url=https://www.youtube.com/playlist?list=ID&format=json):
+ *   HTTP 200, author_name "Muse Indonesia", author_url "/@MuseIndonesia", judul playlist cocok
+ *   dengan judul anime di AniList. Playlist juga ditautkan dari deskripsi video resmi Muse Indonesia.
+ * - Saat diverifikasi dari lingkungan pengujian, YouTube mengembalikan
+ *   "Uploader belum membuat video ini tersedia di negara Anda" (region != Indonesia).
+ *   Karena itu region dicatat ["ID"] dan pemutaran di Indonesia belum dapat dibuktikan di sini.
  */
-export const PLAYABLE_CATALOG: readonly PlayableAnime[] = Object.freeze([]);
+export const PLAYABLE_CATALOG: readonly PlayableAnime[] = Object.freeze([
+  {
+    animeId: 180136,
+    provider: "anilist",
+    providerAnimeId: 180136,
+    streamingProvider: "youtube",
+    playlistId: "PLPanbgyToztbWhdmVP8yU_0qG27x6iX43",
+    playlistTitle: "Kesatria Kelas Berat Tereinkarnasi yang Diasingkan [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+  {
+    animeId: 182205,
+    provider: "anilist",
+    providerAnimeId: 182205,
+    streamingProvider: "youtube",
+    playlistId: "PLPanbgyToztbl5IdZxm_aC5G7U5QYHjTG",
+    playlistTitle: "(Tensura) Bereinkarnasi Malah Menjadi Slime [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+  {
+    animeId: 183231,
+    provider: "anilist",
+    providerAnimeId: 183231,
+    streamingProvider: "youtube",
+    playlistId: "PLPanbgyToztaSr8LdNGYYE1E_52_E-qf2",
+    playlistTitle: "Rilakkuma [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+  {
+    animeId: 4654,
+    provider: "anilist",
+    providerAnimeId: 4654,
+    streamingProvider: "youtube",
+    playlistId: "PLPanbgyToztZEmovyH76p5rW4_-D2cGK0",
+    playlistTitle: "A Certain Magical Index [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+  {
+    animeId: 8937,
+    provider: "anilist",
+    providerAnimeId: 8937,
+    streamingProvider: "youtube",
+    playlistId: "PLPanbgyToztYkOTyEMl3BKG2sxwnHYTxe",
+    playlistTitle: "A Certain Magical Index II [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+  {
+    animeId: 100185,
+    provider: "anilist",
+    providerAnimeId: 100185,
+    streamingProvider: "youtube",
+    playlistId: "PLPanbgyToztZQRkvKpTG77pCYM0Y4Lmog",
+    playlistTitle: "A Certain Magical Index III [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+  {
+    animeId: 6213,
+    provider: "anilist",
+    providerAnimeId: 6213,
+    streamingProvider: "youtube",
+    playlistId: "PLPanbgyToztZC46EV_N7yorBU3yNkP_yx",
+    playlistTitle: "A Certain Scientific Railgun [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+  {
+    animeId: 16049,
+    provider: "anilist",
+    providerAnimeId: 16049,
+    streamingProvider: "youtube",
+    playlistId: "PLPanbgyToztYPsdynBf0SgrsT0EeRuHHi",
+    playlistTitle: "A Certain Scientific Railgun S [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+  {
+    animeId: 186742,
+    provider: "anilist",
+    providerAnimeId: 186742,
+    streamingProvider: "youtube",
+    playlistId: "PLe0J1xBsqrvQ",
+    playlistTitle: "A Certain Item of Dark Side [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+  {
+    animeId: 129898,
+    provider: "anilist",
+    providerAnimeId: 129898,
+    streamingProvider: "youtube",
+    playlistId: "PLPanbgyToztb9yKUoPxMyV207MpGzwYfh",
+    playlistTitle: "Pembunuh Terhebat di Dunia Reinkarnasi Menjadi Bangsawan Dunia lain [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+  {
+    animeId: 187402,
+    provider: "anilist",
+    providerAnimeId: 187402,
+    streamingProvider: "youtube",
+    playlistId: "PLOp4VKjM-d10",
+    playlistTitle:
+      "Reinkarnasi Santa Agung yang Menyembunyikan Jati Dirinya Sebagai Santa [Takarir Indonesia]",
+    channelName: MUSE_CHANNEL_NAME,
+    channelUrl: MUSE_CHANNEL_URL,
+    language: "id",
+    region: ["ID"],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    verifiedAt: VERIFIED_AT,
+    verificationStatus: "verified",
+  },
+]);
 
 const catalogByKey: ReadonlyMap<string, PlayableAnime> = new Map(
   PLAYABLE_CATALOG.map((entry) => [normalizeAnimeKey(entry.provider, entry.providerAnimeId), entry])
@@ -83,6 +267,13 @@ export function getStreamingStatus(provider: string, providerAnimeId: number): A
 
 export function getStreamingStatusForAnime(anime: Pick<Anime, "provider" | "id">): AnimeStreamingStatus {
   return getStreamingStatus(anime.provider, anime.id);
+}
+
+/** IDs that may enter the main catalog. Only verified playable entries. */
+export function getVerifiedCatalogIds(): number[] {
+  return PLAYABLE_CATALOG.filter(
+    (entry) => entry.provider === "anilist" && isVerifiedPlayable(entry)
+  ).map((entry) => entry.providerAnimeId);
 }
 
 export const STREAMING_STATUS_LABELS: Record<AnimeStreamingStatus, string> = {

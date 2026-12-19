@@ -31,8 +31,9 @@ export default function WatchPage({
     ? `playlist:${playable.playlistId}`
     : `video:${playable.videoId ?? ""}`;
 
+  // Playlist order is known from the YouTube player; episode numbers/titles are not guessed.
   const episodeLabel = playable.playlistId
-    ? `Episode ${activeIndex + 1}`
+    ? `Video ke-${activeIndex + 1} (playlist)`
     : "Video resmi";
 
   const recordHistory = useCallback(
@@ -119,7 +120,7 @@ export default function WatchPage({
         </h2>
         <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--yh-text-secondary)]">
           <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--yh-accent-text)]">
-            {playable.playlistId ? episodeLabel : "Video resmi"}
+            {episodeLabel}
           </span>
           <span>{playable.playlistId ? "Playlist resmi YouTube" : "Video resmi YouTube"}</span>
           <span aria-hidden="true">·</span>
@@ -135,7 +136,8 @@ export default function WatchPage({
           <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Ketersediaan wilayah: {playable.region.join(", ")}. Di luar wilayah ini video dapat
-            dibatasi oleh YouTube.
+            dibatasi oleh YouTube. Jika video tidak dapat diputar, pemutar menampilkan pesan error
+            resmi YouTube dan tidak melewati pembatasan.
           </p>
         )}
         <a
