@@ -11,6 +11,7 @@ import { ADMIN_RATE_LIMIT } from "@/lib/rate-limit";
 
 const VALID_SEVERITIES = ["info", "warning", "success", "critical"] as const;
 const VALID_ROLES = ["all", "authenticated", "admin"] as const;
+const VALID_CATEGORIES = ["system", "maintenance", "update", "feature", "important"] as const;
 
 function parseOptionalIsoDate(value: unknown): string | null | "invalid" {
   if (value === null || value === undefined || value === "") return null;
@@ -121,6 +122,9 @@ export async function POST(request: NextRequest) {
     title?: unknown;
     content?: unknown;
     severity?: unknown;
+    category?: unknown;
+    isPinned?: unknown;
+    archivedAt?: unknown;
     targetRole?: unknown;
     isPublished?: unknown;
     startsAt?: unknown;
@@ -133,6 +137,10 @@ export async function POST(request: NextRequest) {
     typeof parsed.data.content === "string" ? parsed.data.content.trim() : "";
   const severity =
     typeof parsed.data.severity === "string" ? parsed.data.severity : "info";
+  const category =
+    typeof parsed.data.category === "string" ? parsed.data.category : "system";
+  const isPinned = Boolean(parsed.data.isPinned);
+  const archivedAt = parseOptionalIsoDate(parsed.data.archivedAt);
   const targetRole =
     typeof parsed.data.targetRole === "string" ? parsed.data.targetRole : "all";
   const isPublished = Boolean(parsed.data.isPublished);
@@ -154,10 +162,13 @@ export async function POST(request: NextRequest) {
   if (!(VALID_SEVERITIES as readonly string[]).includes(severity)) {
     return NextResponse.json({ error: "Severity tidak valid" }, { status: 400 });
   }
+  if (!(VALID_CATEGORIES as readonly string[]).includes(category)) {
+    return NextResponse.json({ error: "Kategori pengumuman tidak valid" }, { status: 400 });
+  }
   if (!(VALID_ROLES as readonly string[]).includes(targetRole)) {
     return NextResponse.json({ error: "Target role tidak valid" }, { status: 400 });
   }
-  if (startsAt === "invalid" || endsAt === "invalid") {
+  if (startsAt === "invalid" || endsAt === "invalid" || archivedAt === "invalid") {
     return NextResponse.json({ error: "Format tanggal tidak valid" }, { status: 400 });
   }
   if (startsAt && endsAt && new Date(endsAt) < new Date(startsAt)) {
@@ -169,18 +180,22 @@ export async function POST(request: NextRequest) {
 
   try {
     const supabase = await createClient();
+    const insertPayload: Record<string, unknown> = {
+      title,
+      content,
+      severity,
+      target_role: targetRole,
+      is_published: isPublished,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      created_by: adminCheck.userId,
+      category,
+      is_pinned: isPinned,
+      archived_at: archivedAt,
+    };
     const { data, error } = await supabase
       .from("announcements")
-      .insert({
-        title,
-        content,
-        severity,
-        target_role: targetRole,
-        is_published: isPublished,
-        starts_at: startsAt,
-        ends_at: endsAt,
-        created_by: adminCheck.userId,
-      })
+      .insert(insertPayload)
       .select("*")
       .single();
 

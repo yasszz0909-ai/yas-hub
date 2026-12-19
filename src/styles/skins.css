@@ -1,0 +1,512 @@
+/* ==========================================================================
+   YAS-HUB MULTI-SKIN DESIGN SYSTEM (skins.css)
+   Semantic CSS Variables controlled via <html data-skin="...">
+   Presets: clean | glass | brutal | neumorph | editorial | terminal
+   ========================================================================== */
+
+:root {
+  /* Semantic Skin Contract — Default fallback */
+  color-scheme: light;
+  --bg-app-color: #f6f8fb;
+  --bg-app: #f6f8fb;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --accent-primary: #2563eb;
+  --accent-foreground: #ffffff;
+  --border-style: 1px solid #e2e8f0;
+  --radius-base: 12px;
+  --radius-control: 8px;
+  --shadow-surface: 0 2px 10px -2px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-hover: 0 10px 24px -6px rgba(15, 23, 42, 0.14);
+  --hover-transform: translateY(-2px);
+  --backdrop-effect: none;
+  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --skin-transition: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --skin-focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 34%, transparent);
+  --skin-border-width: 1px;
+  --skin-border-color: #e2e8f0;
+  --skin-border-strong: #cbd5e1;
+  --skin-accent-soft: rgba(37, 99, 235, 0.12);
+  --skin-header-bg: rgba(255, 255, 255, 0.92);
+  --skin-header-blur: 0px;
+  --skin-blur: 0px;
+  --skin-input-bg: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   1. CLEAN MODERN SAAS (light)
+   -------------------------------------------------------------------------- */
+[data-skin="clean"] {
+  color-scheme: light;
+  --bg-app-color: #f6f8fb;
+  --bg-app: #f6f8fb;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --accent-primary: #2563eb;
+  --accent-foreground: #ffffff;
+  --border-style: 1px solid #e2e8f0;
+  --radius-base: 12px;
+  --radius-control: 8px;
+  --shadow-surface: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 16px -8px rgba(15, 23, 42, 0.08);
+  --shadow-hover: 0 10px 24px -8px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --hover-transform: translateY(-2px);
+  --backdrop-effect: none;
+  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --skin-border-width: 1px;
+  --skin-border-color: #e2e8f0;
+  --skin-border-strong: #cbd5e1;
+  --skin-header-bg: rgba(255, 255, 255, 0.94);
+  --skin-header-blur: 8px;
+  --skin-blur: 0px;
+  --skin-input-bg: #ffffff;
+  --skin-accent-soft: rgba(37, 99, 235, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   2. GLASSMORPHISM / SPATIAL OS (dark)
+   -------------------------------------------------------------------------- */
+[data-skin="glass"] {
+  color-scheme: dark;
+  --bg-app-color: #070d1a;
+  --bg-app: radial-gradient(circle at 14% 12%, rgba(20, 184, 166, 0.28), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(139, 92, 246, 0.28), transparent 42%),
+    radial-gradient(circle at 50% 96%, rgba(56, 189, 248, 0.18), transparent 48%),
+    linear-gradient(155deg, #070d1a 0%, #0f172a 55%, #091322 100%);
+  --bg-surface: rgba(20, 30, 52, 0.56);
+  --bg-surface-hover: rgba(30, 44, 74, 0.72);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --accent-primary: #2dd4bf;
+  --accent-foreground: #04201d;
+  --border-style: 1px solid rgba(255, 255, 255, 0.18);
+  --radius-base: 24px;
+  --radius-control: 14px;
+  --shadow-surface: 0 12px 32px -8px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-hover: 0 18px 40px -10px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --hover-transform: translateY(-3px);
+  --backdrop-effect: blur(16px);
+  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --skin-border-width: 1px;
+  --skin-border-color: rgba(255, 255, 255, 0.18);
+  --skin-border-strong: rgba(255, 255, 255, 0.34);
+  --skin-header-bg: rgba(9, 15, 28, 0.72);
+  --skin-header-blur: 16px;
+  --skin-blur: 16px;
+  --skin-input-bg: rgba(15, 23, 42, 0.62);
+  --skin-accent-soft: rgba(45, 212, 191, 0.18);
+}
+
+/* --------------------------------------------------------------------------
+   3. NEO-BRUTALISM (light)
+   -------------------------------------------------------------------------- */
+[data-skin="brutal"] {
+  color-scheme: light;
+  --bg-app-color: #fef08a;
+  --bg-app: #fef08a;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #fffbeb;
+  --text-primary: #000000;
+  --text-secondary: #1f2937;
+  --accent-primary: #ff5c00;
+  --accent-foreground: #000000;
+  --border-style: 3px solid #000000;
+  --radius-base: 0px;
+  --radius-control: 0px;
+  --shadow-surface: 6px 6px 0px #000000;
+  --shadow-hover: 9px 9px 0px #000000;
+  --hover-transform: translate(-2px, -2px);
+  --backdrop-effect: none;
+  --font-heading: var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+  --skin-border-width: 3px;
+  --skin-border-color: #000000;
+  --skin-border-strong: #000000;
+  --skin-header-bg: #ffffff;
+  --skin-header-blur: 0px;
+  --skin-blur: 0px;
+  --skin-input-bg: #ffffff;
+  --skin-accent-soft: #fde047;
+}
+
+/* --------------------------------------------------------------------------
+   4. NEUMORPHISM / SOFT UI (light)
+   -------------------------------------------------------------------------- */
+[data-skin="neumorph"] {
+  color-scheme: light;
+  --bg-app-color: #e6e9ef;
+  --bg-app: #e6e9ef;
+  --bg-surface: #e6e9ef;
+  --bg-surface-hover: #eceff4;
+  --text-primary: #2d3748;
+  --text-secondary: #536073;
+  --accent-primary: #4f46e5;
+  --accent-foreground: #ffffff;
+  --border-style: 0px solid transparent;
+  --radius-base: 18px;
+  --radius-control: 14px;
+  --shadow-surface: -7px -7px 15px rgba(255, 255, 255, 0.92), 7px 7px 15px rgba(163, 177, 198, 0.62);
+  --shadow-hover: -4px -4px 10px rgba(255, 255, 255, 0.95), 4px 4px 10px rgba(163, 177, 198, 0.72);
+  --hover-transform: translateY(-1px);
+  --backdrop-effect: none;
+  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --skin-border-width: 0px;
+  --skin-border-color: rgba(163, 177, 198, 0.25);
+  --skin-border-strong: rgba(113, 128, 150, 0.45);
+  --skin-header-bg: #e6e9ef;
+  --skin-header-blur: 0px;
+  --skin-blur: 0px;
+  --skin-input-bg: #e6e9ef;
+  --skin-accent-soft: rgba(79, 70, 229, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   5. BENTO / EDITORIAL GRID (light)
+   -------------------------------------------------------------------------- */
+[data-skin="editorial"] {
+  color-scheme: light;
+  --bg-app-color: #f5f1ea;
+  --bg-app: #f5f1ea;
+  --bg-surface: #fbf9f5;
+  --bg-surface-hover: #efe9de;
+  --text-primary: #1c1917;
+  --text-secondary: #57534e;
+  --accent-primary: #9f1239;
+  --accent-foreground: #fffbf7;
+  --border-style: 1px solid #d6cfc2;
+  --radius-base: 4px;
+  --radius-control: 2px;
+  --shadow-surface: none;
+  --shadow-hover: 0 0 0 1px #1c1917;
+  --hover-transform: none;
+  --backdrop-effect: none;
+  --font-heading: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-body: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --skin-border-width: 1px;
+  --skin-border-color: #d6cfc2;
+  --skin-border-strong: #a89f90;
+  --skin-header-bg: rgba(245, 241, 234, 0.96);
+  --skin-header-blur: 0px;
+  --skin-blur: 0px;
+  --skin-input-bg: #fbf9f5;
+  --skin-accent-soft: rgba(159, 18, 57, 0.11);
+}
+
+/* --------------------------------------------------------------------------
+   6. RETRO TERMINAL / CYBERPUNK (dark)
+   -------------------------------------------------------------------------- */
+[data-skin="terminal"] {
+  color-scheme: dark;
+  --bg-app-color: #050806;
+  --bg-app: radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.1), transparent 45%),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(57, 255, 20, 0.03) 0px,
+      rgba(57, 255, 20, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    #050806;
+  --bg-surface: #0a120d;
+  --bg-surface-hover: #0e1c14;
+  --text-primary: #5cff7d;
+  --text-secondary: #5fdce8;
+  --accent-primary: #00e5ff;
+  --accent-foreground: #031215;
+  --border-style: 1px dashed rgba(92, 255, 125, 0.58);
+  --radius-base: 0px;
+  --radius-control: 0px;
+  --shadow-surface: 0 0 18px -6px rgba(92, 255, 125, 0.28);
+  --shadow-hover: 0 0 22px -2px rgba(0, 229, 255, 0.45);
+  --hover-transform: translateY(-1px);
+  --backdrop-effect: none;
+  --font-heading: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+  --font-body: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+  --skin-border-width: 1px;
+  --skin-border-color: rgba(92, 255, 125, 0.5);
+  --skin-border-strong: rgba(0, 229, 255, 0.78);
+  --skin-header-bg: rgba(5, 8, 6, 0.96);
+  --skin-header-blur: 0px;
+  --skin-blur: 0px;
+  --skin-input-bg: #040906;
+  --skin-accent-soft: rgba(0, 229, 255, 0.16);
+}
+
+/* ==========================================================================
+   GLOBAL APPLICATION BRIDGE — Higher specificity (0, 2, 1) so data-skin
+   cleanly beats index.css .dark[data-ui-style] / .dark[data-accent] (0, 2, 0)
+   without using !important hacks.
+   ========================================================================== */
+
+html[data-skin],
+html.light[data-skin],
+html.dark[data-skin],
+html.light[data-skin][data-ui-style][data-accent],
+html.dark[data-skin][data-ui-style][data-accent] {
+  --yh-bg-primary: var(--bg-app-color);
+  --yh-bg-secondary: var(--bg-surface-hover);
+  --yh-bg-surface: var(--bg-surface);
+  --yh-bg-card: var(--bg-surface);
+  --yh-bg-muted: var(--bg-surface-hover);
+  --yh-gradient-canvas: var(--bg-app);
+  --yh-text-primary: var(--text-primary);
+  --yh-text-secondary: var(--text-secondary);
+  --yh-text-muted: var(--text-secondary);
+  --yh-border-width: var(--skin-border-width);
+  --yh-border-surface: var(--skin-border-color);
+  --yh-border-strong: var(--skin-border-strong);
+  --yh-accent: var(--accent-primary);
+  --yh-accent-hover: var(--accent-primary);
+  --yh-accent-soft: var(--skin-accent-soft);
+  --yh-accent-fg: var(--accent-foreground);
+  --yh-accent-text: var(--accent-primary);
+  --yh-header-bg: var(--skin-header-bg);
+  --yh-header-border: var(--skin-border-color);
+  --yh-header-blur: var(--skin-header-blur);
+  --yh-input-bg: var(--skin-input-bg);
+  --yh-input-border: var(--skin-border-strong);
+  --yh-btn-primary-bg: var(--accent-primary);
+  --yh-btn-primary-hover: var(--accent-primary);
+  --yh-btn-primary-fg: var(--accent-foreground);
+  --yh-radius-card: var(--radius-base);
+  --yh-radius-control: var(--radius-control);
+  --yh-shadow-card: var(--shadow-surface);
+  --yh-shadow-card-hover: var(--shadow-hover);
+  --yh-hover-transform: var(--hover-transform);
+  --yh-blur: var(--skin-blur);
+}
+
+html[data-skin] body {
+  background-color: var(--bg-app-color);
+  background-image: var(--bg-app);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  transition: background-color var(--skin-transition), color var(--skin-transition);
+}
+
+html[data-skin] h1,
+html[data-skin] h2,
+html[data-skin] h3,
+html[data-skin] h4 {
+  font-family: var(--font-heading);
+}
+
+html[data-skin="brutal"] header,
+html[data-skin="brutal"] aside {
+  border-color: #000000;
+  border-width: 0;
+}
+
+html[data-skin="brutal"] header {
+  border-bottom-width: 3px;
+}
+
+html[data-skin="brutal"] aside {
+  border-right-width: 3px;
+}
+
+html[data-skin="terminal"] header {
+  border-bottom: 1px dashed rgba(92, 255, 125, 0.52);
+}
+
+html[data-skin="terminal"] aside {
+  border-right: 1px dashed rgba(92, 255, 125, 0.52);
+}
+
+html[data-skin="neumorph"] header {
+  border-bottom: 0;
+  box-shadow: 0 6px 14px rgba(163, 177, 198, 0.45);
+}
+
+html[data-skin="neumorph"] aside {
+  border-right: 0;
+  box-shadow: 6px 0 14px rgba(163, 177, 198, 0.4);
+}
+
+html[data-skin="neumorph"] .ui-input {
+  box-shadow: inset 4px 4px 8px rgba(163, 177, 198, 0.58),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.88);
+}
+
+html[data-skin="brutal"] h1,
+html[data-skin="brutal"] h2,
+html[data-skin="brutal"] h3 {
+  letter-spacing: -0.02em;
+}
+
+html[data-skin="editorial"] h1,
+html[data-skin="editorial"] h2,
+html[data-skin="editorial"] h3 {
+  letter-spacing: -0.015em;
+}
+
+html[data-skin="terminal"] * {
+  scrollbar-color: #39ff14 #050806;
+}
+
+html[data-skin="glass"] * {
+  scrollbar-color: rgba(148, 163, 184, 0.45) #070d1a;
+}
+
+/* ==========================================================================
+   READY-TO-USE SEMANTIC UTILITY CLASSES
+   ========================================================================== */
+
+.ui-surface {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: var(--border-style);
+  border-radius: var(--radius-base);
+  box-shadow: var(--shadow-surface);
+  backdrop-filter: var(--backdrop-effect);
+  -webkit-backdrop-filter: var(--backdrop-effect);
+  transition:
+    transform var(--skin-transition),
+    box-shadow var(--skin-transition),
+    background-color var(--skin-transition),
+    border-color var(--skin-transition),
+    color var(--skin-transition);
+}
+
+.ui-surface-interactive {
+  cursor: pointer;
+}
+
+.ui-surface-interactive:hover {
+  background: var(--bg-surface-hover);
+  box-shadow: var(--shadow-hover);
+  transform: var(--hover-transform);
+}
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  background: var(--accent-primary);
+  color: var(--accent-foreground);
+  border: var(--border-style);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-surface);
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--skin-transition),
+    box-shadow var(--skin-transition),
+    opacity var(--skin-transition),
+    background-color var(--skin-transition);
+}
+
+.ui-button:hover:not(:disabled) {
+  transform: var(--hover-transform);
+  box-shadow: var(--shadow-hover);
+  opacity: 0.94;
+}
+
+.ui-button:focus-visible {
+  outline: none;
+  box-shadow: var(--skin-focus-ring), var(--shadow-surface);
+}
+
+.ui-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ui-button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: var(--border-style);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-surface);
+  backdrop-filter: var(--backdrop-effect);
+  -webkit-backdrop-filter: var(--backdrop-effect);
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--skin-transition),
+    box-shadow var(--skin-transition),
+    background-color var(--skin-transition);
+}
+
+.ui-button-secondary:hover:not(:disabled) {
+  background: var(--bg-surface-hover);
+  transform: var(--hover-transform);
+  box-shadow: var(--shadow-hover);
+}
+
+.ui-button-secondary:focus-visible {
+  outline: none;
+  box-shadow: var(--skin-focus-ring), var(--shadow-surface);
+}
+
+.ui-input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  background: var(--skin-input-bg);
+  color: var(--text-primary);
+  border: var(--border-style);
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  transition:
+    box-shadow var(--skin-transition),
+    border-color var(--skin-transition),
+    background-color var(--skin-transition);
+}
+
+.ui-input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.72;
+}
+
+.ui-input:focus {
+  outline: none;
+  box-shadow: var(--skin-focus-ring);
+}
+
+.ui-heading {
+  font-family: var(--font-heading);
+  color: var(--text-primary);
+}
+
+.ui-body {
+  font-family: var(--font-body);
+  color: var(--text-primary);
+}
+
+.ui-muted {
+  font-family: var(--font-body);
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  html[data-skin] {
+    --skin-transition: 0ms;
+    --hover-transform: none;
+  }
+}

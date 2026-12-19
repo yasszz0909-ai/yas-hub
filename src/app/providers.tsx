@@ -20,12 +20,16 @@ import {
   type AccentColor,
   type AnimationMode,
   type AppearancePreferences,
+  type BackgroundStyle,
+  type BorderRadiusMode,
   type ColorMode,
   type InterfaceDensity,
   type UiStyle,
 } from "@/lib/appearance/config"
 
 type Theme = ColorMode
+
+export type CloudSyncState = "idle" | "syncing" | "saved" | "local_only" | "conflict" | "error"
 
 interface ThemeContextType {
   theme: Theme
@@ -45,11 +49,18 @@ interface AppearanceContextType {
   appearance: AppearancePreferences
   resolvedTheme: "light" | "dark"
   mounted: boolean
+  syncState: CloudSyncState
+  syncMessage: string | null
+  appearanceVersion: number | null
   setColorMode: (colorMode: ColorMode) => void
   setUiStyle: (uiStyle: UiStyle) => void
   setAccentColor: (accentColor: AccentColor) => void
   setDensity: (density: InterfaceDensity) => void
   setAnimation: (animation: AnimationMode) => void
+  setBorderRadius: (borderRadius: BorderRadiusMode) => void
+  setBackgroundStyle: (backgroundStyle: BackgroundStyle) => void
+  saveAppearanceToCloud: (options?: { force?: boolean }) => Promise<void>
+  loadAppearanceFromCloud: () => Promise<void>
   resetAppearance: () => void
 }
 
@@ -57,11 +68,18 @@ const AppearanceContext = createContext<AppearanceContextType>({
   appearance: DEFAULT_APPEARANCE,
   resolvedTheme: "light",
   mounted: false,
+  syncState: "idle",
+  syncMessage: null,
+  appearanceVersion: null,
   setColorMode: () => {},
   setUiStyle: () => {},
   setAccentColor: () => {},
   setDensity: () => {},
   setAnimation: () => {},
+  setBorderRadius: () => {},
+  setBackgroundStyle: () => {},
+  saveAppearanceToCloud: async () => {},
+  loadAppearanceFromCloud: async () => {},
   resetAppearance: () => {},
 })
 
@@ -72,6 +90,10 @@ interface AuthContextType {
   authError: string | null
   isAdmin: boolean
   adminCheckLoading: boolean
+  isDeveloper: boolean
+  developerStatus: "none" | "pending" | "approved" | "suspended" | "rejected"
+  developerCheckLoading: boolean
+  refreshRoleStatus: () => Promise<void>
   signOut: () => Promise<{ error: string | null }>
 }
 
@@ -82,6 +104,10 @@ const AuthContext = createContext<AuthContextType>({
   authError: null,
   isAdmin: false,
   adminCheckLoading: false,
+  isDeveloper: false,
+  developerStatus: "none",
+  developerCheckLoading: false,
+  refreshRoleStatus: async () => {},
   signOut: async () => ({ error: "Fungsi autentikasi belum tersedia." }),
 })
 
@@ -120,19 +146,39 @@ function applyAppearanceToDocument(
   attribute: string
 ): void {
   const html = document.documentElement
-  if (attribute === "class") {
-    html.classList.remove("light", "dark")
-    html.classList.add(resolved)
-  } else if (resolved === "dark") {
-    html.setAttribute(attribute, "dark")
-  } else {
-    html.removeAttribute(attribute)
+  const skinActive = html.hasAttribute("data-skin")
+
+  if (!skinActive) {
+    if (attribute === "class") {
+      html.classList.remove("light", "dark")
+      html.classList.add(resolved)
+    } else if (resolved === "dark") {
+      html.setAttribute(attribute, "dark")
+    } else {
+      html.removeAttribute(attribute)
+    }
   }
 
   html.dataset.uiStyle = prefs.uiStyle
   html.dataset.accent = prefs.accentColor
   html.dataset.density = prefs.density
   html.dataset.motion = prefs.animation
+  html.dataset.radius = prefs.borderRadius
+  html.dataset.bg = prefs.backgroundStyle
+}
+
+function exitPresetSkinToCustom(): void {
+  if (typeof document === "undefined") return
+  const html = document.documentElement
+  if (html.hasAttribute("data-skin")) {
+    html.removeAttribute("data-skin")
+    try {
+      window.localStorage.setItem("yh-skin", "custom")
+    } catch {
+      // Ignore storage write errors
+    }
+    window.dispatchEvent(new CustomEvent("yh-skin-change", { detail: null }))
+  }
 }
 
 export function AppearanceProvider({
@@ -152,6 +198,9 @@ export function AppearanceProvider({
   }))
   const [systemTheme, setSystemTheme] = useState<"light" | "dark">("light")
   const [mounted, setMounted] = useState(false)
+  const [syncState, setSyncState] = useState<CloudSyncState>("idle")
+  const [syncMessage, setSyncMessage] = useState<string | null>(null)
+  const [appearanceVersion, setAppearanceVersion] = useState<number | null>(null)
 
   const resolvedTheme: "light" | "dark" =
     appearance.colorMode === "system" ? systemTheme : appearance.colorMode
@@ -197,28 +246,146 @@ export function AppearanceProvider({
     return () => mediaQuery.removeEventListener("change", handler)
   }, [enableSystem, mounted])
 
+  const loadAppearanceFromCloud = useCallback(async () => {
+    try {
+      const response = await fetch("/api/preferences", { cache: "no-store" })
+      if (response.status === 401) {
+        setSyncState("local_only")
+        setSyncMessage("Masuk dengan Google untuk menyinkronkan tampilan ke cloud.")
+        return
+      }
+      if (!response.ok) {
+        setSyncState("local_only")
+        setSyncMessage("Tampilan disimpan lokal.")
+        return
+      }
+      const payload = (await response.json()) as {
+        schemaReady?: boolean
+        data?: { appearance?: unknown; version?: number } | null
+      }
+      if (payload.schemaReady === false) {
+        setSyncState("local_only")
+        setSyncMessage("Tabel user_preferences belum dijalankan — tersimpan lokal.")
+        return
+      }
+      if (payload.data?.appearance) {
+        const sanitized = sanitizeAppearance(payload.data.appearance)
+        setAppearance(sanitized)
+        setAppearanceVersion(
+          typeof payload.data.version === "number" ? payload.data.version : 1
+        )
+        setSyncState("saved")
+        setSyncMessage("Preferensi dimuat dari cloud.")
+      }
+    } catch {
+      setSyncState("local_only")
+      setSyncMessage("Mode offline — menggunakan preferensi lokal.")
+    }
+  }, [])
+
+  const saveAppearanceToCloud = useCallback(
+    async (options?: { force?: boolean }) => {
+      setSyncState("syncing")
+      setSyncMessage(null)
+      try {
+        const response = await fetch("/api/preferences", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...appearance,
+            baseVersion: options?.force ? undefined : appearanceVersion ?? undefined,
+          }),
+        })
+        const payload = (await response.json().catch(() => ({}))) as {
+          schemaReady?: boolean
+          version?: number
+          error?: string
+          data?: { version?: number }
+        }
+
+        if (response.status === 401) {
+          setSyncState("local_only")
+          setSyncMessage("Tersimpan lokal. Masuk dengan Google untuk sinkronisasi cloud.")
+          return
+        }
+        if (response.status === 409) {
+          setSyncState("conflict")
+          setSyncMessage(
+            payload.error ||
+              "Terdapat perubahan lebih baru di perangkat lain. Muat ulang dari cloud atau timpa."
+          )
+          return
+        }
+        if (payload.schemaReady === false) {
+          setSyncState("local_only")
+          setSyncMessage("Tersimpan lokal. Migrasi user_preferences belum tersedia.")
+          return
+        }
+        if (!response.ok) {
+          setSyncState("error")
+          setSyncMessage(payload.error || "Gagal menyimpan ke cloud. Tersimpan lokal.")
+          return
+        }
+
+        const nextVer = payload.data?.version ?? payload.version ?? 1
+        setAppearanceVersion(nextVer)
+        setSyncState("saved")
+        setSyncMessage("Tersimpan dan disinkronkan ke cloud.")
+      } catch {
+        setSyncState("error")
+        setSyncMessage("Koneksi bermasalah. Perubahan tetap tersimpan di perangkat ini.")
+      }
+    },
+    [appearance, appearanceVersion]
+  )
+
   const setColorMode = useCallback((colorMode: ColorMode) => {
+    exitPresetSkinToCustom()
     setAppearance((prev) => ({ ...prev, colorMode }))
+    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
   }, [])
 
   const setUiStyle = useCallback((uiStyle: UiStyle) => {
+    exitPresetSkinToCustom()
     setAppearance((prev) => ({ ...prev, uiStyle }))
+    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
   }, [])
 
   const setAccentColor = useCallback((accentColor: AccentColor) => {
+    exitPresetSkinToCustom()
     setAppearance((prev) => ({ ...prev, accentColor }))
+    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
   }, [])
 
   const setDensity = useCallback((density: InterfaceDensity) => {
+    exitPresetSkinToCustom()
     setAppearance((prev) => ({ ...prev, density }))
+    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
   }, [])
 
   const setAnimation = useCallback((animation: AnimationMode) => {
+    exitPresetSkinToCustom()
     setAppearance((prev) => ({ ...prev, animation }))
+    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
+  }, [])
+
+  const setBorderRadius = useCallback((borderRadius: BorderRadiusMode) => {
+    exitPresetSkinToCustom()
+    setAppearance((prev) => ({ ...prev, borderRadius }))
+    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
+  }, [])
+
+  const setBackgroundStyle = useCallback((backgroundStyle: BackgroundStyle) => {
+    exitPresetSkinToCustom()
+    setAppearance((prev) => ({ ...prev, backgroundStyle }))
+    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
   }, [])
 
   const resetAppearance = useCallback(() => {
+    exitPresetSkinToCustom()
     setAppearance({ ...DEFAULT_APPEARANCE })
+    setSyncState("idle")
+    setSyncMessage("Tampilan dikembalikan ke pengaturan awal.")
   }, [])
 
   const appearanceValue = useMemo<AppearanceContextType>(
@@ -226,22 +393,36 @@ export function AppearanceProvider({
       appearance,
       resolvedTheme,
       mounted,
+      syncState,
+      syncMessage,
+      appearanceVersion,
       setColorMode,
       setUiStyle,
       setAccentColor,
       setDensity,
       setAnimation,
+      setBorderRadius,
+      setBackgroundStyle,
+      saveAppearanceToCloud,
+      loadAppearanceFromCloud,
       resetAppearance,
     }),
     [
       appearance,
       resolvedTheme,
       mounted,
+      syncState,
+      syncMessage,
+      appearanceVersion,
       setColorMode,
       setUiStyle,
       setAccentColor,
       setDensity,
       setAnimation,
+      setBorderRadius,
+      setBackgroundStyle,
+      saveAppearanceToCloud,
+      loadAppearanceFromCloud,
       resetAppearance,
     ]
   )
@@ -291,6 +472,11 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
   const [loading, setLoading] = useState(isSupabaseConfigured())
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminCheckLoading, setAdminCheckLoading] = useState(false)
+  const [isDeveloper, setIsDeveloper] = useState(false)
+  const [developerStatus, setDeveloperStatus] = useState<
+    "none" | "pending" | "approved" | "suspended" | "rejected"
+  >("none")
+  const [developerCheckLoading, setDeveloperCheckLoading] = useState(false)
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
@@ -306,16 +492,16 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
         const supabase = createClient()
         if (!active) return
 
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(
-          (_event, nextSession) => {
-            if (!active) return
-            authGeneration += 1
-            setSession(nextSession)
-            setUser(nextSession?.user ?? null)
-            setAuthError(null)
-            setLoading(false)
-          }
-        )
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+          if (!active) return
+          authGeneration += 1
+          setSession(nextSession)
+          setUser(nextSession?.user ?? null)
+          setAuthError(null)
+          setLoading(false)
+        })
         unsubscribe = () => subscription.unsubscribe()
 
         const {
@@ -324,21 +510,23 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
         } = await supabase.auth.getSession()
         if (!active) return
 
-        // Only apply initial session if no auth events have fired yet
         if (authGeneration === 0) {
           if (error) {
-            setAuthError("Status akun tidak dapat dimuat. Periksa koneksi lalu muat ulang halaman.")
+            setAuthError(
+              "Status akun tidak dapat dimuat. Periksa koneksi lalu muat ulang halaman."
+            )
           } else {
             setSession(initialSession)
             setUser(initialSession?.user ?? null)
           }
         }
-        // If authGeneration > 0, events have already set the correct state
         setLoading(false)
       } catch {
         if (!active) return
         if (authGeneration === 0) {
-          setAuthError("Status akun tidak dapat dimuat. Periksa koneksi lalu muat ulang halaman.")
+          setAuthError(
+            "Status akun tidak dapat dimuat. Periksa koneksi lalu muat ulang halaman."
+          )
         }
         setLoading(false)
       }
@@ -352,37 +540,59 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
     }
   }, [])
 
-  useEffect(() => {
-    if (!user) {
-      return
-    }
+  const userId = user?.id ?? null
 
-    let cancelled = false
-    const checkAdmin = async () => {
-      if (!cancelled) setAdminCheckLoading(true)
-      try {
-        const response = await fetch("/api/auth/admin-check")
-        if (!cancelled && response.ok) {
-          const data = await response.json()
-          setIsAdmin(data.isAdmin === true)
-        } else if (!cancelled) {
-          setIsAdmin(false)
-        }
-      } catch {
-        if (!cancelled) setIsAdmin(false)
-      } finally {
-        if (!cancelled) setAdminCheckLoading(false)
+  const refreshRoleStatus = useCallback(async () => {
+    if (!userId) return
+    setAdminCheckLoading(true)
+    setDeveloperCheckLoading(true)
+    try {
+      const [adminRes, devRes] = await Promise.allSettled([
+        fetch("/api/auth/admin-check", { cache: "no-store" }),
+        fetch("/api/auth/developer-check", { cache: "no-store" }),
+      ])
+
+      if (adminRes.status === "fulfilled" && adminRes.value.ok) {
+        const data = (await adminRes.value.json()) as { isAdmin?: boolean }
+        setIsAdmin(data.isAdmin === true)
+      } else {
+        setIsAdmin(false)
       }
-    }
 
-    void checkAdmin()
-    return () => {
-      cancelled = true
+      if (devRes.status === "fulfilled" && devRes.value.ok) {
+        const data = (await devRes.value.json()) as {
+          isDeveloper?: boolean
+          verificationStatus?: "none" | "pending" | "approved" | "suspended" | "rejected"
+        }
+        setIsDeveloper(data.isDeveloper === true)
+        setDeveloperStatus(data.verificationStatus ?? "none")
+      } else {
+        setIsDeveloper(false)
+        setDeveloperStatus("none")
+      }
+    } catch {
+      setIsAdmin(false)
+      setIsDeveloper(false)
+      setDeveloperStatus("none")
+    } finally {
+      setAdminCheckLoading(false)
+      setDeveloperCheckLoading(false)
     }
-  }, [user])
+  }, [userId])
 
-  const effectiveIsAdmin = user ? isAdmin : false
-  const effectiveAdminLoading = user ? adminCheckLoading : false
+  useEffect(() => {
+    if (!userId) return
+    const timer = window.setTimeout(() => {
+      void refreshRoleStatus()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [userId, refreshRoleStatus])
+
+  const effectiveIsAdmin = userId ? isAdmin : false
+  const effectiveAdminLoading = userId ? adminCheckLoading : false
+  const effectiveIsDeveloper = userId ? isDeveloper : false
+  const effectiveDevStatus = userId ? developerStatus : "none"
+  const effectiveDevLoading = userId ? developerCheckLoading : false
 
   const signOut = async () => {
     if (!isSupabaseConfigured()) {
@@ -407,6 +617,9 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
     setUser(null)
     setIsAdmin(false)
     setAdminCheckLoading(false)
+    setIsDeveloper(false)
+    setDeveloperStatus("none")
+    setDeveloperCheckLoading(false)
     setLoading(false)
     router.replace("/login")
     router.refresh()
@@ -422,6 +635,10 @@ export function AuthProvider({ children }: { children?: ReactNode }) {
         authError,
         isAdmin: effectiveIsAdmin,
         adminCheckLoading: effectiveAdminLoading,
+        isDeveloper: effectiveIsDeveloper,
+        developerStatus: effectiveDevStatus,
+        developerCheckLoading: effectiveDevLoading,
+        refreshRoleStatus,
         signOut,
       }}
     >

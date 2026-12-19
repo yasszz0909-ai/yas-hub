@@ -13,6 +13,7 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_SEVERITIES = ["info", "warning", "success", "critical"] as const;
 const VALID_ROLES = ["all", "authenticated", "admin"] as const;
+const VALID_CATEGORIES = ["system", "maintenance", "update", "feature", "important"] as const;
 
 function parseOptionalIsoDate(value: unknown): string | null | "invalid" {
   if (value === null || value === "") return null;
@@ -137,6 +138,26 @@ export async function PATCH(
 
   if ("isPublished" in body) {
     updates.is_published = Boolean(body.isPublished);
+  }
+
+  if ("category" in body) {
+    const category = typeof body.category === "string" ? body.category : "";
+    if (!(VALID_CATEGORIES as readonly string[]).includes(category)) {
+      return NextResponse.json({ error: "Kategori tidak valid" }, { status: 400 });
+    }
+    updates.category = category;
+  }
+
+  if ("isPinned" in body) {
+    updates.is_pinned = Boolean(body.isPinned);
+  }
+
+  if ("archivedAt" in body) {
+    const archivedAt = parseOptionalIsoDate(body.archivedAt);
+    if (archivedAt === "invalid") {
+      return NextResponse.json({ error: "archivedAt tidak valid" }, { status: 400 });
+    }
+    updates.archived_at = archivedAt;
   }
 
   if ("startsAt" in body) {

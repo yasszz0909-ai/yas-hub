@@ -36,6 +36,12 @@ export type InterfaceDensity = (typeof INTERFACE_DENSITIES)[number];
 export const ANIMATION_MODES = ["on", "reduced", "off"] as const;
 export type AnimationMode = (typeof ANIMATION_MODES)[number];
 
+export const BORDER_RADIUS_MODES = ["sharp", "rounded", "pill"] as const;
+export type BorderRadiusMode = (typeof BORDER_RADIUS_MODES)[number];
+
+export const BACKGROUND_STYLES = ["default", "subtle", "plain"] as const;
+export type BackgroundStyle = (typeof BACKGROUND_STYLES)[number];
+
 export const APPEARANCE_STORAGE_KEY = "yas-hub-appearance";
 export const LEGACY_THEME_STORAGE_KEY = "theme";
 export const APPEARANCE_VERSION = 1 as const;
@@ -47,6 +53,8 @@ export interface AppearancePreferences {
   accentColor: AccentColor;
   density: InterfaceDensity;
   animation: AnimationMode;
+  borderRadius: BorderRadiusMode;
+  backgroundStyle: BackgroundStyle;
 }
 
 export const DEFAULT_APPEARANCE: Readonly<AppearancePreferences> =
@@ -57,6 +65,8 @@ export const DEFAULT_APPEARANCE: Readonly<AppearancePreferences> =
     accentColor: "teal",
     density: "comfortable",
     animation: "on",
+    borderRadius: "rounded",
+    backgroundStyle: "default",
   });
 
 export interface AppearanceOption<T extends string> {
@@ -184,7 +194,7 @@ export const ANIMATION_OPTIONS: readonly AppearanceOption<AnimationMode>[] =
   Object.freeze([
     {
       value: "on",
-      label: "Aktif",
+      label: "Normal",
       description: "Transisi halus penuh (tetap menghormati preferensi OS).",
     },
     {
@@ -196,6 +206,44 @@ export const ANIMATION_OPTIONS: readonly AppearanceOption<AnimationMode>[] =
       value: "off",
       label: "Mati",
       description: "Menonaktifkan animasi dan transisi buatan aplikasi.",
+    },
+  ]);
+
+export const BORDER_RADIUS_OPTIONS: readonly AppearanceOption<BorderRadiusMode>[] =
+  Object.freeze([
+    {
+      value: "sharp",
+      label: "Tegas",
+      description: "Sudut presisi bergaya teknis.",
+    },
+    {
+      value: "rounded",
+      label: "Halus",
+      description: "Radius seimbang standar Yas-Hub.",
+    },
+    {
+      value: "pill",
+      label: "Membulat",
+      description: "Sudut sangat lembut dan modern.",
+    },
+  ]);
+
+export const BACKGROUND_STYLE_OPTIONS: readonly AppearanceOption<BackgroundStyle>[] =
+  Object.freeze([
+    {
+      value: "default",
+      label: "Bawaan Gaya",
+      description: "Mengikuti kanvas latar dari gaya UI yang dipilih.",
+    },
+    {
+      value: "subtle",
+      label: "Aksen Halus",
+      description: "Sentuhan cahaya lembut di sudut layar.",
+    },
+    {
+      value: "plain",
+      label: "Polos",
+      description: "Latar solid bersih tanpa efek gradasi.",
     },
   ]);
 
@@ -234,5 +282,11 @@ export function sanitizeAppearance(raw: unknown): AppearancePreferences {
     animation: isOneOf(candidate.animation, ANIMATION_MODES)
       ? candidate.animation
       : DEFAULT_APPEARANCE.animation,
+    borderRadius: isOneOf(candidate.borderRadius, BORDER_RADIUS_MODES)
+      ? candidate.borderRadius
+      : DEFAULT_APPEARANCE.borderRadius,
+    backgroundStyle: isOneOf(candidate.backgroundStyle, BACKGROUND_STYLES)
+      ? candidate.backgroundStyle
+      : DEFAULT_APPEARANCE.backgroundStyle,
   };
 }

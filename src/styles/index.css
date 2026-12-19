@@ -199,6 +199,10 @@
 @layer base {
   body {
     font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    background-color: var(--yh-bg-primary);
+    background-image: var(--yh-gradient-canvas);
+    background-attachment: fixed;
+    color: var(--yh-text-primary);
     font-size: 1rem;
     line-height: 1.6;
     overflow-wrap: break-word;
@@ -648,4 +652,35 @@
     --yh-duration: 0ms;
     --yh-hover-transform: none;
   }
+}
+
+/* --------------------------------------------------------------------------
+   BORDER RADIUS OVERRIDES: sharp | rounded | pill
+   -------------------------------------------------------------------------- */
+
+[data-radius="sharp"] {
+  --yh-radius-card: 0.375rem;
+  --yh-radius-control: 0.25rem;
+}
+
+[data-radius="rounded"] {
+  --yh-radius-card: 1rem;
+  --yh-radius-control: 0.75rem;
+}
+
+[data-radius="pill"] {
+  --yh-radius-card: 1.5rem;
+  --yh-radius-control: 9999px;
+}
+
+/* --------------------------------------------------------------------------
+   BACKGROUND PREFERENCE: default | subtle | plain
+   -------------------------------------------------------------------------- */
+
+[data-bg="subtle"] {
+  --yh-gradient-canvas: radial-gradient(circle at 12% 8%, var(--yh-accent-soft), transparent 44%);
+}
+
+[data-bg="plain"] {
+  --yh-gradient-canvas: none;
 }

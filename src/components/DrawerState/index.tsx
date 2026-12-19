@@ -1,13 +1,64 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import {
+  Bell,
+  Grid2x2,
+  Home,
+  MessageSquare,
+  User,
+} from "lucide-react"
 import HeaderFull from "@/components/HeaderFull"
 import SidebarDrawer from "@/components/SidebarDrawer"
 import ScrollToTop from "@/components/ScrollToTop"
 import { Providers, AuthProvider } from "@/app/providers"
-import { usePathname } from "next/navigation"
+import { SkinProvider } from "@/components/skins/SkinProvider"
 
 const AUTH_ROUTES = ["/login", "/signup", "/verifikasi-email"]
+
+const MOBILE_TABS = [
+  { href: "/", label: "Beranda", icon: Home, exact: true },
+  { href: "/apps", label: "Apps", icon: Grid2x2, exact: false },
+  { href: "/chat", label: "Chat", icon: MessageSquare, exact: false },
+  { href: "/notifikasi", label: "Notif", icon: Bell, exact: false },
+  { href: "/akun", label: "Akun", icon: User, exact: false },
+] as const
+
+function MobileBottomNav() {
+  const pathname = usePathname()
+
+  return (
+    <nav
+      aria-label="Navigasi bawah seluler"
+      className="fixed bottom-0 left-0 right-0 z-30 flex h-16 items-center justify-around border-t border-[var(--yh-header-border)] bg-[var(--yh-header-bg)] px-2 backdrop-blur-[var(--yh-header-blur)] lg:hidden"
+    >
+      {MOBILE_TABS.map((tab) => {
+        const Icon = tab.icon
+        const isActive = tab.exact
+          ? pathname === tab.href
+          : pathname === tab.href || pathname.startsWith(`${tab.href}/`)
+
+        return (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={isActive ? "page" : undefined}
+            className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[var(--yh-radius-control)] py-1.5 text-[11px] font-medium transition-colors ${
+              isActive
+                ? "text-[var(--yh-accent-text)]"
+                : "text-[var(--yh-text-muted)] hover:text-[var(--yh-text-primary)]"
+            }`}
+          >
+            <Icon className="h-5 w-5" aria-hidden="true" />
+            <span>{tab.label}</span>
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
 
 export default function DrawerState({
   children,
@@ -32,14 +83,15 @@ export default function DrawerState({
     setIsDrawerOpen(false)
   }, [])
 
-  const handleCloseDesktopSidebar = useCallback(() => {
-    setIsDesktopSidebarOpen(false)
+  const handleToggleDesktopSidebar = useCallback(() => {
+    setIsDesktopSidebarOpen((prev) => !prev)
   }, [])
 
   return (
-    <Providers>
-      <AuthProvider>
-        <div className="isolate relative flex min-h-screen flex-col pt-16">
+    <SkinProvider>
+      <Providers>
+        <AuthProvider>
+        <div className="isolate relative flex min-h-screen flex-col pt-16 pb-16 lg:pb-0">
           {!isAuthRoute && (
             <>
               <HeaderFull
@@ -52,19 +104,24 @@ export default function DrawerState({
                 isOpen={isDrawerOpen}
                 isDesktopOpen={isDesktopSidebarOpen}
                 onClose={handleCloseDrawer}
-                onCloseDesktop={handleCloseDesktopSidebar}
+                onCloseDesktop={handleToggleDesktopSidebar}
                 triggerRef={drawerTriggerRef}
               />
             </>
           )}
           <main
             className={`flex-1 transition-[padding] duration-[var(--yh-duration)] ${
-              !isAuthRoute && isDesktopSidebarOpen ? "lg:pl-60 xl:pl-64" : ""
+              isAuthRoute
+                ? ""
+                : isDesktopSidebarOpen
+                  ? "lg:pl-60 xl:pl-64"
+                  : "lg:pl-[72px]"
             }`}
             inert={isDrawerOpen}
           >
             {children}
           </main>
+          {!isAuthRoute && <MobileBottomNav />}
           {!isAuthRoute && <ScrollToTop />}
           {isDrawerOpen && !isAuthRoute && (
             <div
@@ -76,5 +133,6 @@ export default function DrawerState({
         </div>
       </AuthProvider>
     </Providers>
+  </SkinProvider>
   )
 }

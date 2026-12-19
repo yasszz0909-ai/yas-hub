@@ -35,7 +35,14 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const pathname = request.nextUrl.pathname
-  const protectedRoutes = ["/akun", "/admin"]
+  const protectedRoutes = [
+    "/akun",
+    "/admin",
+    "/developer",
+    "/notifikasi",
+    "/stories",
+    "/chat",
+  ]
   const isProtectedRoute = protectedRoutes.some((route) =>
     pathname === route || pathname.startsWith(`${route}/`)
   )
@@ -70,6 +77,10 @@ export const config = {
   matcher: [
     "/akun/:path*",
     "/admin/:path*",
+    "/developer/:path*",
+    "/notifikasi/:path*",
+    "/stories/:path*",
+    "/chat/:path*",
     "/login",
     "/signup",
     "/verifikasi-email",

@@ -1,14 +1,10 @@
 import { createElement, type ComponentType, type ReactNode } from "react";
 import FileConverterWrapper from "./file-converter/MiniAppWrapper";
-import JsonFormatterWrapper from "./json-formatter/MiniAppWrapper";
-import RegexTesterWrapper from "./regex-tester/MiniAppWrapper";
 import QrGeneratorWrapper from "./qr-generator/MiniAppWrapper";
 import { getImplementedMiniApps } from "./registry";
 
 const miniAppEntryPoints: Readonly<Record<string, ComponentType>> = {
   "file-converter": FileConverterWrapper,
-  "json-formatter": JsonFormatterWrapper,
-  "regex-tester": RegexTesterWrapper,
   "qr-generator": QrGeneratorWrapper,
 };
 

@@ -50,10 +50,31 @@ export default async function MiniAppCatalog({
   const availableApps = await getDynamicAvailableMiniApps()
   const hasApps = availableApps.length > 0
 
+  const requestedSort = getSearchParamValue(searchParams.sort) || "name"
+  const sortMode = ["name", "version", "status"].includes(requestedSort)
+    ? requestedSort
+    : "name"
+
   const categoryFiltered =
     category && category !== "Semua"
       ? await searchDynamicAvailableMiniAppsByCategory(category, query)
       : await searchDynamicAvailableMiniApps(query)
+
+  const sortedApps = [...categoryFiltered].sort((a, b) => {
+    if (sortMode === "version") {
+      return (b.version ?? "0.0.0").localeCompare(a.version ?? "0.0.0")
+    }
+    if (sortMode === "status") {
+      return String(a.availabilityStatus).localeCompare(String(b.availabilityStatus))
+    }
+    return a.name.localeCompare(b.name)
+  })
+
+  const buildSortHref = (nextSort: string) => {
+    const base = createCatalogHref(pathname, searchParams, query, category)
+    const sep = base.includes("?") ? "&" : "?"
+    return nextSort === "name" ? base : `${base}${sep}sort=${nextSort}`
+  }
 
   return (
     <section className="min-h-screen pb-24 pt-8 md:pb-32 lg:pt-10">
@@ -79,45 +100,67 @@ export default async function MiniAppCatalog({
           />
         </div>
 
-        <nav
-          aria-label="Filter kategori MiniApp"
-          className="mb-10 flex flex-wrap justify-center gap-2.5"
-        >
-          {MINIAPP_CATEGORIES.map((cat) => {
-            const isActive = cat === category
-
-            return (
-              <Link
-                key={cat}
-                href={createCatalogHref(pathname, searchParams, query, cat)}
-                className={`rounded-[var(--yh-radius-pill)] border px-5 py-2 text-sm font-medium transition-colors duration-[var(--yh-duration)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] ${
-                  isActive
-                    ? "border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)]"
-                    : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-                }`}
-                aria-current={isActive ? "page" : undefined}
-              >
-                {cat}
-              </Link>
-            )
-          })}
-          <Link
-            key="semua"
-            href={createCatalogHref(pathname, searchParams, query, "Semua")}
-            className={`rounded-[var(--yh-radius-pill)] border px-5 py-2 text-sm font-medium transition-colors duration-[var(--yh-duration)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] ${
-              category === "Semua"
-                ? "border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)]"
-                : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-            }`}
-            aria-current={category === "Semua" ? "page" : undefined}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <nav
+            aria-label="Filter kategori MiniApp"
+            className="flex flex-wrap gap-2"
           >
-            Semua
-          </Link>
-        </nav>
+            {MINIAPP_CATEGORIES.map((cat) => {
+              const isActive = cat === category
+              return (
+                <Link
+                  key={cat}
+                  href={createCatalogHref(pathname, searchParams, query, cat)}
+                  className={`rounded-[var(--yh-radius-control)] border px-4 py-1.5 text-sm font-medium transition-colors duration-[var(--yh-duration)] ${
+                    isActive
+                      ? "border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)]"
+                      : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+                  }`}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  {cat}
+                </Link>
+              )
+            })}
+            <Link
+              key="semua"
+              href={createCatalogHref(pathname, searchParams, query, "Semua")}
+              className={`rounded-[var(--yh-radius-control)] border px-4 py-1.5 text-sm font-medium transition-colors duration-[var(--yh-duration)] ${
+                category === "Semua"
+                  ? "border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)]"
+                  : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+              }`}
+              aria-current={category === "Semua" ? "page" : undefined}
+            >
+              Semua
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-2 text-xs text-[var(--yh-text-secondary)]">
+            <span>Urutkan:</span>
+            {[
+              { id: "name", label: "Nama" },
+              { id: "version", label: "Versi" },
+              { id: "status", label: "Status" },
+            ].map((opt) => (
+              <Link
+                key={opt.id}
+                href={buildSortHref(opt.id)}
+                className={`rounded-[var(--yh-radius-control)] border px-2.5 py-1 font-medium transition-colors ${
+                  sortMode === opt.id
+                    ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                    : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-secondary)] hover:text-[var(--yh-text-primary)]"
+                }`}
+              >
+                {opt.label}
+              </Link>
+            ))}
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 gap-[var(--yh-gap-grid)] sm:grid-cols-2 xl:grid-cols-3">
-          {categoryFiltered.length > 0 ? (
-            categoryFiltered.map((app) => (
+          {sortedApps.length > 0 ? (
+            sortedApps.map((app) => (
               <MiniAppCard key={app.id} app={app} route={getRoute(app.slug)} />
             ))
           ) : (

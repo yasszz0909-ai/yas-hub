@@ -7,8 +7,24 @@ import {
   useCallback,
   useRef,
   useState,
+  type ComponentType,
   type RefObject,
 } from "react"
+import {
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  Grid2x2,
+  Heart,
+  Home,
+  LogOut,
+  MessageSquare,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  User,
+  X,
+} from "lucide-react"
 import { useAuth } from "@/app/providers"
 
 const FOCUSABLE_ELEMENT_SELECTOR = [
@@ -17,51 +33,97 @@ const FOCUSABLE_ELEMENT_SELECTOR = [
   "input:not(:disabled)",
   "select:not(:disabled)",
   "textarea:not(:disabled)",
-  "[tabindex]:not([tabindex=\"-1\"])",
+  '[tabindex]:not([tabindex="-1"])',
 ].join(",")
 
-const drawerItems = [
-  { title: "Dashboard", href: "/" },
-  { title: "Jelajahi Mini-App", href: "/apps" },
-  { title: "Favorit", href: "/favorit" },
-  { title: "Pengaturan", href: "/pengaturan" },
-  { title: "Akun", href: "/akun" },
+interface NavItem {
+  title: string
+  href: string
+  icon: ComponentType<{ className?: string }>
+  group: "main" | "social" | "role"
+}
+
+const PRIMARY_ITEMS: readonly NavItem[] = [
+  { title: "Dashboard", href: "/", icon: Home, group: "main" },
+  { title: "Jelajahi MiniApp", href: "/apps", icon: Grid2x2, group: "main" },
+  { title: "Favorit", href: "/favorit", icon: Heart, group: "main" },
+  { title: "Pengaturan", href: "/pengaturan", icon: Settings, group: "main" },
+  { title: "Akun", href: "/akun", icon: User, group: "main" },
+]
+
+const SOCIAL_ITEMS: readonly NavItem[] = [
+  { title: "Stories", href: "/stories", icon: Sparkles, group: "social" },
+  { title: "Chat Pribadi", href: "/chat", icon: MessageSquare, group: "social" },
+  { title: "Notifikasi", href: "/notifikasi", icon: Bell, group: "social" },
 ]
 
 function NavList({
   pathname,
+  collapsed = false,
   onNavigate,
   isAdmin = false,
 }: {
   pathname: string
+  collapsed?: boolean
   onNavigate?: () => void
   isAdmin?: boolean
 }) {
-  const adminItems = isAdmin ? [{ title: "Admin Center", href: "/admin" }] : []
-  const allItems = [...drawerItems, ...adminItems]
+  const roleItems: NavItem[] = []
+  if (isAdmin) {
+    roleItems.push({
+      title: "Admin Center",
+      href: "/admin",
+      icon: ShieldCheck,
+      group: "role",
+    })
+  }
+
+  const sections = [
+    { label: "Utama", items: PRIMARY_ITEMS },
+    { label: "Komunitas & Info", items: SOCIAL_ITEMS },
+    ...(roleItems.length > 0 ? [{ label: "Pengelola", items: roleItems }] : []),
+  ]
+
   return (
-    <nav className="space-y-1 p-4" aria-label="Navigasi utama">
-      {allItems.map((item) => {
-        const isActive =
-          item.href === "/"
-            ? pathname === "/"
-            : pathname === item.href || pathname.startsWith(`${item.href}/`)
-        return (
-          <Link
-            key={item.title}
-            href={item.href}
-            onClick={onNavigate}
-            className={`flex w-full items-center rounded-[var(--yh-radius-control)] px-4 py-2.5 text-sm font-medium transition-colors duration-[var(--yh-duration)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] ${
-              isActive
-                ? "bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)] shadow-sm"
-                : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)]"
-            }`}
-            aria-current={isActive ? "page" : undefined}
-          >
-            {item.title}
-          </Link>
-        )
-      })}
+    <nav className="space-y-5 p-3" aria-label="Navigasi utama">
+      {sections.map((section) => (
+        <div key={section.label}>
+          {!collapsed && (
+            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--yh-text-muted)]">
+              {section.label}
+            </p>
+          )}
+          <div className="space-y-1">
+            {section.items.map((item) => {
+              const Icon = item.icon
+              const isActive =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`)
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onNavigate}
+                  title={collapsed ? item.title : undefined}
+                  aria-label={collapsed ? item.title : undefined}
+                  className={`group flex w-full items-center gap-3 rounded-[var(--yh-radius-control)] text-sm font-medium transition-colors duration-[var(--yh-duration)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] ${
+                    collapsed ? "justify-center p-2.5" : "px-3 py-2"
+                  } ${
+                    isActive
+                      ? "bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)] shadow-sm"
+                      : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)]"
+                  }`}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+                  {!collapsed && <span className="truncate">{item.title}</span>}
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      ))}
     </nav>
   )
 }
@@ -107,7 +169,6 @@ export default function SidebarDrawer({
 
   useEffect(() => {
     if (!isOpen) return
-
     const drawer = drawerRef.current
     if (!drawer) return
 
@@ -117,7 +178,6 @@ export default function SidebarDrawer({
         handleClose()
         return
       }
-
       if (e.key !== "Tab") return
 
       const focusableElements = Array.from(
@@ -155,37 +215,45 @@ export default function SidebarDrawer({
       prevPathname.current = pathname
       return
     }
-
     if (prevPathname.current !== pathname && isOpen) {
       handleClose()
     }
-
     prevPathname.current = pathname
   }, [pathname, isOpen, handleClose])
 
-  const accountFooter = (isMobileDrawer: boolean) => (
-    <div className="mt-auto border-t border-[var(--yh-border-surface)] p-4">
+  const accountFooter = (isMobileDrawer: boolean, collapsed = false) => (
+    <div className="mt-auto border-t border-[var(--yh-border-surface)] p-3">
       {loading ? null : authError ? (
-        <p className="text-xs text-red-600 dark:text-red-300" role="alert">
-          {authError}
-        </p>
+        !collapsed && (
+          <p className="text-xs text-red-600 dark:text-red-300" role="alert">
+            {authError}
+          </p>
+        )
       ) : user ? (
         <>
-          <div className="mb-3 flex items-center gap-2.5">
+          <Link
+            href="/akun"
+            title={collapsed ? user.email ?? "Akun" : undefined}
+            className={`mb-2 flex items-center gap-2.5 rounded-[var(--yh-radius-control)] p-1.5 transition-colors hover:bg-[var(--yh-accent-soft)] ${
+              collapsed ? "justify-center" : ""
+            }`}
+          >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]">
               <span className="text-xs font-semibold">
                 {user.email?.charAt(0).toUpperCase() || "U"}
               </span>
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-[var(--yh-text-primary)]">
-                {user.user_metadata?.full_name || user.email?.split("@")[0] || "Pengguna"}
-              </p>
-              <p className="truncate text-xs text-[var(--yh-text-secondary)]">
-                {user.email}
-              </p>
-            </div>
-          </div>
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-[var(--yh-text-primary)]">
+                  {user.user_metadata?.full_name || user.email?.split("@")[0] || "Pengguna"}
+                </p>
+                <p className="truncate text-xs text-[var(--yh-text-secondary)]">
+                  {user.email}
+                </p>
+              </div>
+            )}
+          </Link>
           <button
             type="button"
             onClick={async () => {
@@ -201,75 +269,80 @@ export default function SidebarDrawer({
               if (isMobileDrawer) handleClose()
             }}
             disabled={loggingOut}
-            className="w-full rounded-[var(--yh-radius-control)] px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-300 dark:hover:text-red-200"
+            title={collapsed ? "Keluar" : undefined}
+            aria-label={collapsed ? "Keluar" : undefined}
+            className={`flex w-full items-center gap-2 rounded-[var(--yh-radius-control)] px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-300 dark:hover:text-red-200 ${
+              collapsed ? "justify-center" : ""
+            }`}
           >
-            {loggingOut ? "Keluar..." : "Keluar"}
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {!collapsed && <span>{loggingOut ? "Keluar..." : "Keluar"}</span>}
           </button>
         </>
       ) : (
-        <div className="space-y-2">
-          <Link
-            href="/login"
-            onClick={isMobileDrawer ? handleClose : undefined}
-            className="block w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-center text-sm font-medium text-[var(--yh-text-primary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-          >
-            Masuk
-          </Link>
-        </div>
+        <Link
+          href="/login"
+          onClick={isMobileDrawer ? handleClose : undefined}
+          title={collapsed ? "Masuk" : undefined}
+          className="block w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-2 text-center text-sm font-medium text-[var(--yh-text-primary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+        >
+          {collapsed ? <User className="mx-auto h-4 w-4" aria-hidden="true" /> : "Masuk"}
+        </Link>
       )}
-      {logoutError && (
+      {logoutError && !collapsed && (
         <p className="mt-2 text-xs text-red-600 dark:text-red-300" role="alert">
           {logoutError}
         </p>
       )}
-      <p className="mt-4 text-xs text-[var(--yh-text-muted)]">
-        Yas-Hub — Satu Hub, Banyak Dunia
-      </p>
+      {!collapsed && (
+        <p className="mt-3 px-1 text-[11px] text-[var(--yh-text-muted)]">
+          Yas-Hub — Satu Hub, Banyak Dunia
+        </p>
+      )}
     </div>
   )
 
   return (
     <>
-      {/* Persistent Collapsible Desktop Sidebar */}
+      {/* Persistent Collapsible Desktop Sidebar / Icon Rail */}
       <aside
         aria-label="Sidebar desktop"
-        inert={!isDesktopOpen}
-        className={`hidden lg:fixed lg:inset-y-0 lg:left-0 lg:top-16 lg:z-30 lg:flex lg:w-60 xl:w-64 lg:flex-col lg:border-r lg:border-[var(--yh-border-surface)] lg:bg-[var(--yh-bg-surface)] lg:backdrop-blur-[var(--yh-blur)] lg:transition-transform lg:duration-[var(--yh-duration)] ${
-          isDesktopOpen ? "lg:translate-x-0" : "lg:-translate-x-full"
+        className={`hidden lg:fixed lg:inset-y-0 lg:left-0 lg:top-16 lg:z-30 lg:flex lg:flex-col lg:border-r lg:border-[var(--yh-border-surface)] lg:bg-[var(--yh-bg-surface)] lg:backdrop-blur-[var(--yh-blur)] lg:transition-[width] lg:duration-[var(--yh-duration)] ${
+          isDesktopOpen ? "lg:w-60 xl:w-64" : "lg:w-[72px]"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[var(--yh-border-surface)] px-4 py-2.5">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--yh-text-muted)]">
-            Menu
-          </span>
+        <div
+          className={`flex items-center border-b border-[var(--yh-border-surface)] px-3 py-2.5 ${
+            isDesktopOpen ? "justify-between" : "justify-center"
+          }`}
+        >
+          {isDesktopOpen && (
+            <span className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--yh-text-muted)]">
+              Navigasi
+            </span>
+          )}
           <button
             type="button"
             onClick={onCloseDesktop}
-            aria-label="Tutup sidebar"
-            title="Tutup sidebar"
+            aria-label={isDesktopOpen ? "Ciutkan sidebar" : "Perluas sidebar"}
+            title={isDesktopOpen ? "Ciutkan sidebar" : "Perluas sidebar"}
             className="cursor-pointer rounded-[var(--yh-radius-control)] p-1.5 text-[var(--yh-text-secondary)] transition-colors hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className="stroke-current"
-            >
-              <path
-                d="M15 18l-6-6 6-6"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            {isDesktopOpen ? (
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
         </div>
         <div className="flex-1 overflow-y-auto">
-          <NavList pathname={pathname} isAdmin={!adminCheckLoading && isAdmin} />
+          <NavList
+            pathname={pathname}
+            collapsed={!isDesktopOpen}
+            isAdmin={!adminCheckLoading && isAdmin}
+          />
         </div>
-        {accountFooter(false)}
+        {accountFooter(false, !isDesktopOpen)}
       </aside>
 
       {/* Mobile Navigation Drawer */}
@@ -290,7 +363,7 @@ export default function SidebarDrawer({
         }`}
         aria-label="Sidebar navigasi"
       >
-        <div className="flex items-center justify-between border-b border-[var(--yh-border-surface)] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[var(--yh-border-surface)] px-5 py-4">
           <span className="text-base font-bold tracking-tight text-[var(--yh-text-primary)]">
             Yas-Hub
           </span>
@@ -299,32 +372,21 @@ export default function SidebarDrawer({
             type="button"
             onClick={handleClose}
             aria-label="Tutup sidebar"
-            className="rounded-[var(--yh-radius-control)] p-2 text-[var(--yh-text-secondary)] transition-colors hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+            className="rounded-[var(--yh-radius-control)] p-2 text-[var(--yh-text-secondary)] transition-colors hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)]"
           >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className="h-5 w-5 stroke-current"
-            >
-              <path
-                d="M18 6L6 18M6 6l12 12"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          <NavList pathname={pathname} onNavigate={handleClose} isAdmin={!adminCheckLoading && isAdmin} />
+          <NavList
+            pathname={pathname}
+            onNavigate={handleClose}
+            isAdmin={!adminCheckLoading && isAdmin}
+          />
         </div>
 
-        {accountFooter(true)}
+        {accountFooter(true, false)}
       </aside>
     </>
   )

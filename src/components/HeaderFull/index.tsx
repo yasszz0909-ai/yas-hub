@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useState, type RefObject } from "react"
+import { useEffect, useState, type RefObject } from "react"
+import { Bell, Layers, LogOut, Menu, ShieldCheck } from "lucide-react"
 import ThemeToggler from "@/components/Header/ThemeToggler"
 import { useAuth } from "@/app/providers"
 
@@ -20,9 +21,42 @@ export default function HeaderFull({
   drawerTriggerRef,
 }: HeaderFullProps) {
   const pathname = usePathname()
-  const { user, signOut, loading, authError, isAdmin, adminCheckLoading } = useAuth()
+  const {
+    user,
+    signOut,
+    loading,
+    authError,
+    isAdmin,
+    adminCheckLoading,
+  } = useAuth()
   const [logoutError, setLogoutError] = useState("")
   const [loggingOut, setLoggingOut] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
+
+  const userId = user?.id ?? null
+
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    const timer = window.setTimeout(() => {
+      fetch("/api/notifications?unread=true", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((payload: { unreadCount?: number } | null) => {
+          if (active && payload && typeof payload.unreadCount === "number") {
+            setUnreadCount(payload.unreadCount)
+          }
+        })
+        .catch(() => {
+          // Silently ignore unread fetch error in header
+        })
+    }, 0)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [userId, pathname])
+
+  const effectiveUnread = userId ? unreadCount : 0
 
   const handleSignOut = async () => {
     if (loggingOut) return
@@ -38,55 +72,29 @@ export default function HeaderFull({
       inert={isDrawerOpen}
       className="fixed top-0 left-0 right-0 z-40 h-16 border-b border-[var(--yh-header-border)] bg-[var(--yh-header-bg)] backdrop-blur-[var(--yh-header-blur)] transition-colors duration-[var(--yh-duration)]"
     >
-      <div className="flex h-full items-center justify-between px-3 sm:px-6">
+      <div className="flex h-full items-center justify-between px-3 sm:px-5">
         <div className="flex items-center gap-2 sm:gap-3">
           <button
             ref={drawerTriggerRef}
             type="button"
             onClick={onToggleDrawer}
-            aria-label={isDesktopSidebarOpen ? "Tutup atau buka sidebar navigasi" : "Buka sidebar navigasi"}
+            aria-label={
+              isDesktopSidebarOpen
+                ? "Ciutkan atau buka sidebar navigasi"
+                : "Perluas sidebar navigasi"
+            }
             aria-expanded={isDrawerOpen || isDesktopSidebarOpen}
             aria-controls="sidebar-drawer"
             className="flex cursor-pointer items-center justify-center rounded-[var(--yh-radius-control)] p-2 text-[var(--yh-text-primary)] transition-colors duration-[var(--yh-duration)] hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
           >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className="h-6 w-6 stroke-current"
-            >
-              <path
-                d="M4 6h16M4 12h16M4 18h16"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
           <Link
             href="/"
             className="flex items-center gap-2.5 rounded-[var(--yh-radius-control)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
           >
             <div className="flex h-8 w-8 items-center justify-center rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)] shadow-sm transition-colors duration-[var(--yh-duration)]">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-                className="h-5 w-5"
-              >
-                <path
-                  d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <Layers className="h-4.5 w-4.5" aria-hidden="true" />
             </div>
             <span className="text-base font-semibold tracking-tight text-[var(--yh-text-primary)]">
               Yas-Hub
@@ -94,7 +102,7 @@ export default function HeaderFull({
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           <ThemeToggler />
           {!loading ? (
             authError ? (
@@ -105,18 +113,36 @@ export default function HeaderFull({
                 {authError}
               </span>
             ) : user ? (
-              <div className="flex items-center gap-2 md:gap-4">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 {!adminCheckLoading && isAdmin && (
                   <Link
                     href="/admin"
-                    className="rounded-[var(--yh-radius-control)] bg-[var(--yh-accent-soft)] px-3 py-2 text-xs font-medium text-[var(--yh-accent-text)] transition-colors hover:bg-[var(--yh-btn-primary-hover)] hover:text-[var(--yh-btn-primary-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+                    className="hidden items-center gap-1.5 rounded-[var(--yh-radius-control)] bg-[var(--yh-accent-soft)] px-2.5 py-1.5 text-xs font-medium text-[var(--yh-accent-text)] transition-colors hover:bg-[var(--yh-btn-primary-hover)] hover:text-[var(--yh-btn-primary-fg)] sm:inline-flex"
                   >
-                    Admin Center
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Admin</span>
                   </Link>
                 )}
                 <Link
+                  href="/notifikasi"
+                  aria-label={
+                    effectiveUnread > 0
+                      ? `Notifikasi (${effectiveUnread} belum dibaca)`
+                      : "Notifikasi"
+                  }
+                  className="relative flex h-9 w-9 items-center justify-center rounded-[var(--yh-radius-control)] text-[var(--yh-text-secondary)] transition-colors hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)]"
+                >
+                  <Bell className="h-4.5 w-4.5" aria-hidden="true" />
+                  {effectiveUnread > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--yh-accent)] px-1 text-[10px] font-bold text-[var(--yh-accent-fg)]">
+                      {effectiveUnread > 9 ? "9+" : effectiveUnread}
+                    </span>
+                  )}
+                </Link>
+                <Link
                   href="/akun"
-                  className="flex items-center gap-2 rounded-[var(--yh-radius-control)] p-1 transition-colors hover:bg-[var(--yh-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+                  aria-label="Profil akun"
+                  className="flex items-center gap-2 rounded-[var(--yh-radius-control)] p-1 transition-colors hover:bg-[var(--yh-accent-soft)]"
                 >
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]">
                     <span className="text-sm font-semibold">
@@ -128,19 +154,22 @@ export default function HeaderFull({
                   type="button"
                   onClick={handleSignOut}
                   disabled={loggingOut}
-                  className="hidden rounded-[var(--yh-radius-control)] px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400 dark:hover:text-red-300 md:inline-flex"
+                  aria-label="Keluar dari akun"
+                  title="Keluar"
+                  className="hidden items-center gap-1.5 rounded-[var(--yh-radius-control)] px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400 dark:hover:text-red-300 md:inline-flex"
                 >
-                  {loggingOut ? "Keluar..." : "Keluar"}
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span>{loggingOut ? "Keluar..." : "Keluar"}</span>
                 </button>
               </div>
             ) : (
               <div className="flex items-center gap-2 md:gap-3">
                 <Link
                   href="/login"
-                  className={`rounded-[var(--yh-radius-control)] px-3 py-2 text-xs font-medium transition-colors duration-[var(--yh-duration)] sm:text-sm ${
+                  className={`rounded-[var(--yh-radius-control)] px-3.5 py-2 text-xs font-medium transition-colors duration-[var(--yh-duration)] sm:text-sm ${
                     pathname === "/login"
-                      ? "text-[var(--yh-accent-text)] bg-[var(--yh-accent-soft)]"
-                      : "text-[var(--yh-text-secondary)] hover:text-[var(--yh-accent-text)]"
+                      ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                      : "bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)]"
                   }`}
                 >
                   Masuk
