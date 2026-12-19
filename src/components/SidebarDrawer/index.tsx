@@ -26,7 +26,6 @@ import {
   X,
 } from "lucide-react"
 import { useAuth } from "@/app/providers"
-import { PWAInstallButton } from "@/components/pwa/PWAControls"
 
 const FOCUSABLE_ELEMENT_SELECTOR = [
   "a[href]",
@@ -296,8 +295,7 @@ export default function SidebarDrawer({
         </p>
       )}
       {!collapsed && (
-        <div className="mt-2.5 space-y-2.5">
-          <PWAInstallButton fullWidth />
+        <div className="mt-2.5">
           <p className="px-1 text-[11px] text-[var(--yh-text-muted)]">
             Yas-Hub — Satu Hub, Banyak Dunia
           </p>

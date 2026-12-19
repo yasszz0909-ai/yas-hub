@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState, type RefObject } from "react"
 import { Bell, Layers, LogOut, Menu, ShieldCheck } from "lucide-react"
 import ThemeToggler from "@/components/Header/ThemeToggler"
-import { PWAInstallButton } from "@/components/pwa/PWAControls"
 import { useAuth } from "@/app/providers"
+
 
 interface HeaderFullProps {
   isDrawerOpen: boolean
@@ -104,7 +104,6 @@ export default function HeaderFull({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5">
-          <PWAInstallButton compact />
           <ThemeToggler />
           {!loading ? (
             authError ? (

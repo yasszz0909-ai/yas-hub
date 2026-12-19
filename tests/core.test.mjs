@@ -202,8 +202,8 @@ test("PWA manifest, service worker, offline fallback, icons, and install trigger
   const header = read("src/components/HeaderFull/index.tsx");
   const sidebar = read("src/components/SidebarDrawer/index.tsx");
   const drawer = read("src/components/DrawerState/index.tsx");
-  assert.match(header, /PWAInstallButton/);
-  assert.match(sidebar, /PWAInstallButton/);
+  assert.doesNotMatch(header, /PWAInstallButton/);
+  assert.doesNotMatch(sidebar, /PWAInstallButton/);
   assert.match(drawer, /ServiceWorkerRegistrar/);
   assert.match(drawer, /OfflineIndicator/);
 });
