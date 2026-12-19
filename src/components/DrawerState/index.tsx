@@ -15,6 +15,10 @@ import SidebarDrawer from "@/components/SidebarDrawer"
 import ScrollToTop from "@/components/ScrollToTop"
 import { Providers, AuthProvider } from "@/app/providers"
 import { SkinProvider } from "@/components/skins/SkinProvider"
+import {
+  OfflineIndicator,
+  ServiceWorkerRegistrar,
+} from "@/components/pwa/PWAControls"
 
 const AUTH_ROUTES = ["/login", "/signup", "/verifikasi-email"]
 
@@ -121,8 +125,10 @@ export default function DrawerState({
           >
             {children}
           </main>
+          <ServiceWorkerRegistrar />
           {!isAuthRoute && <MobileBottomNav />}
           {!isAuthRoute && <ScrollToTop />}
+          <OfflineIndicator />
           {isDrawerOpen && !isAuthRoute && (
             <div
               className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"

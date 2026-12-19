@@ -7,6 +7,7 @@ import {
   readSafeJsonBody,
 } from "@/lib/api-utils";
 import { USER_MUTATION_RATE_LIMIT } from "@/lib/rate-limit";
+import { resolvePublicSocialProfiles } from "@/lib/social-profiles";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -45,26 +46,78 @@ export async function GET() {
       return NextResponse.json({ schemaReady: true, currentUserId: user.id, data: [] });
     }
 
-    const { data: convs } = await supabase
-      .from("conversations")
-      .select("id, updated_at, created_at")
-      .in("id", ids)
-      .order("updated_at", { ascending: false });
+    const [{ data: convs }, { data: allMembers }, { data: recentMsgs }, { data: myBlocks }] =
+      await Promise.all([
+        supabase
+          .from("conversations")
+          .select("id, updated_at, created_at")
+          .in("id", ids)
+          .order("updated_at", { ascending: false }),
+        supabase
+          .from("conversation_members")
+          .select("conversation_id, user_id")
+          .in("conversation_id", ids),
+        supabase
+          .from("messages")
+          .select("id, conversation_id, sender_id, body, status, created_at")
+          .in("conversation_id", ids)
+          .order("created_at", { ascending: false })
+          .limit(200),
+        supabase
+          .from("user_blocks")
+          .select("blocked_id")
+          .eq("blocker_id", user.id),
+      ]);
 
-    const { data: allMembers } = await supabase
-      .from("conversation_members")
-      .select("conversation_id, user_id")
-      .in("conversation_id", ids);
+    const blockedSet = new Set((myBlocks ?? []).map((b) => String(b.blocked_id)));
+    const peerIds = (allMembers ?? [])
+      .filter((m) => m.user_id !== user.id)
+      .map((m) => String(m.user_id));
+
+    const profileMap = await resolvePublicSocialProfiles(peerIds, user);
+
+    const lastMessageByConv = new Map<
+      string,
+      { body: string; createdAt: string; senderId: string }
+    >();
+    const unreadByConv = new Map<string, number>();
+
+    for (const msg of recentMsgs ?? []) {
+      const convId = String(msg.conversation_id);
+      if (!lastMessageByConv.has(convId)) {
+        lastMessageByConv.set(convId, {
+          body: String(msg.body ?? "").slice(0, 120),
+          createdAt: String(msg.created_at),
+          senderId: String(msg.sender_id),
+        });
+      }
+      if (msg.sender_id !== user.id && msg.status === "sent") {
+        unreadByConv.set(convId, (unreadByConv.get(convId) ?? 0) + 1);
+      }
+    }
 
     const items = (convs ?? []).map((conv) => {
       const peer = (allMembers ?? []).find(
         (m) => m.conversation_id === conv.id && m.user_id !== user.id
       );
       const myMem = (memberships ?? []).find((m) => m.conversation_id === conv.id);
+      const peerUserId = peer?.user_id ? String(peer.user_id) : null;
+      const peerProfile = peerUserId ? profileMap.get(peerUserId) : null;
+      const lastMsg = lastMessageByConv.get(conv.id) ?? null;
+
       return {
         id: conv.id,
-        peerUserId: peer?.user_id ?? null,
+        peerUserId,
+        peerDisplayName:
+          peerProfile?.displayName ??
+          (peerUserId ? `Pengguna #${peerUserId.slice(0, 6)}` : "Percakapan"),
+        peerAvatarUrl: peerProfile?.avatarUrl ?? null,
         lastReadAt: myMem?.last_read_at ?? null,
+        lastMessagePreview: lastMsg?.body ?? null,
+        lastMessageAt: lastMsg?.createdAt ?? conv.updated_at,
+        lastMessageSenderId: lastMsg?.senderId ?? null,
+        unreadCount: unreadByConv.get(conv.id) ?? 0,
+        isBlockedByMe: peerUserId ? blockedSet.has(peerUserId) : false,
         updatedAt: conv.updated_at,
       };
     });

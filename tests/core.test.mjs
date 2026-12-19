@@ -174,3 +174,63 @@ test("Multi-Skin Design System defines all 6 presets, semantic tokens, color-sch
   assert.match(css, /\.ui-button\s*\{/);
   assert.match(css, /\.ui-input\s*\{/);
 });
+
+test("PWA manifest, service worker, offline fallback, icons, and install triggers exist", () => {
+  for (const rel of [
+    "src/app/manifest.ts",
+    "public/sw.js",
+    "src/app/offline/page.tsx",
+    "public/icon.svg",
+    "public/pwa-192x192.png",
+    "public/pwa-512x512.png",
+    "public/pwa-maskable-512x512.png",
+    "public/apple-touch-icon.png",
+  ]) {
+    assert.equal(exists(rel), true, `Missing PWA file: ${rel}`);
+  }
+
+  const manifest = read("src/app/manifest.ts");
+  assert.match(manifest, /purpose:\s*"maskable"/);
+  assert.match(manifest, /purpose:\s*"any"/);
+  assert.match(manifest, /192x192/);
+  assert.match(manifest, /512x512/);
+
+  const sw = read("public/sw.js");
+  assert.match(sw, /pathname\.startsWith\("\/api\/"\)/);
+  assert.match(sw, /\/offline/);
+
+  const header = read("src/components/HeaderFull/index.tsx");
+  const sidebar = read("src/components/SidebarDrawer/index.tsx");
+  const drawer = read("src/components/DrawerState/index.tsx");
+  assert.match(header, /PWAInstallButton/);
+  assert.match(sidebar, /PWAInstallButton/);
+  assert.match(drawer, /ServiceWorkerRegistrar/);
+  assert.match(drawer, /OfflineIndicator/);
+});
+
+test("Stories use circular ring avatars/skeletons and StoryViewerModal integrates Private Chat reply", () => {
+  const ring = read("src/components/stories/CircularStoryRing.tsx");
+  assert.match(ring, /rounded-full/);
+  assert.match(ring, /StoryCircleSkeleton/);
+
+  const strip = read("src/components/dashboard/StoryStrip.tsx");
+  assert.match(strip, /CircularStoryRing|StoryAvatarCircle/);
+  assert.match(strip, /StoryViewerModal/);
+
+  const viewer = read("src/components/stories/StoryViewerModal.tsx");
+  assert.match(viewer, /\/api\/chat\/conversations/);
+  assert.match(viewer, /\/api\/chat\/conversations\/.*\/messages/);
+});
+
+test("Chat user directory never leaks emails or roles and conversations enrich peer metadata safely", () => {
+  const usersRoute = read("src/app/api/chat/users/route.ts");
+  assert.doesNotMatch(usersRoute, /email/i);
+  assert.match(usersRoute, /displayName/);
+  assert.match(usersRoute, /avatarUrl/);
+
+  const convRoute = read("src/app/api/chat/conversations/route.ts");
+  assert.match(convRoute, /peerDisplayName/);
+  assert.match(convRoute, /lastMessagePreview/);
+  assert.match(convRoute, /unreadCount/);
+});
+

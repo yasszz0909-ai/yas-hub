@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import DrawerState from "@/components/DrawerState"
 import Script from "next/script"
 import {
@@ -53,6 +53,13 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 })
 
+export const viewport: Viewport = {
+  themeColor: "#14b8a6",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+}
+
 export const metadata: Metadata = {
   title: {
     default: "Yas-Hub — Satu Hub, Banyak Dunia",
@@ -60,8 +67,19 @@ export const metadata: Metadata = {
   },
   description:
     "Platform MultiApp & MiniApp modern, ringan, dan terpusat. Satu Hub, Banyak Dunia.",
+  applicationName: "Yas-Hub",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Yas-Hub",
+  },
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/pwa-192x192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
   },
 }
 

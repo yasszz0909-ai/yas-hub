@@ -15,6 +15,7 @@ import {
   STORY_TTL_HOURS,
   isSafeHttpOrRelativeUrl,
 } from "@/lib/mini-app-lifecycle";
+import { resolvePublicSocialProfiles } from "@/lib/social-profiles";
 
 export async function GET() {
   const cloudinaryConfigured = Boolean(
@@ -60,11 +61,26 @@ export async function GET() {
       return NextResponse.json({ error: "Gagal memuat stories" }, { status: 500 });
     }
 
+    const rows = data ?? [];
+    const profileMap = await resolvePublicSocialProfiles(
+      rows.map((row) => String(row.user_id)),
+      user
+    );
+
+    const enriched = rows.map((row) => {
+      const profile = profileMap.get(String(row.user_id));
+      return {
+        ...row,
+        author_name: profile?.displayName ?? `Pengguna #${String(row.user_id).slice(0, 6)}`,
+        author_avatar_url: profile?.avatarUrl ?? null,
+      };
+    });
+
     return NextResponse.json({
       schemaReady: true,
       cloudinaryConfigured,
       currentUserId: user.id,
-      data: data ?? [],
+      data: enriched,
     });
   } catch {
     return NextResponse.json({ error: "Kesalahan server internal" }, { status: 500 });
