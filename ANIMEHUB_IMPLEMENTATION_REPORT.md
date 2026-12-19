@@ -197,11 +197,3 @@ Yang **belum** diuji:
 3. Uji pemutar di browser desktop dan mobile, termasuk error embed/wilayah dan perilaku auto-next.
 4. Pertimbangkan pengaturan TTL cache di UI pengaturan (fungsi `setCacheTtlHours` sudah tersedia).
 5. Jika diperlukan judul episode, pertimbangkan YouTube Data API dengan kuota gratis dan API key di environment server.
-
-```
-
-```
-
-```
-
-```
