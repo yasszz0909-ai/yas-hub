@@ -1,89 +1,221 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { enforceRateLimit } from "@/lib/api-utils";
+import { isSupabaseSchemaMissingError, enforceRateLimit } from "@/lib/api-utils";
 import { USER_MUTATION_RATE_LIMIT } from "@/lib/rate-limit";
+import type { LibraryItem } from "@/mini-apps/anime-hub/types";
+
+interface LibraryMutationPayload {
+  kind?: "watchlist" | "favorites" | "history";
+  action?: "add" | "remove" | "progress";
+  item?: {
+    animeId?: number;
+    provider?: "anilist" | "jikan";
+    title?: string;
+    coverImage?: string;
+    episodeLabel?: string;
+    positionSeconds?: number;
+  };
+}
 
 export async function GET(request: NextRequest) {
   if (!isSupabaseConfigured()) {
-    return NextResponse.json({ configured: false, data: { watchlist: [], favorites: [], history: [] } });
+    return NextResponse.json({
+      configured: false,
+      schemaReady: false,
+      watchlist: [],
+      favorites: [],
+      history: [],
+    });
   }
 
   try {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
 
-    const { data, error } = await supabase
-      .from("anime_user_library")
-      .select("*")
-      .eq("user_id", user.id);
-
-    if (error) {
-      return NextResponse.json({ configured: true, data: { watchlist: [], favorites: [], history: [] } });
+    if (authError || !user) {
+      return NextResponse.json(
+        {
+          configured: true,
+          schemaReady: true,
+          watchlist: [],
+          favorites: [],
+          history: [],
+        },
+        { status: 401 }
+      );
     }
 
-    const watchlist = (data ?? []).filter((item) => item.item_type === "watchlist");
-    const favorites = (data ?? []).filter((item) => item.item_type === "favorite");
-    const history = (data ?? []).filter((item) => item.item_type === "history");
+    const [watchlistRes, favoritesRes, historyRes] = await Promise.all([
+      supabase
+        .from("anime_hub_watchlist")
+        .select("anime_id, provider, title, cover_image, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("anime_hub_favorites")
+        .select("anime_id, provider, title, cover_image, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("anime_hub_history")
+        .select("anime_id, provider, title, cover_image, episode_label, position_seconds, watched_at")
+        .eq("user_id", user.id)
+        .order("watched_at", { ascending: false })
+        .limit(30),
+    ]);
 
-    return NextResponse.json({ configured: true, data: { watchlist, favorites, history } });
+    if (
+      isSupabaseSchemaMissingError(watchlistRes.error) ||
+      isSupabaseSchemaMissingError(favoritesRes.error) ||
+      isSupabaseSchemaMissingError(historyRes.error)
+    ) {
+      return NextResponse.json({
+        configured: true,
+        schemaReady: false,
+        watchlist: [],
+        favorites: [],
+        history: [],
+      });
+    }
+
+    const watchlist: LibraryItem[] = (watchlistRes.data ?? []).map((row) => ({
+      animeId: row.anime_id,
+      provider: row.provider,
+      title: row.title,
+      coverImage: row.cover_image,
+      updatedAt: row.created_at,
+    }));
+
+    const favorites: LibraryItem[] = (favoritesRes.data ?? []).map((row) => ({
+      animeId: row.anime_id,
+      provider: row.provider,
+      title: row.title,
+      coverImage: row.cover_image,
+      updatedAt: row.created_at,
+    }));
+
+    const history: LibraryItem[] = (historyRes.data ?? []).map((row) => ({
+      animeId: row.anime_id,
+      provider: row.provider,
+      title: row.title,
+      coverImage: row.cover_image,
+      episodeLabel: row.episode_label,
+      positionSeconds: row.position_seconds,
+      updatedAt: row.watched_at,
+    }));
+
+    return NextResponse.json({
+      configured: true,
+      schemaReady: true,
+      watchlist,
+      favorites,
+      history,
+    });
   } catch {
-    return NextResponse.json({ error: "Kesalahan server" }, { status: 500 });
+    return NextResponse.json({ error: "Kesalahan server internal" }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured()) {
-    return NextResponse.json({ error: "Supabase belum dikonfigurasi" }, { status: 400 });
+    return NextResponse.json({ error: "Database belum terkonfigurasi." }, { status: 400 });
   }
 
   try {
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Harap masuk untuk menyimpan tontonan." }, { status: 401 });
+    }
 
     const rateLimited = await enforceRateLimit(request, USER_MUTATION_RATE_LIMIT, user.id);
     if (rateLimited) return rateLimited;
 
-    const body = await request.json().catch(() => ({}));
-    const { itemType, animeId, title, coverUrl, episodeId, episodeNumber } = body as {
-      itemType?: string;
-      animeId?: string;
-      title?: string;
-      coverUrl?: string;
-      episodeId?: string;
-      episodeNumber?: number;
-    };
+    const payload = (await request.json().catch(() => ({}))) as LibraryMutationPayload;
+    const { kind, action, item } = payload;
 
-    if (!itemType || !["watchlist", "favorite", "history"].includes(itemType)) {
-      return NextResponse.json({ error: "Tipe item tidak valid" }, { status: 400 });
+    if (!kind || !action || !item || typeof item.animeId !== "number" || !item.provider) {
+      return NextResponse.json({ error: "Data mutasi tidak lengkap." }, { status: 400 });
     }
 
-    const { error } = await supabase.from("anime_user_library").upsert(
+    const tableName =
+      kind === "watchlist"
+        ? "anime_hub_watchlist"
+        : kind === "favorites"
+          ? "anime_hub_favorites"
+          : "anime_hub_history";
+
+    if (action === "remove") {
+      const { error } = await supabase
+        .from(tableName)
+        .delete()
+        .eq("user_id", user.id)
+        .eq("provider", item.provider)
+        .eq("anime_id", item.animeId);
+
+      if (error && isSupabaseSchemaMissingError(error)) {
+        return NextResponse.json(
+          { error: "Tabel belum dibuat di database. Skema menunggu konfirmasi." },
+          { status: 503 }
+        );
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    if (kind === "history") {
+      const { error } = await supabase.from("anime_hub_history").upsert(
+        {
+          user_id: user.id,
+          provider: item.provider,
+          anime_id: item.animeId,
+          title: (item.title || "Anime").slice(0, 300),
+          cover_image: item.coverImage || null,
+          episode_label: (item.episodeLabel || "Video").slice(0, 120),
+          position_seconds: Math.max(0, Math.round(item.positionSeconds ?? 0)),
+          watched_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,provider,anime_id" }
+      );
+
+      if (error && isSupabaseSchemaMissingError(error)) {
+        return NextResponse.json(
+          { error: "Tabel belum dibuat di database. Skema menunggu konfirmasi." },
+          { status: 503 }
+        );
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    // watchlist or favorites
+    const { error } = await supabase.from(tableName).upsert(
       {
         user_id: user.id,
-        item_type: itemType,
-        anime_id: animeId || "unknown",
-        title: title || "Tanpa Judul",
-        cover_url: coverUrl || null,
-        episode_id: episodeId || null,
-        episode_number: episodeNumber || null,
-        updated_at: new Date().toISOString(),
+        provider: item.provider,
+        anime_id: item.animeId,
+        title: (item.title || "Anime").slice(0, 300),
+        cover_image: item.coverImage || null,
+        created_at: new Date().toISOString(),
       },
-      { onConflict: "user_id,item_type,anime_id" }
+      { onConflict: "user_id,provider,anime_id" }
     );
 
-    if (error) {
-      return NextResponse.json({ error: "Gagal menyimpan ke perpustakaan anime" }, { status: 500 });
+    if (error && isSupabaseSchemaMissingError(error)) {
+      return NextResponse.json(
+        { error: "Tabel belum dibuat di database. Skema menunggu konfirmasi." },
+        { status: 503 }
+      );
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ ok: true });
   } catch {
-    return NextResponse.json({ error: "Kesalahan server" }, { status: 500 });
+    return NextResponse.json({ error: "Kesalahan server internal" }, { status: 500 });
   }
 }
