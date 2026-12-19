@@ -203,14 +203,7 @@ export async function getDynamicMiniAppBySlug(
     }
 
     if (!data) {
-      // Check if DB has any rows; if table is empty, fall back to static registry
-      const { count } = await supabase
-        .from("mini_apps")
-        .select("id", { count: "exact", head: true });
-      if (!count) {
-        return staticMatch;
-      }
-      return undefined;
+      return staticMatch;
     }
 
     return mapRowToMiniApp(data as Record<string, unknown>);
