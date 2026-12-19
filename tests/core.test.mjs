@@ -93,12 +93,9 @@ test("Developer workflow enforces 7 states and blocks self-approval in both TS a
   assert.match(sql, /set search_path = ''/);
 });
 
-test("Stories enforce 24h expiration, 500-char text, 10MB media, and 60s video limits", () => {
+test("Stories enforce 24h expiration and flexible link embeds without strict duration limits", () => {
   const sql = read("supabase/migrations/20261218_011_stories.sql");
   assert.match(sql, /interval '24 hours'/);
-  assert.match(sql, /<= 500/);
-  assert.match(sql, /10485760/);
-  assert.match(sql, /<= 60/);
   assert.match(sql, /expires_at > timezone\('utc'::text, now\(\)\)/);
 });
 

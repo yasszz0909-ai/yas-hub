@@ -423,65 +423,128 @@ export default function StoryViewerModal({
             className="absolute inset-y-0 right-0 z-10 w-2/3 cursor-pointer bg-transparent focus:outline-none"
           />
 
-          {activeStory.media_type === "image" && activeStory.media_url ? (
-            <div className="relative flex h-full w-full items-center justify-center">
-              {!imgFailed ? (
-                <img
-                  src={activeStory.media_url}
-                  alt={activeStory.text_content || "Story Foto"}
-                  referrerPolicy="no-referrer"
-                  onError={() => setImgFailed(true)}
-                  className="max-h-full w-full rounded-xl object-contain"
-                />
-              ) : (
-                <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-white/5 p-6 text-center">
-                  <ImageOff className="h-8 w-8 text-white/60" aria-hidden="true" />
-                  <p className="text-xs text-white/75">
-                    Gambar tidak dapat dimuat langsung di viewer.
+          {(() => {
+            const url = activeStory.media_url;
+            const text = activeStory.text_content;
+
+            if (!url) {
+              return (
+                <div className="relative z-0 mx-auto max-w-sm text-center">
+                  <p className="text-balance whitespace-pre-wrap text-xl font-semibold leading-relaxed text-white drop-shadow-sm sm:text-2xl">
+                    {text}
                   </p>
+                </div>
+              );
+            }
+
+            // YouTube embed detection
+            const ytMatch = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
+            if (ytMatch && ytMatch[1]) {
+              const ytEmbedUrl = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=0&controls=1`;
+              return (
+                <div className="relative flex h-full w-full flex-col items-center justify-center">
+                  <iframe
+                    src={ytEmbedUrl}
+                    title="YouTube video player"
+                    className="h-[60vh] w-full max-w-2xl rounded-xl border-0 shadow-lg"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                  {text && (
+                    <p className="mt-3 max-w-md rounded-xl bg-black/65 px-4 py-2 text-center text-sm text-white backdrop-blur-md">
+                      {text}
+                    </p>
+                  )}
+                </div>
+              );
+            }
+
+            // TikTok or Instagram or general link card
+            if (url.includes("tiktok.com") || url.includes("instagram.com") || url.includes("facebook.com") || url.includes("twitter.com") || url.includes("x.com")) {
+              return (
+                <div className="flex flex-col items-center gap-4 rounded-2xl border border-white/25 bg-black/50 p-6 text-center backdrop-blur-md max-w-md mx-auto">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/20 text-white font-bold text-xl shadow-inner">
+                    🌐
+                  </div>
+                  <div className="space-y-1.5">
+                    <p className="text-base font-bold text-white">Tautan Media Sosial / Eksternal</p>
+                    <p className="max-w-xs truncate font-mono text-xs text-white/70">{url}</p>
+                  </div>
+                  {text && <p className="text-sm leading-relaxed text-white/90">{text}</p>}
                   <a
-                    href={activeStory.media_url}
+                    href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="relative z-20 inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25"
+                    className="relative z-20 inline-flex items-center gap-2 rounded-xl bg-teal-500 px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-teal-400 shadow-md"
                   >
-                    Buka Media HTTPS
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    Buka Tautan di Tab Baru
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   </a>
                 </div>
-              )}
-              {activeStory.text_content && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-4 rounded-xl bg-black/55 px-4 py-2.5 text-center backdrop-blur-sm">
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-white">
-                    {activeStory.text_content}
-                  </p>
+              );
+            }
+
+            // Direct video
+            if (url.match(/\.(mp4|webm|mov|ogg)(\?.*)?$/i) || activeStory.media_type === "video") {
+              return (
+                <div className="relative flex h-full w-full flex-col items-center justify-center gap-3">
+                  <video
+                    key={activeStory.id}
+                    src={url}
+                    autoPlay
+                    playsInline
+                    controls
+                    muted={muted}
+                    onEnded={goNext}
+                    className="max-h-[65vh] w-full rounded-xl object-contain shadow-lg"
+                  />
+                  {text && (
+                    <p className="rounded-xl bg-black/65 px-4 py-2 text-center text-sm text-white backdrop-blur-md">
+                      {text}
+                    </p>
+                  )}
                 </div>
-              )}
-            </div>
-          ) : activeStory.media_type === "video" && activeStory.media_url ? (
-            <div className="relative flex h-full w-full flex-col items-center justify-center gap-3">
-              <video
-                key={activeStory.id}
-                src={activeStory.media_url}
-                autoPlay
-                playsInline
-                muted={muted}
-                onEnded={goNext}
-                className="max-h-[65vh] w-full rounded-xl object-contain"
-              />
-              {activeStory.text_content && (
-                <p className="rounded-xl bg-black/55 px-4 py-2 text-center text-sm text-white backdrop-blur-sm">
-                  {activeStory.text_content}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="relative z-0 mx-auto max-w-sm text-center">
-              <p className="text-balance whitespace-pre-wrap text-xl font-semibold leading-relaxed text-white drop-shadow-sm sm:text-2xl">
-                {activeStory.text_content}
-              </p>
-            </div>
-          )}
+              );
+            }
+
+            // Default image
+            return (
+              <div className="relative flex h-full w-full items-center justify-center">
+                {!imgFailed ? (
+                  <img
+                    src={url}
+                    alt={text || "Story Media"}
+                    referrerPolicy="no-referrer"
+                    onError={() => setImgFailed(true)}
+                    className="max-h-full w-full rounded-xl object-contain shadow-lg"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-6 text-center backdrop-blur-md">
+                    <ImageOff className="h-8 w-8 text-white/60" aria-hidden="true" />
+                    <p className="text-xs text-white/75">
+                      Media tidak dapat dimuat langsung di viewer.
+                    </p>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative z-20 inline-flex items-center gap-1.5 rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-teal-400"
+                    >
+                      Buka Tautan Media
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                )}
+                {text && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-4 rounded-xl bg-black/65 px-4 py-2.5 text-center backdrop-blur-md">
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-white">
+                      {text}
+                    </p>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Bottom Reply Dock */}

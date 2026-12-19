@@ -300,20 +300,32 @@ function ChatWorkspace() {
 
   const submitMessage = async () => {
     if (!activeId || !draft.trim() || sending) return;
+    const bodyContent = draft.trim();
+    setDraft("");
     setSending(true);
     setStatusMessage("");
+
+    const tempId = "opt-" + Date.now();
+    const optimisticMsg: MessageItem = {
+      id: tempId,
+      conversation_id: activeId,
+      sender_id: currentUserId || "",
+      body: bodyContent,
+      status: "sent",
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, optimisticMsg]);
+
     try {
       const res = await fetch(`/api/chat/conversations/${activeId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: draft.trim() }),
+        body: JSON.stringify({ body: bodyContent }),
       });
       const payload = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setStatusMessage(payload.error || "Gagal mengirim pesan.");
-        return;
       }
-      setDraft("");
       await Promise.all([loadMessages(activeId), loadConversations()]);
     } finally {
       setSending(false);
@@ -772,28 +784,42 @@ function ChatWorkspace() {
                       </button>
                     </div>
                   ) : (
-                    <form
-                      onSubmit={handleSend}
-                      className="flex items-end gap-2 border-t border-[var(--yh-border-surface)] p-3"
-                    >
-                      <textarea
-                        rows={1}
-                        maxLength={2000}
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        onKeyDown={handleComposerKeyDown}
-                        placeholder="Tulis pesan pribadi... (Enter untuk kirim)"
-                        className="max-h-32 min-h-[44px] flex-1 resize-none rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3.5 py-2.5 text-sm text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-none"
-                      />
-                      <button
-                        type="submit"
-                        disabled={sending || !draft.trim()}
-                        aria-label="Kirim pesan"
-                        className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                    <div className="border-t border-[var(--yh-border-surface)]">
+                      <div className="flex items-center gap-1.5 px-3 pt-2 overflow-x-auto text-xs">
+                        {["👍", "❤️", "🔥", "Halo!", "Terima kasih!"].map((chip) => (
+                          <button
+                            key={chip}
+                            type="button"
+                            onClick={() => setDraft(chip)}
+                            className="shrink-0 cursor-pointer rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)] px-2.5 py-1 text-[var(--yh-text-secondary)] transition hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-text-primary)]"
+                          >
+                            {chip}
+                          </button>
+                        ))}
+                      </div>
+                      <form
+                        onSubmit={handleSend}
+                        className="flex items-end gap-2 p-3"
                       >
-                        <Send className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </form>
+                        <textarea
+                          rows={1}
+                          maxLength={2000}
+                          value={draft}
+                          onChange={(e) => setDraft(e.target.value)}
+                          onKeyDown={handleComposerKeyDown}
+                          placeholder="Tulis pesan pribadi... (Enter untuk kirim)"
+                          className="max-h-32 min-h-[44px] flex-1 resize-none rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3.5 py-2.5 text-sm text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={sending || !draft.trim()}
+                          aria-label="Kirim pesan"
+                          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <Send className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </form>
+                    </div>
                   )}
                 </>
               ) : (

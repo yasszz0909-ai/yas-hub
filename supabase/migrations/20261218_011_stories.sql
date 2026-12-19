@@ -5,11 +5,11 @@ create table if not exists public.yas_stories (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users(id) on delete cascade not null,
   media_type text not null default 'text' check (media_type in ('text', 'image', 'video')),
-  text_content text not null default '' check (char_length(text_content) <= 500),
+  text_content text not null default '' check (char_length(text_content) <= 1000),
   media_url text check (media_url is null or media_url ~ '^https://'),
-  cloudinary_public_id text check (cloudinary_public_id is null or char_length(cloudinary_public_id) <= 255),
-  media_size_bytes integer check (media_size_bytes is null or (media_size_bytes > 0 and media_size_bytes <= 10485760)),
-  video_duration_sec integer check (video_duration_sec is null or (video_duration_sec > 0 and video_duration_sec <= 60)),
+  cloudinary_public_id text,
+  media_size_bytes integer,
+  video_duration_sec integer,
   expires_at timestamp with time zone default (timezone('utc'::text, now()) + interval '24 hours') not null,
   cleanup_status text not null default 'pending' check (cleanup_status in ('pending', 'queued', 'cleaned', 'failed')),
   cleanup_attempts integer not null default 0 check (cleanup_attempts >= 0),
@@ -17,9 +17,8 @@ create table if not exists public.yas_stories (
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   check (
     (media_type = 'text' and char_length(trim(text_content)) >= 1)
-    or (media_type in ('image', 'video') and media_url is not null)
-  ),
-  check (media_type <> 'video' or (video_duration_sec is not null and video_duration_sec <= 60))
+    or (media_type in ('image', 'video') and (media_url is not null or char_length(trim(text_content)) >= 1))
+  )
 );
 
 alter table public.yas_stories enable row level security;
