@@ -446,7 +446,7 @@ export default function StoryViewerModal({
                   <iframe
                     src={ytEmbedUrl}
                     title="YouTube video player"
-                    className="h-[60vh] w-full max-w-2xl rounded-xl border-0 shadow-lg"
+                    className="h-[65vh] w-full max-w-2xl rounded-xl border-0 shadow-lg"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                   />
@@ -459,33 +459,53 @@ export default function StoryViewerModal({
               );
             }
 
-            // TikTok or Instagram or general link card
-            if (url.includes("tiktok.com") || url.includes("instagram.com") || url.includes("facebook.com") || url.includes("twitter.com") || url.includes("x.com")) {
+            // TikTok embed detection
+            const tiktokMatch = url.match(/tiktok\.com\/.*\/video\/(\d+)/i) || url.match(/vm\.tiktok\.com\/([A-Za-z0-9]+)/i);
+            if (tiktokMatch) {
+              const tiktokId = tiktokMatch[1];
+              const tiktokEmbedUrl = `https://www.tiktok.com/embed/v2/${tiktokId}`;
               return (
-                <div className="flex flex-col items-center gap-4 rounded-2xl border border-white/25 bg-black/50 p-6 text-center backdrop-blur-md max-w-md mx-auto">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/20 text-white font-bold text-xl shadow-inner">
-                    🌐
-                  </div>
-                  <div className="space-y-1.5">
-                    <p className="text-base font-bold text-white">Tautan Media Sosial / Eksternal</p>
-                    <p className="max-w-xs truncate font-mono text-xs text-white/70">{url}</p>
-                  </div>
-                  {text && <p className="text-sm leading-relaxed text-white/90">{text}</p>}
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="relative z-20 inline-flex items-center gap-2 rounded-xl bg-teal-500 px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-teal-400 shadow-md"
-                  >
-                    Buka Tautan di Tab Baru
-                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  </a>
+                <div className="relative flex h-full w-full flex-col items-center justify-center">
+                  <iframe
+                    src={tiktokEmbedUrl}
+                    title="TikTok video player"
+                    className="h-[65vh] w-full max-w-md rounded-xl border-0 shadow-lg bg-black"
+                    allow="encrypted-media"
+                    allowFullScreen
+                  />
+                  {text && (
+                    <p className="mt-3 max-w-md rounded-xl bg-black/65 px-4 py-2 text-center text-sm text-white backdrop-blur-md">
+                      {text}
+                    </p>
+                  )}
                 </div>
               );
             }
 
-            // Direct video
-            if (url.match(/\.(mp4|webm|mov|ogg)(\?.*)?$/i) || activeStory.media_type === "video") {
+            // Instagram embed detection
+            if (url.includes("instagram.com/reel/") || url.includes("instagram.com/p/")) {
+              const cleanIgUrl = url.split("?")[0].replace(/\/$/, "");
+              const igEmbedUrl = `${cleanIgUrl}/embed`;
+              return (
+                <div className="relative flex h-full w-full flex-col items-center justify-center">
+                  <iframe
+                    src={igEmbedUrl}
+                    title="Instagram post player"
+                    className="h-[65vh] w-full max-w-md rounded-xl border-0 shadow-lg bg-white"
+                    allowTransparency
+                    allow="encrypted-media"
+                  />
+                  {text && (
+                    <p className="mt-3 max-w-md rounded-xl bg-black/65 px-4 py-2 text-center text-sm text-white backdrop-blur-md">
+                      {text}
+                    </p>
+                  )}
+                </div>
+              );
+            }
+
+            // Direct video or video file URL or video type
+            if (url.match(/\.(mp4|webm|mov|ogg|m4v|mkv)(\?.*)?$/i) || activeStory.media_type === "video" || url.includes("video") || url.includes("stream")) {
               return (
                 <div className="relative flex h-full w-full flex-col items-center justify-center gap-3">
                   <video
