@@ -459,65 +459,41 @@ export default function StoryViewerModal({
               );
             }
 
-            // TikTok embed detection
-            const tiktokMatch = url.match(/tiktok\.com\/.*\/video\/(\d+)/i) || url.match(/vm\.tiktok\.com\/([A-Za-z0-9]+)/i);
-            if (tiktokMatch) {
-              const tiktokId = tiktokMatch[1];
-              const tiktokEmbedUrl = `https://www.tiktok.com/embed/v2/${tiktokId}`;
-              return (
-                <div className="relative flex h-full w-full flex-col items-center justify-center">
-                  <iframe
-                    src={tiktokEmbedUrl}
-                    title="TikTok video player"
-                    className="h-[65vh] w-full max-w-md rounded-xl border-0 shadow-lg bg-black"
-                    allow="encrypted-media"
-                    allowFullScreen
-                  />
-                  {text && (
-                    <p className="mt-3 max-w-md rounded-xl bg-black/65 px-4 py-2 text-center text-sm text-white backdrop-blur-md">
-                      {text}
-                    </p>
-                  )}
-                </div>
-              );
-            }
 
-            // Instagram embed detection
-            if (url.includes("instagram.com/reel/") || url.includes("instagram.com/p/")) {
-              const cleanIgUrl = url.split("?")[0].replace(/\/$/, "");
-              const igEmbedUrl = `${cleanIgUrl}/embed`;
-              return (
-                <div className="relative flex h-full w-full flex-col items-center justify-center">
-                  <iframe
-                    src={igEmbedUrl}
-                    title="Instagram post player"
-                    className="h-[65vh] w-full max-w-md rounded-xl border-0 shadow-lg bg-white"
-                    allowTransparency
-                    allow="encrypted-media"
-                  />
-                  {text && (
-                    <p className="mt-3 max-w-md rounded-xl bg-black/65 px-4 py-2 text-center text-sm text-white backdrop-blur-md">
-                      {text}
-                    </p>
-                  )}
-                </div>
-              );
-            }
 
             // Direct video or video file URL or video type
-            if (url.match(/\.(mp4|webm|mov|ogg|m4v|mkv)(\?.*)?$/i) || activeStory.media_type === "video" || url.includes("video") || url.includes("stream")) {
+            if (url.match(/\.(mp4|webm|mov|ogg|m4v|mkv)(\?.*)?$/i) || activeStory.media_type === "video" || url.includes("video") || url.includes("stream") || url.includes("tiktok") || url.includes("instagram")) {
               return (
                 <div className="relative flex h-full w-full flex-col items-center justify-center gap-3">
-                  <video
-                    key={activeStory.id}
-                    src={url}
-                    autoPlay
-                    playsInline
-                    controls
-                    muted={muted}
-                    onEnded={goNext}
-                    className="max-h-[65vh] w-full rounded-xl object-contain shadow-lg"
-                  />
+                  {!imgFailed ? (
+                    <video
+                      key={activeStory.id}
+                      src={url}
+                      autoPlay
+                      playsInline
+                      controls
+                      muted={muted}
+                      onEnded={goNext}
+                      onError={() => setImgFailed(true)}
+                      className="max-h-[65vh] w-full rounded-xl object-contain shadow-lg"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-6 text-center backdrop-blur-md">
+                      <ImageOff className="h-8 w-8 text-white/60" aria-hidden="true" />
+                      <p className="text-xs text-white/75">
+                        Video memerlukan akses langsung atau dibuka di tab baru.
+                      </p>
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="relative z-20 inline-flex items-center gap-1.5 rounded-lg bg-teal-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-teal-400"
+                      >
+                        Buka Video di Tab Baru
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    </div>
+                  )}
                   {text && (
                     <p className="rounded-xl bg-black/65 px-4 py-2 text-center text-sm text-white backdrop-blur-md">
                       {text}
