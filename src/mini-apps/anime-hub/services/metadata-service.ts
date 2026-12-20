@@ -12,12 +12,10 @@ import {
   fetchAniListList,
 } from "../providers/metadata/anilist";
 import { fetchJikanDetail, fetchJikanList } from "../providers/metadata/jikan";
-import { fetchKitsuDetail, fetchKitsuList } from "../providers/metadata/kitsu";
 import { getVerifiedCatalogIds, getVerifiedPlayableEntry } from "../catalog/playable-catalog";
 
 /**
- * Metadata service: AniList primary, Jikan fallback, Kitsu third fallback,
- * localStorage cache with TTL (6-12h, default 8h).
+ * Metadata service: AniList primary, Jikan fallback, localStorage cache with TTL (6-12h, default 8h).
  * Deduplicates in-flight requests with the same cache key.
  */
 
@@ -53,10 +51,9 @@ async function fetchListWithFallback(
     jikanOrderBy: "members" | "score" | "start_date";
   }
 ): Promise<AnimeListResult> {
-  // Cache keys include the provider so a fallback never masquerades as AniList data.
+  // Cache keys include the provider so a Jikan fallback never masquerades as AniList data.
   const primaryKey = `${cacheKey}:anilist`;
-  const jikanKey = `${cacheKey}:jikan`;
-  const kitsuKey = `${cacheKey}:kitsu`;
+  const fallbackKey = `${cacheKey}:jikan`;
   const cached = readCache<AnimeListResult>(primaryKey);
   if (cached && Array.isArray(cached.items)) return cached;
 
@@ -78,10 +75,8 @@ async function fetchListWithFallback(
       writeCache(primaryKey, result);
       return result;
     } catch (primaryError) {
-      const cachedJikan = readCache<AnimeListResult>(jikanKey);
-      if (cachedJikan && Array.isArray(cachedJikan.items) && cachedJikan.items.length > 0) {
-        return cachedJikan;
-      }
+      const cachedFallback = readCache<AnimeListResult>(fallbackKey);
+      if (cachedFallback && Array.isArray(cachedFallback.items)) return cachedFallback;
       try {
         const result = await fetchJikanList({
           page: options.page,
@@ -91,32 +86,11 @@ async function fetchListWithFallback(
           year: options.filters.year,
           orderBy: options.jikanOrderBy,
         });
-        if (result.items.length > 0) {
-          writeCache(jikanKey, result);
-          return result;
-        }
+        writeCache(fallbackKey, result);
+        return result;
       } catch {
-        // Jikan failed; fall through to Kitsu.
+        throw primaryError instanceof Error ? primaryError : new Error("Gagal memuat metadata anime");
       }
-      // Third fallback: Kitsu (public JSON:API, no key). Only used when it returns results.
-      const cachedKitsu = readCache<AnimeListResult>(kitsuKey);
-      if (cachedKitsu && Array.isArray(cachedKitsu.items) && cachedKitsu.items.length > 0) {
-        return cachedKitsu;
-      }
-      try {
-        const result = await fetchKitsuList({
-          search: options.filters.query,
-          page: options.page,
-          limit: options.perPage,
-        });
-        if (result.items.length > 0) {
-          writeCache(kitsuKey, result);
-          return result;
-        }
-      } catch {
-        // All providers failed; rethrow the primary error below.
-      }
-      throw primaryError instanceof Error ? primaryError : new Error("Gagal memuat metadata anime");
     }
   });
 }
@@ -217,19 +191,12 @@ export async function fetchAnimeDetail(provider: MetadataProvider, id: number): 
 
     let detail: AnimeDetail;
     if (provider === "jikan") {
-      try {
-        detail = await fetchJikanDetail(id);
-      } catch {
-        // Jikan detail failed. MAL ids and Kitsu ids do not match, so Kitsu is
-        // not an id-compatible fallback for a Jikan id; the error is surfaced.
-        throw new Error("Gagal memuat detail dari Jikan");
-      }
+      detail = await fetchJikanDetail(id);
     } else {
       try {
         detail = await fetchAniListDetail(id);
       } catch (error) {
-        // Jikan/Kitsu use different id spaces, so they cannot be id-compatible
-        // fallbacks for an AniList id; the original error is surfaced.
+        // Jikan uses MyAnimeList ids, so it cannot be used as an id-compatible fallback here.
         throw error;
       }
     }
