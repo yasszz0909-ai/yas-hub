@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Info, Play, SkipForward, Tv } from "lucide-react";
 import AnimePlayer, { type AnimePlayerHandle } from "../components/AnimePlayer";
 import EpisodeList from "../components/EpisodeList";
 import { useLibrary } from "../hooks/useLibrary";
+import { buildPlaylistVideos } from "../services/playlist-service";
+import { getPlaylistVideoCount } from "../catalog/playable-catalog";
 import type { Anime, AnimeDetail, PlayableAnime } from "../types";
 
 interface WatchPageProps {
@@ -25,6 +27,7 @@ export default function WatchPage({
   const historyRecordedForRef = useRef("");
   const [playlistVideoIds, setPlaylistVideoIds] = useState<string[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [playerLoaded, setPlayerLoaded] = useState(false);
   const lib = useLibrary();
 
   const sourceKey = playable.playlistId
@@ -62,6 +65,7 @@ export default function WatchPage({
   const handlePlaylistChange = useCallback((videoIds: string[], index: number) => {
     setPlaylistVideoIds(videoIds);
     setActiveIndex(index);
+    setPlayerLoaded(true);
   }, []);
 
   const handleProgress = useCallback(
@@ -79,6 +83,18 @@ export default function WatchPage({
   );
 
   const hasNext = Boolean(playable.playlistId) && playlistVideoIds.length > 1 && activeIndex < playlistVideoIds.length - 1;
+
+  // Episode list is built from playlist data even when the iframe is blocked.
+  // Player-captured IDs win; otherwise the audited/synced video count renders
+  // "Video ke-N" items without guessing titles.
+  const episodeVideos = useMemo(
+    () =>
+      buildPlaylistVideos({
+        knownCount: getPlaylistVideoCount(playable.playlistId) ?? null,
+        playerVideoIds: playlistVideoIds,
+      }),
+    [playable.playlistId, playlistVideoIds]
+  );
 
   return (
     <div className="space-y-6">
@@ -164,7 +180,7 @@ export default function WatchPage({
 
       {playable.playlistId && (
         <EpisodeList
-          videoIds={playlistVideoIds}
+          videos={episodeVideos}
           activeIndex={activeIndex}
           onSelect={(index) => playerHandleRef.current?.playVideoAt(index)}
         />
