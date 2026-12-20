@@ -8,6 +8,7 @@ import {
   Clock,
   Heart,
   Play,
+  Search,
   Star,
   Tv,
 } from "lucide-react";
@@ -320,18 +321,17 @@ export default function AnimeDetailPage({
         ) : (
           <div className="mt-3 space-y-2">
             <p className="text-sm text-[var(--yh-text-secondary)]">
-              {streamingStatus === "pending"
-                ? "Sumber video untuk judul ini masih menunggu verifikasi. Tombol tonton belum aktif."
-                : "Sumber streaming resmi belum tersedia untuk judul ini. AnimeHub tidak menyediakan sumber ilegal atau scraper."}
+              Sumber streaming resmi belum tersedia untuk judul ini di AnimeHub.
             </p>
-            <button
-              type="button"
-              disabled
-              className="inline-flex cursor-not-allowed items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-text-muted)] opacity-60"
+            <a
+              href={`https://www.youtube.com/results?search_query=${encodeURIComponent(current.title + " anime sub indo")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-accent-text)] hover:bg-[var(--yh-bg-muted)]"
             >
-              <Play className="h-4 w-4" aria-hidden="true" />
-              Tonton Sekarang
-            </button>
+              <Search className="h-4 w-4" aria-hidden="true" />
+              Cari di YouTube
+            </a>
           </div>
         )}
       </section>

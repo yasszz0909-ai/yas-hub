@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, Tv } from "lucide-react";
+import { Play, Search, Tv } from "lucide-react";
 import type { Anime } from "../types";
 import { getStreamingStatusForAnime } from "../catalog/playable-catalog";
 
@@ -18,7 +18,7 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
       type="button"
       onClick={() => onSelect(anime)}
       aria-label={`Lihat detail ${anime.title}. ${
-        available ? "Streaming tersedia." : "Belum tersedia untuk streaming."
+        available ? "Streaming tersedia." : "Cari di YouTube."
       }`}
       className="group flex h-full w-full flex-col overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left shadow-[var(--yh-shadow-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
     >
@@ -43,13 +43,15 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
           className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] px-2 py-0.5 text-[10px] font-semibold ${
             available
               ? "bg-emerald-600 text-white"
-              : "bg-slate-900/80 text-slate-100"
+              : "bg-amber-500/15 text-amber-800 dark:text-amber-200"
           }`}
         >
           {available ? (
             <Play className="h-3 w-3" aria-hidden="true" />
-          ) : null}
-          {available ? "Streaming Tersedia" : "Belum Tersedia"}
+          ) : (
+            <Search className="h-3 w-3" aria-hidden="true" />
+          )}
+          {available ? "Streaming Tersedia" : "Tersedia di YouTube"}
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">

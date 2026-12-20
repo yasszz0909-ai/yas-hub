@@ -394,10 +394,16 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
                       Streaming Tersedia
                     </span>
                   )}
-                  {heroStatus === "pending" && (
-                    <span className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-amber-500/15 px-3 py-1 text-xs font-medium text-amber-800 dark:text-amber-200">
-                      Menunggu Verifikasi
-                    </span>
+                  {heroStatus !== "available" && (
+                    <a
+                      href={`https://www.youtube.com/results?search_query=${encodeURIComponent(heroAnime.title)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-3 py-1 text-xs font-medium text-[var(--yh-text-secondary)] hover:bg-[var(--yh-border-surface)]"
+                    >
+                      <Play className="h-3 w-3" aria-hidden="true" />
+                      Cari di YouTube
+                    </a>
                   )}
                 </div>
               </div>
