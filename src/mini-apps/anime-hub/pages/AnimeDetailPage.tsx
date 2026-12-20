@@ -14,9 +14,10 @@ import {
 } from "lucide-react";
 import {
   STREAMING_STATUS_LABELS,
+  getDefaultSource,
   getPlayableEntry,
   getStreamingStatusForAnime,
-  isVerifiedPlayable,
+  isPlayable,
 } from "../catalog/playable-catalog";
 import { AnimeDetailSkeleton } from "../components/AnimeSkeleton";
 import { useLibrary } from "../hooks/useLibrary";
@@ -62,8 +63,17 @@ export default function AnimeDetailPage({
   const current = detail ?? anime;
   const playable = getPlayableEntry(current.provider, current.id);
   const streamingStatus = getStreamingStatusForAnime(current);
-  const verified = streamingStatus === "available" && isVerifiedPlayable(playable);
   const streamingLabel = STREAMING_STATUS_LABELS[streamingStatus];
+
+  const sourceLabel = (provider: string): string => {
+    switch (provider) {
+      case "youtube": return "YouTube";
+      case "dailymotion": return "Dailymotion";
+      case "archive": return "Internet Archive";
+      case "hls": return "HLS Stream";
+      default: return provider;
+    }
+  };
 
   const inWatchlist = lib.isSaved("watchlist", current.id, current.provider);
   const inFavorites = lib.isSaved("favorites", current.id, current.provider);
@@ -245,7 +255,7 @@ export default function AnimeDetailPage({
         </h3>
         <span
           className={`inline-flex items-center gap-1.5 rounded-[var(--yh-radius-pill)] px-3 py-1 text-xs font-semibold ${
-            verified
+            isPlayable(playable)
               ? "bg-emerald-600 text-white"
               : "bg-[var(--yh-bg-muted)] text-[var(--yh-text-secondary)]"
           }`}
@@ -253,60 +263,92 @@ export default function AnimeDetailPage({
           {streamingLabel}
         </span>
 
-        {verified && playable ? (
+        {isPlayable(playable) ? (
           <div className="mt-4 space-y-3">
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-xs text-[var(--yh-text-muted)]">Kanal resmi</dt>
-                <dd className="text-[var(--yh-text-primary)]">{playable.channelName}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[var(--yh-text-muted)]">Bahasa</dt>
-                <dd className="text-[var(--yh-text-primary)]">
-                  {playable.language === "id" ? "Indonesia (takarir)" : playable.language || "Tidak diketahui"}
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-[var(--yh-text-muted)]">Sumber Streaming Tersedia</dt>
+                <dd className="text-[var(--yh-text-primary)] flex flex-wrap gap-2">
+                  {playable.sources.map((src, i) => (
+                    <span
+                      key={i}
+                      className={`inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] px-2 py-0.5 text-[10px] font-semibold ${
+                        src.embeddingStatus === "allowed"
+                          ? "bg-emerald-600/15 text-emerald-800 dark:text-emerald-200"
+                          : "bg-amber-500/15 text-amber-800 dark:text-amber-200"
+                      }`}
+                    >
+                      {sourceLabel(src.provider)} {i + 1}
+                      {src.embeddingStatus === "allowed" && (
+                        <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                      )}
+                    </span>
+                  ))}
                 </dd>
               </div>
-              <div>
-                <dt className="text-xs text-[var(--yh-text-muted)]">Wilayah</dt>
+              {playable.sources.map((src, i) => (
+                <>
+                  <div key={i} className="sm:col-span-2 border-t border-[var(--yh-border-surface)] pt-2">
+                    <dt className="text-xs text-[var(--yh-text-muted)]">Sumber {i + 1}</dt>
+                    <dd className="text-[var(--yh-text-primary)]">{src.label}</dd>
+                  </div>
+                  <div key={`lang-${i}`} className="sm:col-span-2">
+                    <dt className="text-xs text-[var(--yh-text-muted)]">Bahasa</dt>
+                    <dd className="text-[var(--yh-text-primary)]">
+                      {(src as any).language === "id" ? "Indonesia" : (src as any).language || "Tidak diketahui"}
+                    </dd>
+                  </div>
+                  <div key={`region-${i}`} className="sm:col-span-2">
+                    <dt className="text-xs text-[var(--yh-text-muted)]">Wilayah</dt>
+                    <dd className="text-[var(--yh-text-primary)]">
+                      {src.regionAvailability && src.regionAvailability.length > 0
+                        ? src.regionAvailability.join(", ")
+                        : "Tidak dibatasi"}
+                    </dd>
+                  </div>
+                  <div key={`embed-${i}`} className="sm:col-span-2">
+                    <dt className="text-xs text-[var(--yh-text-muted)]">Status Embed</dt>
+                    <dd className="text-[var(--yh-text-primary)]">
+                      {src.embeddingStatus === "allowed" ? "Diizinkan" : src.embeddingStatus}
+                    </dd>
+                  </div>
+                  <div key={`license-${i}`} className="sm:col-span-2">
+                    <dt className="text-xs text-[var(--yh-text-muted)]">Lisensi</dt>
+                    <dd className="text-[var(--yh-text-primary)]">
+                      {src.licenseVerification === "verified" ? "Terverifikasi" : "Belum diverifikasi"}
+                    </dd>
+                  </div>
+                  {src.sourceUrl && (
+                    <div key={`url-${i}`} className="sm:col-span-2">
+                      <dt className="text-xs text-[var(--yh-text-muted)]">Tautan Sumber</dt>
+                      <dd className="text-[var(--yh-text-primary)]">
+                        <a
+                          href={src.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-medium text-[var(--yh-accent-text)] hover:underline break-all"
+                        >
+                          Buka sumber asli
+                        </a>
+                      </dd>
+                    </div>
+                  )}
+                </>
+              ))}
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-[var(--yh-text-muted)]">Sumber Default</dt>
                 <dd className="text-[var(--yh-text-primary)]">
-                  {playable.region && playable.region.length > 0
-                    ? playable.region.join(", ")
-                    : "Tidak dibatasi / belum terverifikasi"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[var(--yh-text-muted)]">Status embed</dt>
-                <dd className="text-[var(--yh-text-primary)]">
-                  {playable.embeddingStatus === "allowed" ? "Diizinkan (oEmbed 200)" : playable.embeddingStatus}
-                </dd>
-              </div>
-              {playable.playlistTitle && (
-                <div className="sm:col-span-2">
-                  <dt className="text-xs text-[var(--yh-text-muted)]">Judul playlist resmi</dt>
-                  <dd className="text-[var(--yh-text-primary)]">{playable.playlistTitle}</dd>
-                </div>
-              )}
-              <div>
-                <dt className="text-xs text-[var(--yh-text-muted)]">Diverifikasi</dt>
-                <dd className="text-[var(--yh-text-primary)]">
-                  {playable.verifiedAt ? new Date(playable.verifiedAt).toLocaleDateString("id-ID") : "-"}
+                  {sourceLabel(
+                    playable.sources[playable.defaultSourceIndex ?? 0]?.provider ?? "tidak diketahui"
+                  )}
                 </dd>
               </div>
             </dl>
             <p className="text-xs text-[var(--yh-text-muted)]">
-              {playable.playlistId
-                ? "Sumber berupa playlist resmi. Daftar episode ditampilkan di halaman tonton."
-                : "Sumber berupa video tunggal resmi dari kanal di atas."}
+              Pilih sumber di pemutar video di halaman tonton. Sumber dengan lingkaran hijau
+              dapat diputar langsung di dalam website.
             </p>
-            <a
-              href={playable.channelUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block text-xs font-medium text-[var(--yh-accent-text)] hover:underline"
-            >
-              Buka kanal resmi di YouTube
-            </a>
-            <div className="pt-1">
+            <div className="pt-2">
               <button
                 type="button"
                 onClick={() => detail && onWatch(detail, playable)}

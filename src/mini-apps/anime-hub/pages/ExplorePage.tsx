@@ -17,8 +17,9 @@ import {
   type AnimeListResult,
 } from "../services/metadata-service";
 import {
-  getStreamingStatusForAnime,
   STREAMING_STATUS_LABELS,
+  getPlayableEntry,
+  isPlayable,
 } from "../catalog/playable-catalog";
 import { searchArchiveAnime, type ArchiveAnime } from "../providers/streaming/internet-archive";
 import type { Anime, AnimeListFilters } from "../types";
@@ -150,9 +151,7 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
 
       // Hanya tampilkan anime dengan sumber streaming resmi jika streamingOnly aktif
       if (streamingOnly) {
-        items = items.filter((a) =>
-          Boolean(getStreamingStatusForAnime(a) === "available")
-        );
+        items = items.filter((a) => Boolean(isPlayable(getPlayableEntry(a.provider, a.id))));
       }
 
       setCatalog((prev) => ({
@@ -223,7 +222,7 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
   const visibleItems = catalog.items;
   const isLoadingMore = catalog.status === "loading";
   const heroAnime = visibleItems[0];
-  const heroStatus = heroAnime ? getStreamingStatusForAnime(heroAnime) : "unavailable";
+  const heroPlayable = heroAnime ? Boolean(isPlayable(getPlayableEntry(heroAnime.provider, heroAnime.id))) : false;
 
   return (
     <div className="space-y-8">
@@ -388,13 +387,13 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
                   >
                     Lihat Detail
                   </button>
-                  {heroStatus === "available" && (
+                  {heroPlayable && (
                     <span className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-emerald-600 px-3 py-1 text-xs font-semibold">
                       <Play className="h-3 w-3" aria-hidden="true" />
                       Streaming Tersedia
                     </span>
                   )}
-                  {heroStatus !== "available" && (
+                  {!heroPlayable && (
                     <a
                       href={`https://www.youtube.com/results?search_query=${encodeURIComponent(heroAnime.title)}`}
                       target="_blank"

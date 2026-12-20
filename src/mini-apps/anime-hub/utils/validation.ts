@@ -1,4 +1,4 @@
-import type { PlayableAnime } from "../types";
+import type { PlayableAnime, StreamSource } from "../types";
 
 /** YouTube video IDs are exactly 11 characters of [A-Za-z0-9_-]. */
 export const YOUTUBE_VIDEO_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
@@ -30,13 +30,17 @@ export function isValidYouTubeChannelUrl(value: unknown): value is string {
   }
 }
 
+export function isValidDailymotionVideoId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-z0-9]+$/.test(value);
+}
+
 export function hasPlayableSource(entry: PlayableAnime): boolean {
-  return isValidYouTubePlaylistId(entry.playlistId) || isValidYouTubeVideoId(entry.videoId);
+  return Boolean(entry.sources && entry.sources.length > 0);
 }
 
 /**
  * Validates a single catalog entry. Returns a list of human-readable problems (empty = valid).
- * Entries marked "verified" MUST have a valid official source ID and channel information.
+ * Entries marked "verified" MUST have at least one valid streaming source.
  */
 export function validatePlayableEntry(entry: PlayableAnime): string[] {
   const issues: string[] = [];
@@ -51,56 +55,73 @@ export function validatePlayableEntry(entry: PlayableAnime): string[] {
   if (!Number.isInteger(entry.providerAnimeId) || entry.providerAnimeId <= 0) {
     issues.push("providerAnimeId harus bilangan bulat positif.");
   }
-  if (typeof entry.channelName !== "string" || entry.channelName.trim() === "") {
-    issues.push("channelName wajib diisi.");
+  if (!entry.sources || entry.sources.length === 0) {
+    issues.push("Entri harus memiliki minimal satu sumber streaming.");
+    return issues;
   }
-  if (!isValidYouTubeChannelUrl(entry.channelUrl)) {
-    issues.push("channelUrl harus URL https resmi youtube.com.");
-  }
-  if (entry.playlistId !== undefined && !isValidYouTubePlaylistId(entry.playlistId)) {
-    issues.push(`playlistId tidak valid: ${String(entry.playlistId)}`);
-  }
-  if (entry.videoId !== undefined && !isValidYouTubeVideoId(entry.videoId)) {
-    issues.push(`videoId tidak valid: ${String(entry.videoId)}`);
-  }
-  if (entry.playlistId === undefined && entry.videoId === undefined) {
-    issues.push("Entri harus memiliki playlistId atau videoId.");
-  }
-  if (entry.region !== undefined) {
-    if (
-      !Array.isArray(entry.region) ||
-      entry.region.some((code) => typeof code !== "string" || !/^[A-Z]{2}$/.test(code))
-    ) {
-      issues.push("region harus daftar kode negara ISO 3166-1 alpha-2 (mis. ID).");
+
+  for (const [i, src] of entry.sources.entries()) {
+    const prefix = `sources[${i}]`;
+    if (src.provider === "youtube") {
+      const yt = src as any;
+      if (yt.playlistId !== undefined && !isValidYouTubePlaylistId(yt.playlistId)) {
+        issues.push(`${prefix}.playlistId tidak valid: ${String(yt.playlistId)}`);
+      }
+      if (yt.videoId !== undefined && !isValidYouTubeVideoId(yt.videoId)) {
+        issues.push(`${prefix}.videoId tidak valid: ${String(yt.videoId)}`);
+      }
+      if (yt.playlistId === undefined && yt.videoId === undefined) {
+        issues.push(`${prefix} harus memiliki playlistId atau videoId.`);
+      }
+      if (typeof yt.channelName !== "string" || yt.channelName.trim() === "") {
+        issues.push(`${prefix}.channelName wajib diisi.`);
+      }
+      if (!isValidYouTubeChannelUrl(yt.channelUrl)) {
+        issues.push(`${prefix}.channelUrl harus URL https resmi youtube.com.`);
+      }
+    } else if (src.provider === "dailymotion") {
+      const dm = src as any;
+      if (!isValidDailymotionVideoId(dm.videoId)) {
+        issues.push(`${prefix}.videoId tidak valid: ${String(dm.videoId)}`);
+      }
+    } else if (src.provider === "archive") {
+      const arc = src as any;
+      if (!arc.identifier || typeof arc.identifier !== "string") {
+        issues.push(`${prefix}.identifier wajib diisi.`);
+      }
+      if (!arc.embedUrl || typeof arc.embedUrl !== "string") {
+        issues.push(`${prefix}.embedUrl wajib diisi.`);
+      }
+    } else if (src.provider === "hls") {
+      const hls = src as any;
+      if (!hls.manifestUrl || typeof hls.manifestUrl !== "string") {
+        issues.push(`${prefix}.manifestUrl wajib diisi.`);
+      }
+    }
+
+    if (src.regionAvailability !== undefined) {
+      if (
+        !Array.isArray(src.regionAvailability) ||
+        src.regionAvailability.some((code) => typeof code !== "string" || !/^[A-Z]{2}$/.test(code))
+      ) {
+        issues.push(`${prefix}.regionAvailability harus daftar kode negara ISO 3166-1 alpha-2 (mis. ID).`);
+      }
+    }
+    if (src.verifiedAt !== undefined) {
+      if (typeof src.verifiedAt !== "string" || Number.isNaN(Date.parse(src.verifiedAt))) {
+        issues.push(`${prefix}.verifiedAt harus tanggal ISO yang valid.`);
+      }
+    }
+    if (src.verificationStatus !== "verified" && src.verificationStatus !== "pending" && src.verificationStatus !== "unavailable") {
+      issues.push(`${prefix}.verificationStatus tidak dikenal.`);
+    }
+    if (src.licenseVerification !== "verified" && src.licenseVerification !== "unverified" && src.licenseVerification !== "pending") {
+      issues.push(`${prefix}.licenseVerification tidak dikenal.`);
     }
   }
-  if (entry.verifiedAt !== undefined) {
-    if (typeof entry.verifiedAt !== "string" || Number.isNaN(Date.parse(entry.verifiedAt))) {
-      issues.push("verifiedAt harus tanggal ISO yang valid.");
-    }
-  }
-  if (entry.verificationStatus === "verified") {
-    if (!hasPlayableSource(entry)) {
-      issues.push("Entri verified wajib memiliki playlistId atau videoId resmi.");
-    }
-    if (!entry.verifiedAt) {
-      issues.push("Entri verified wajib memiliki verifiedAt.");
-    }
-    if (!entry.language) {
-      issues.push("Entri verified wajib mencantumkan language.");
-    }
-    if (entry.licenseVerification !== "verified") {
-      issues.push("Entri verified wajib memiliki licenseVerification = verified.");
-    }
-    if (entry.embeddingStatus !== "allowed") {
-      issues.push("Entri verified wajib memiliki embeddingStatus = allowed.");
-    }
-    if (entry.streamingProvider !== "youtube") {
-      issues.push("streamingProvider harus youtube.");
-    }
-  }
-  if (entry.verificationStatus !== "verified" && entry.verificationStatus !== "pending" && entry.verificationStatus !== "unavailable") {
-    issues.push("verificationStatus tidak dikenal.");
+
+  if (entry.defaultSourceIndex !== undefined && (entry.defaultSourceIndex < 0 || entry.defaultSourceIndex >= entry.sources.length)) {
+    issues.push("defaultSourceIndex di luar rentang sources.");
   }
 
   return issues;

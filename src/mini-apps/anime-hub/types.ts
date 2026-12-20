@@ -56,35 +56,73 @@ export interface AnimeListResult {
   source: MetadataProvider;
 }
 
+export type StreamingProvider = "youtube" | "dailymotion" | "archive" | "hls";
+
 export interface AnimeStreamingSource {
+  provider: StreamingProvider;
+  /** Label untuk ditampilkan ke pengguna (mis. "Muse Indonesia", "Dailymotion", "Internet Archive") */
+  label: string;
+  /** URL sumber asli (untuk referensi / buka di tab baru) */
+  sourceUrl?: string;
+  /** Ketersediaan wilayah (ISO 3166-1 alpha-2, kosong = tidak terbatas) */
+  regionAvailability?: string[];
+  licenseVerification: "verified" | "unverified" | "pending";
+  /** Status embed: "allowed" = bisa diputar di dalam website, "unknown" = belum diuji, "blocked" = tidak bisa di-embed */
+  embeddingStatus: "allowed" | "unknown" | "blocked";
+  /** Kualitas maksimum yang diketahui (opsional) */
+  maxQuality?: "360p" | "480p" | "720p" | "1080p";
+  /** Tanggal verifikasi terakhir (ISO string) */
+  verifiedAt?: string;
+  /** Status verifikasi overall */
+  verificationStatus: "verified" | "pending" | "unavailable";
+}
+
+/** Spesifik untuk YouTube playlist/video */
+export interface YouTubeStreamSource extends AnimeStreamingSource {
   provider: "youtube";
   playlistId?: string;
   videoId?: string;
   channelName: string;
   channelUrl: string;
   language?: string;
-  regionAvailability?: string[];
-  licenseVerification: "verified" | "unverified";
-  embeddingStatus: "allowed" | "unknown" | "blocked";
 }
+
+/** Spesifik untuk Dailymotion video */
+export interface DailymotionStreamSource extends AnimeStreamingSource {
+  provider: "dailymotion";
+  videoId: string;
+  channelName?: string;
+}
+
+/** Spesifik untuk Internet Archive item */
+export interface ArchiveStreamSource extends AnimeStreamingSource {
+  provider: "archive";
+  identifier: string;
+  title: string;
+  embedUrl: string;
+  posterUrl?: string;
+  licenseStatus: "cc" | "public-domain-marker" | "unknown";
+}
+
+/** Spesifik untuk HLS (.m3u8) + WebVTT */
+export interface HlsStreamSource extends AnimeStreamingSource {
+  provider: "hls";
+  manifestUrl: string;
+  subtitleUrl?: string;
+  subtitleLang?: string;
+}
+
+export type StreamSource = YouTubeStreamSource | DailymotionStreamSource | ArchiveStreamSource | HlsStreamSource;
 
 export interface PlayableAnime {
   animeId: number;
   provider: MetadataProvider;
   providerAnimeId: number;
-  streamingProvider: "youtube";
-  playlistId?: string;
-  videoId?: string;
-  /** Judul playlist/video as returned by YouTube oEmbed at verification time. */
-  playlistTitle?: string;
-  channelName: string;
-  channelUrl: string;
-  language?: string;
-  region?: string[];
-  licenseVerification: "verified" | "unverified";
-  embeddingStatus: "allowed" | "unknown" | "blocked";
-  verifiedAt?: string;
-  verificationStatus: "verified" | "pending" | "unavailable";
+  /** Semua sumber streaming yang tersedia untuk anime ini. */
+  sources: StreamSource[];
+  /** Sumber default yang akan dimuat pertama kali. */
+  defaultSourceIndex: number;
+  lastVerifiedAt?: string;
 }
 
 export interface LibraryItem {

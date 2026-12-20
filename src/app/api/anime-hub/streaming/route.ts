@@ -3,6 +3,7 @@ import {
   getStreamingStatusForAnime,
   getPlayableEntry,
   STREAMING_STATUS_LABELS,
+  getDefaultSource,
 } from "@/mini-apps/anime-hub/catalog/playable-catalog";
 import type { MetadataProvider } from "@/mini-apps/anime-hub/types";
 
@@ -19,9 +20,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Parameter id wajib diisi" }, { status: 400 });
     }
 
-    const status = getStreamingStatusForAnime({ provider, id });
     const entry = getPlayableEntry(provider, id);
-    const playable = Boolean(entry && entry.verificationStatus === "verified");
+    const status = getStreamingStatusForAnime({ provider, id });
+    const playable = Boolean(entry && entry.sources && entry.sources.length > 0);
+    const defaultSource = entry ? getDefaultSource(entry) : undefined;
 
     return NextResponse.json({
       animeId: id,
@@ -29,19 +31,9 @@ export async function GET(request: NextRequest) {
       streamingStatus: status,
       streamingLabel: STREAMING_STATUS_LABELS[status],
       playable,
-      source: playable
-        ? {
-            playlistId: entry?.playlistId,
-            videoId: entry?.videoId,
-            channelName: entry?.channelName,
-            channelUrl: entry?.channelUrl,
-            language: entry?.language,
-            region: entry?.region,
-            embeddingStatus: entry?.embeddingStatus,
-            licenseVerification: entry?.licenseVerification,
-            verifiedAt: entry?.verifiedAt,
-          }
-        : null,
+      sources: entry?.sources ?? [],
+      defaultSourceIndex: entry?.defaultSourceIndex ?? 0,
+      defaultSource,
     });
   } catch (error) {
     return NextResponse.json(

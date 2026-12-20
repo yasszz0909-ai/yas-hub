@@ -1,13 +1,20 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Info, Play, SkipForward, Timer, Tv } from "lucide-react";
+import * as LucideIcons from "lucide-react";
+
+const ArrowLeft = LucideIcons.ArrowLeft;
+const Info = LucideIcons.Info;
+const Play = LucideIcons.Play;
+const SkipForward = LucideIcons.SkipForward;
+const Timer = LucideIcons.Timer;
+const Tv = LucideIcons.Tv;
 import AnimePlayer, { type AnimePlayerHandle } from "../components/AnimePlayer";
 import EpisodeList from "../components/EpisodeList";
 import { useLibrary } from "../hooks/useLibrary";
 import { buildPlaylistVideos } from "../services/playlist-service";
 import { getPlaylistVideoCount } from "../catalog/playable-catalog";
-import type { Anime, AnimeDetail, PlayableAnime } from "../types";
+import type { Anime, AnimeDetail, PlayableAnime, StreamSource } from "../types";
 
 interface WatchPageProps {
   anime: AnimeDetail;
@@ -15,6 +22,16 @@ interface WatchPageProps {
   onBackToDetail: () => void;
   onSelectAnime: (anime: Anime) => void;
 }
+
+const sourceLabel = (provider: string): string => {
+  switch (provider) {
+    case "youtube": return "YouTube Resmi";
+    case "dailymotion": return "Dailymotion";
+    case "archive": return "Internet Archive";
+    case "hls": return "HLS Stream";
+    default: return "Sumber Streaming";
+  }
+};
 
 export default function WatchPage({
   anime,
@@ -30,14 +47,14 @@ export default function WatchPage({
   const [playerLoaded, setPlayerLoaded] = useState(false);
   const lib = useLibrary();
 
-  const sourceKey = playable.playlistId
-    ? `playlist:${playable.playlistId}`
-    : `video:${playable.videoId ?? ""}`;
+  const activeSource = playable.sources?.[playable.defaultSourceIndex ?? 0] as StreamSource | undefined;
+  const episodeLabel = `Video ke-${activeIndex + 1}${(activeSource as any)?.playlistId ? " (playlist)" : ""}`;
+  const label = sourceLabel(activeSource?.provider ?? "unknown");
+  const asAny = activeSource as any;
 
-  // Playlist order is known from the YouTube player; episode numbers/titles are not guessed.
-  const episodeLabel = playable.playlistId
-    ? `Video ke-${activeIndex + 1} (playlist)`
-    : "Video resmi";
+  const sourceKey = activeSource?.provider === "youtube"
+    ? `playlist:${(activeSource as any).playlistId ?? (activeSource as any).videoId ?? ""}`
+    : `${activeSource?.provider}:${(activeSource as any).sourceUrl ?? (activeSource as any).videoId ?? (activeSource as any).identifier ?? (activeSource as any).manifestUrl ?? ""}`;
 
   const recordHistory = useCallback(
     (positionSeconds?: number) => {
@@ -82,19 +99,23 @@ export default function WatchPage({
     [recordHistory]
   );
 
-  const hasNext = Boolean(playable.playlistId) && playlistVideoIds.length > 1 && activeIndex < playlistVideoIds.length - 1;
+  const youtubeSource = activeSource?.provider === "youtube";
+  const hasNext = youtubeSource && Boolean(playlistVideoIds.length > 1 && activeIndex < playlistVideoIds.length - 1);
 
-  // Episode list is built from playlist data even when the iframe is blocked.
-  // Player-captured IDs win; otherwise the audited/synced video count renders
-  // "Video ke-N" items without guessing titles.
   const episodeVideos = useMemo(
     () =>
       buildPlaylistVideos({
-        knownCount: getPlaylistVideoCount(playable.playlistId) ?? null,
+        knownCount: getPlaylistVideoCount(
+          youtubeSource && "playlistId" in activeSource ? (activeSource as any).playlistId : undefined
+        ) ?? null,
         playerVideoIds: playlistVideoIds,
       }),
-    [playable.playlistId, playlistVideoIds]
+    [(activeSource as any)?.playlistId, playlistVideoIds]
   );
+
+  const languageText = activeSource?.provider === "youtube"
+    ? (activeSource as any).language
+    : undefined;
 
   return (
     <div className="space-y-6">
@@ -121,8 +142,8 @@ export default function WatchPage({
 
       <AnimePlayer
         ref={playerHandleRef}
-        playlistId={playable.playlistId}
-        videoId={playable.videoId}
+        sources={playable.sources}
+        defaultSourceIndex={playable.defaultSourceIndex}
         title={anime.title}
         startSeconds={lib.historyFor(anime.id, anime.provider)?.positionSeconds}
         onPlaylistChange={handlePlaylistChange}
@@ -136,60 +157,55 @@ export default function WatchPage({
         </h2>
         <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--yh-text-secondary)]">
           <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--yh-accent-text)]">
-            {episodeLabel}
+            {label}
           </span>
-          <span>{playable.playlistId ? "Playlist resmi YouTube" : "Video resmi YouTube"}</span>
-          <span aria-hidden="true">·</span>
-          <span>{playable.channelName}</span>
-          {playable.language && (
+          {activeSource?.embeddingStatus === "allowed" && (
             <>
               <span aria-hidden="true">·</span>
-              <span>Bahasa: {playable.language}</span>
+              <span>Bisa diputar di dalam website</span>
+            </>
+          )}
+          <span aria-hidden="true">·</span>
+          <span>{activeSource?.label ?? "Sumber"}</span>
+          {languageText && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>Bahasa: {languageText}</span>
             </>
           )}
         </p>
-        {playable.region && playable.region.length > 0 && (
+        {activeSource?.regionAvailability && activeSource.regionAvailability.length > 0 && (
           <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            Ketersediaan wilayah: {playable.region.join(", ")}. Di luar wilayah ini video dapat
-            dibatasi oleh YouTube. Jika video tidak dapat diputar, pemutar menampilkan pesan error
-            resmi YouTube dan tidak melewati pembatasan.
+            Ketersediaan wilayah: {activeSource.regionAvailability.join(", ")}. Di luar wilayah ini
+            video dapat dibatasi oleh penyumber. Jika video tidak dapat diputar, coba sumber lain
+            atau buka tautan sumber asli.
           </p>
         )}
-
-        {lib.historyFor(anime.id, anime.provider)?.positionSeconds && (
-          <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
-            <Timer className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            Lanjutkan dari{" "}
-            <span className="font-medium text-[var(--yh-text-primary)]">
-              {Math.floor(lib.historyFor(anime.id, anime.provider)!.positionSeconds / 60)} menit
-            </span>
-            .
+        {activeSource?.sourceUrl && (
+          <a
+            href={activeSource.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block text-xs font-medium text-[var(--yh-accent-text)] hover:underline"
+          >
+            Buka sumber asli di tab baru
+          </a>
+        )}
+        {lib.notice && (
+          <p role="status" className="text-xs text-[var(--yh-text-secondary)]">
+            {lib.notice}
           </p>
         )}
-        <a
-          href={playable.channelUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-block text-xs font-medium text-[var(--yh-accent-text)] hover:underline"
-        >
-          Kunjungi kanal resmi {playable.channelName}
-        </a>
+        {lib.user && !lib.library.schemaReady && (
+          <p className="text-xs text-[var(--yh-text-muted)]">
+            Riwayat tontonan belum dapat disimpan karena tabel data pengguna AnimeHub belum
+            tersedia di database.
+          </p>
+        )}
       </section>
 
-      {lib.notice && (
-        <p role="status" className="text-xs text-[var(--yh-text-secondary)]">
-          {lib.notice}
-        </p>
-      )}
-      {lib.user && !lib.library.schemaReady && (
-        <p className="text-xs text-[var(--yh-text-muted)]">
-          Riwayat tontonan belum dapat disimpan karena tabel data pengguna AnimeHub belum
-          tersedia di database.
-        </p>
-      )}
-
-      {playable.playlistId && (
+      {youtubeSource && playable.sources.length > 1 && (
         <EpisodeList
           videos={episodeVideos}
           activeIndex={activeIndex}
@@ -221,7 +237,6 @@ export default function WatchPage({
                 className="overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
               >
                 {rel.coverImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={rel.coverImage}
                     alt={`Poster ${rel.title}`}
@@ -244,7 +259,8 @@ export default function WatchPage({
 
       <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
         <Play className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Menonton melalui pemutar resmi YouTube. Semua iklan yang ditampilkan YouTube tetap berjalan.
+        Video diputar langsung dari sumber resmi. Iklan dari penyumber dapat tetap muncul.
+        AnimeHub tidak melewati pembatasan wilayah, usia, atau izin embed.
       </p>
     </div>
   );
