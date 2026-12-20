@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Play, Sparkles, Star, TrendingUp } from "lucide-react";
+import { AlertTriangle, Globe, Play, Sparkles, Star, TrendingUp } from "lucide-react";
 import AnimeCard from "../components/AnimeCard";
 import AnimeFilters from "../components/AnimeFilters";
 import AnimeSearch from "../components/AnimeSearch";
@@ -9,6 +9,7 @@ import AnimeSkeleton from "../components/AnimeSkeleton";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { fetchCatalogAnime } from "../services/metadata-service";
 import { getVerifiedPlayableEntry } from "../catalog/playable-catalog";
+import { searchArchiveAnime, type ArchiveAnime } from "../providers/streaming/internet-archive";
 import type { Anime, AnimeListFilters } from "../types";
 
 interface ExplorePageProps {
@@ -18,6 +19,12 @@ interface ExplorePageProps {
 type CatalogState = {
   status: "loading" | "ready" | "error";
   items: Anime[];
+  error?: string;
+};
+
+type FreeWatchState = {
+  status: "loading" | "ready" | "error";
+  items: ArchiveAnime[];
   error?: string;
 };
 
@@ -78,6 +85,7 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
   const [filters, setFilters] = useState<AnimeListFilters>({ genre: "", status: "", year: "" });
   const [category, setCategory] = useState<CatalogCategory>("all");
   const [catalog, setCatalog] = useState<CatalogState>({ status: "loading", items: [] });
+  const [freeWatch, setFreeWatch] = useState<FreeWatchState>({ status: "loading", items: [] });
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
@@ -100,6 +108,26 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
             error instanceof Error
               ? `Gagal memuat metadata dari AniList GraphQL API: ${error.message}`
               : "Gagal memuat metadata dari AniList GraphQL API.",
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadToken]);
+
+  useEffect(() => {
+    let active = true;
+    searchArchiveAnime({ page: 1, rows: 12 })
+      .then((res) => {
+        if (!active) return;
+        setFreeWatch({ status: "ready", items: res.items });
+      })
+      .catch((error) => {
+        if (!active) return;
+        setFreeWatch({
+          status: "error",
+          items: [],
+          error: error instanceof Error ? error.message : "Gagal memuat katalog gratis.",
         });
       });
     return () => {
@@ -304,6 +332,82 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
           </section>
         </>
       )}
+
+      {/* Free legal streaming (Internet Archive, public domain / CC) */}
+      <section aria-labelledby="free-watch-heading" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="free-watch-heading"
+            className="flex items-center gap-2 text-lg font-semibold text-[var(--yh-text-primary)]"
+          >
+            <Globe className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
+            Gratis Ditonton · Internet Archive
+          </h2>
+          <span className="text-xs text-[var(--yh-text-muted)]">
+            Film anime domain publik / Creative Commons
+          </span>
+        </div>
+        {freeWatch.status === "loading" && <AnimeSkeleton count={4} />}
+        {freeWatch.status === "error" && (
+          <SectionError
+            message={`Internet Archive: ${freeWatch.error || "gagal dimuat."}`}
+            onRetry={() => {
+              setFreeWatch({ status: "loading", items: [] });
+              setReloadToken((n) => n + 1);
+            }}
+          />
+        )}
+        {freeWatch.status === "ready" && freeWatch.items.length === 0 && (
+          <div className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/50 p-6 text-center">
+            <p className="text-sm text-[var(--yh-text-secondary)]">
+              Belum ada judul anime gratis yang ditemukan di Internet Archive.
+            </p>
+          </div>
+        )}
+        {freeWatch.status === "ready" && freeWatch.items.length > 0 && (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {freeWatch.items.map((item) => (
+              <a
+                key={item.identifier}
+                href={item.detailUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.posterUrl}
+                  alt={`Poster ${item.title}`}
+                  loading="lazy"
+                  className="aspect-[2/3] w-full object-cover transition-opacity group-hover:opacity-90"
+                />
+                <div className="space-y-1 p-2.5">
+                  <span className="line-clamp-2 block text-sm font-medium text-[var(--yh-text-primary)]">
+                    {item.title}
+                  </span>
+                  <span
+                    className={`inline-block rounded-[var(--yh-radius-pill)] px-2 py-0.5 text-[10px] font-semibold ${
+                      item.licenseStatus === "unknown"
+                        ? "bg-amber-500/15 text-amber-800 dark:text-amber-200"
+                        : "bg-emerald-600/15 text-emerald-800 dark:text-emerald-300"
+                    }`}
+                  >
+                    {item.licenseStatus === "cc"
+                      ? "Creative Commons"
+                      : item.licenseStatus === "public-domain-marker"
+                        ? "Domain Publik"
+                        : "Perlu Review Lisensi"}
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+        <p className="text-xs text-[var(--yh-text-muted)]">
+          Diputar lewat pemutar resmi archive.org. Judul dengan lisensi belum jelas ditandai
+          "Perlu Review Lisensi" dan tidak dianggap pasti legal sampai diverifikasi.
+        </p>
+      </section>
 
       <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
         <Star className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />

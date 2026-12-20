@@ -1,20 +1,24 @@
 "use client";
 
 import { ListVideo } from "lucide-react";
+import type { PlaylistVideo } from "../services/playlist-types";
 
 interface EpisodeListProps {
-  videoIds: string[];
+  videos: PlaylistVideo[];
   activeIndex: number;
   onSelect?: (index: number) => void;
 }
 
 /**
  * Episode list for a YouTube playlist.
- * Video IDs come from the player (getPlaylist()), not from fabricated data.
- * YouTube title metadata is not fetched (no API key), so items are labeled by index.
+ * Renders from playlist data (player capture, sync pipeline, or audited counts),
+ * NOT from playback success. Titles are shown only when actually known;
+ * otherwise the label stays "Video ke-N" — never guessed.
  */
-export default function EpisodeList({ videoIds, activeIndex, onSelect }: EpisodeListProps) {
-  if (videoIds.length === 0) return null;
+export default function EpisodeList({ videos, activeIndex, onSelect }: EpisodeListProps) {
+  if (videos.length === 0) return null;
+
+  const hasTitles = videos.some((v) => v.title);
 
   return (
     <section
@@ -26,34 +30,41 @@ export default function EpisodeList({ videoIds, activeIndex, onSelect }: Episode
         className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--yh-text-primary)]"
       >
         <ListVideo className="h-4 w-4 text-[var(--yh-accent-text)]" aria-hidden="true" />
-        Daftar Video Playlist ({videoIds.length})
+        Daftar Video Playlist ({videos.length})
       </h3>
       <ol className="grid max-h-72 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
-        {videoIds.map((videoId, index) => {
+        {videos.map((video, index) => {
           const active = index === activeIndex;
+          const selectable = Boolean(video.videoId) && Boolean(onSelect);
           return (
-            <li key={`${videoId}-${index}`}>
+            <li key={`${video.videoId ?? "count"}-${index}`}>
               <button
                 type="button"
-                onClick={() => onSelect?.(index)}
-                disabled={!onSelect}
+                onClick={() => video.videoId && onSelect?.(index)}
+                disabled={!selectable}
                 aria-current={active ? "true" : undefined}
-                className={`flex w-full items-center justify-between gap-2 rounded-[var(--yh-radius-control)] border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] disabled:cursor-default ${
+                title={video.title ?? undefined}
+                className={`flex w-full items-center justify-between gap-2 rounded-[var(--yh-radius-control)] border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] ${
+                  selectable ? "" : "cursor-default"
+                } ${
                   active
                     ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
                     : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
                 }`}
               >
-                <span>Video ke-{index + 1}</span>
-                {active && <span className="text-xs font-medium">Diputar</span>}
+                <span className="min-w-0 truncate">
+                  {video.title ? video.title : `Video ke-${index + 1}`}
+                </span>
+                {active && <span className="shrink-0 text-xs font-medium">Diputar</span>}
               </button>
             </li>
           );
         })}
       </ol>
       <p className="mt-3 text-xs text-[var(--yh-text-muted)]">
-        Urutan mengikuti playlist resmi di YouTube yang dimuat oleh pemutar. Nomor episode dan judul
-        episode tidak ditebak karena metadata episode tidak tersedia tanpa YouTube Data API.
+        {hasTitles
+          ? "Judul video diambil dari sumber resmi. Urutan mengikuti playlist resmi di YouTube."
+          : "Urutan mengikuti playlist resmi di YouTube. Judul video belum tersedia tanpa YouTube Data API, jadi ditampilkan sebagai Video ke-N tanpa ditebak."}
       </p>
     </section>
   );
