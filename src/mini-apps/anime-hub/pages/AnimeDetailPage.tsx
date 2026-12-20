@@ -12,13 +12,7 @@ import {
   Star,
   Tv,
 } from "lucide-react";
-import {
-  STREAMING_STATUS_LABELS,
-  getDefaultSource,
-  getPlayableEntry,
-  getStreamingStatusForAnime,
-  isPlayable,
-} from "../catalog/playable-catalog";
+import { getPlayableEntry, isPlayable } from "../catalog/playable-catalog";
 import { AnimeDetailSkeleton } from "../components/AnimeSkeleton";
 import { useLibrary } from "../hooks/useLibrary";
 import { fetchAnimeDetail } from "../services/metadata-service";
@@ -27,7 +21,7 @@ import type { Anime, AnimeDetail, PlayableAnime } from "../types";
 interface AnimeDetailPageProps {
   anime: Anime;
   onBack: () => void;
-  onWatch: (anime: AnimeDetail, playable: PlayableAnime) => void;
+  onWatch: (anime: AnimeDetail, playable?: PlayableAnime) => void;
   onSelectAnime: (anime: Anime) => void;
 }
 
@@ -62,8 +56,15 @@ export default function AnimeDetailPage({
 
   const current = detail ?? anime;
   const playable = getPlayableEntry(current.provider, current.id);
-  const streamingStatus = getStreamingStatusForAnime(current);
-  const streamingLabel = STREAMING_STATUS_LABELS[streamingStatus];
+  const staticPlayable = Boolean(playable && isPlayable(playable));
+  const dynamicPlayable = Boolean(current.playable ?? anime.playable);
+  const verifiedPlayable = staticPlayable || dynamicPlayable;
+  const canWatch = current.status !== "upcoming";
+  const streamingLabel = verifiedPlayable
+    ? "Streaming Tersedia"
+    : canWatch
+      ? "Sumber Sub Indo (otomatis)"
+      : "Belum Tersedia";
 
   const sourceLabel = (provider: string): string => {
     switch (provider) {
@@ -255,7 +256,7 @@ export default function AnimeDetailPage({
         </h3>
         <span
           className={`inline-flex items-center gap-1.5 rounded-[var(--yh-radius-pill)] px-3 py-1 text-xs font-semibold ${
-            isPlayable(playable)
+            verifiedPlayable
               ? "bg-emerald-600 text-white"
               : "bg-[var(--yh-bg-muted)] text-[var(--yh-text-secondary)]"
           }`}
@@ -263,7 +264,7 @@ export default function AnimeDetailPage({
           {streamingLabel}
         </span>
 
-        {isPlayable(playable) ? (
+        {staticPlayable && playable ? (
           <div className="mt-4 space-y-3">
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -360,20 +361,51 @@ export default function AnimeDetailPage({
               </button>
             </div>
           </div>
+        ) : dynamicPlayable ? (
+          <div className="mt-3 space-y-2">
+            <p className="text-sm text-[var(--yh-text-secondary)]">
+              Judul ini tersedia di sumber Sub Indo (Otakudesu, Samehadaku, Nimegami). AnimeHub
+              akan mencari episode dan tautan video otomatis saat Anda menekan Tonton.
+            </p>
+            <button
+              type="button"
+              onClick={() => detail && onWatch(detail, playable)}
+              disabled={!detail}
+              className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              Tonton Sekarang
+            </button>
+          </div>
         ) : (
           <div className="mt-3 space-y-2">
             <p className="text-sm text-[var(--yh-text-secondary)]">
-              Sumber streaming resmi belum tersedia untuk judul ini di AnimeHub.
+              {canWatch
+                ? "Sumber streaming resmi belum tersedia untuk judul ini. AnimeHub akan mencari sumber Sub Indo otomatis saat Anda menekan Tonton."
+                : "Anime ini belum dirilis, jadi belum ada episode yang bisa ditonton."}
             </p>
-            <a
-              href={`https://www.youtube.com/results?search_query=${encodeURIComponent(current.title + " anime sub indo")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-accent-text)] hover:bg-[var(--yh-bg-muted)]"
-            >
-              <Search className="h-4 w-4" aria-hidden="true" />
-              Cari di YouTube
-            </a>
+            {canWatch && (
+              <button
+                type="button"
+                onClick={() => detail && onWatch(detail, playable)}
+                disabled={!detail}
+                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Tonton Sekarang
+              </button>
+            )}
+            <div>
+              <a
+                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(current.title + " anime sub indo")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-accent-text)] hover:bg-[var(--yh-bg-muted)]"
+              >
+                <Search className="h-4 w-4" aria-hidden="true" />
+                Cari di YouTube
+              </a>
+            </div>
           </div>
         )}
       </section>
@@ -390,14 +422,14 @@ export default function AnimeDetailPage({
         </div>
       )}
 
-      {/* Related: only titles that also have a verified streaming source */}
-      {detail && detail.related.filter((rel) => getStreamingStatusForAnime(rel) === "available").length > 0 && (
+      {/* Related titles */}
+      {detail && detail.related.length > 0 && (
         <section aria-labelledby="anime-related-heading" className="space-y-3">
           <h3 id="anime-related-heading" className="text-base font-semibold text-[var(--yh-text-primary)]">
-            Rekomendasi Terkait yang Tersedia
+            Rekomendasi Terkait
           </h3>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {detail.related.filter((rel) => getStreamingStatusForAnime(rel) === "available").map((rel) => (
+            {detail.related.map((rel) => (
               <button
                 key={`${rel.provider}:${rel.id}`}
                 type="button"

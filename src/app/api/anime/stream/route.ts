@@ -1,9 +1,9 @@
 /**
  * AnimeHub Stream Resolver API
- * Endpoint: GET /api/anime/stream?title=<judul>&episode=<no>&malId=<opsional>
+ * Endpoint: GET /api/anime/stream?title=<judul>&episode=<no>&alt=<judul lain>
  *
- * Mengembalikan daftar sumber stream (.m3u8 / .mp4 / YouTube) yang sudah
- * melalui proxy CORS, siap diputar oleh Artplayer + HLS.js di frontend.
+ * Mengembalikan daftar sumber stream (.mp4 / iframe embed) beserta daftar
+ * episode yang tersedia, siap diputar oleh AnimePlayer di frontend.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -35,11 +35,18 @@ export async function GET(request: NextRequest) {
     }
 
     const malId = malIdRaw ? parseInt(malIdRaw, 10) : undefined;
+    const alt = searchParams.getAll("alt").map((v) => v.trim()).filter(Boolean);
+    const titlesRaw = searchParams.get("titles");
+    const titles = [
+      ...alt,
+      ...(titlesRaw ? titlesRaw.split("|").map((v) => v.trim()) : []),
+    ].filter(Boolean);
 
     const result = await resolveAnimeStream({
       title: title.trim(),
       episode,
-      malId,
+      malId: Number.isFinite(malId) ? malId : undefined,
+      titles: titles.length > 0 ? titles : undefined,
     });
 
     return NextResponse.json(result, {

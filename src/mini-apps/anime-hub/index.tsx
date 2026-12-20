@@ -14,7 +14,7 @@ export default function AnimeHubApp() {
   const [selectedAnime, setSelectedAnime] = useState<Anime | null>(null);
   const [activeWatchDetail, setActiveWatchDetail] = useState<{
     anime: AnimeDetail;
-    playable: PlayableAnime;
+    playable?: PlayableAnime;
   } | null>(null);
 
   const handleSelectAnime = (anime: Anime) => {
@@ -23,7 +23,7 @@ export default function AnimeHubApp() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleWatch = (anime: AnimeDetail, playable: PlayableAnime) => {
+  const handleWatch = (anime: AnimeDetail, playable?: PlayableAnime) => {
     setActiveWatchDetail({ anime, playable });
     setCurrentView("watch");
     window.scrollTo({ top: 0, behavior: "smooth" });

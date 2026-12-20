@@ -7,7 +7,6 @@ const ArrowLeft = LucideIcons.ArrowLeft;
 const Info = LucideIcons.Info;
 const Play = LucideIcons.Play;
 const SkipForward = LucideIcons.SkipForward;
-const Timer = LucideIcons.Timer;
 const Tv = LucideIcons.Tv;
 
 import AnimePlayer, { type AnimePlayerHandle } from "../components/AnimePlayer";
@@ -19,7 +18,7 @@ import type { Anime, AnimeDetail, PlayableAnime, StreamSource } from "../types";
 
 interface WatchPageProps {
   anime: AnimeDetail;
-  playable: PlayableAnime;
+  playable?: PlayableAnime;
   onBackToDetail: () => void;
   onSelectAnime: (anime: Anime) => void;
 }
@@ -46,17 +45,26 @@ export default function WatchPage({
   const historyRecordedForRef = useRef("");
   const [playlistVideoIds, setPlaylistVideoIds] = useState<string[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [episode, setEpisode] = useState(1);
+  const [streamEpisodes, setStreamEpisodes] = useState<number[]>([]);
   const [playerLoaded, setPlayerLoaded] = useState(false);
   const lib = useLibrary();
 
-  const activeSource = playable.sources?.[playable.defaultSourceIndex ?? 0] as StreamSource | undefined;
+  const sources = playable?.sources;
+  const activeSource = sources?.[playable?.defaultSourceIndex ?? 0] as StreamSource | undefined;
   const label = sourceLabel(activeSource?.provider ?? "unknown");
-  const asAny = activeSource as any;
-  const episodeLabel = `Episode ${activeIndex + 1}`;
+  const youtubeSource = activeSource?.provider === "youtube";
+
+  const titles = useMemo(() => {
+    const list = [anime.title, anime.titleEnglish, ...anime.synonyms];
+    return Array.from(new Set(list.filter((t): t is string => Boolean(t && t.trim()))));
+  }, [anime.title, anime.titleEnglish, anime.synonyms]);
+
+  const episodeLabel = youtubeSource ? `Episode ${activeIndex + 1}` : `Episode ${episode}`;
 
   const sourceKey = activeSource?.provider === "youtube"
     ? `playlist:${(activeSource as any).playlistId ?? (activeSource as any).videoId ?? ""}`
-    : `${activeSource?.provider}:${(activeSource as any).sourceUrl ?? (activeSource as any).videoId ?? (activeSource as any).identifier ?? (activeSource as any).manifestUrl ?? ""}`;
+    : `${activeSource?.provider ?? "stream"}:${(activeSource as any)?.sourceUrl ?? (activeSource as any)?.videoId ?? (activeSource as any)?.identifier ?? (activeSource as any)?.manifestUrl ?? ""}:${episode}`;
 
   const recordHistory = useCallback(
     (positionSeconds?: number) => {
@@ -87,6 +95,10 @@ export default function WatchPage({
     setPlayerLoaded(true);
   }, []);
 
+  const handleEpisodesChange = useCallback((episodes: number[]) => {
+    setStreamEpisodes(episodes);
+  }, []);
+
   const handleProgress = useCallback(
     (positionSeconds: number) => {
       recordHistory(positionSeconds);
@@ -101,7 +113,6 @@ export default function WatchPage({
     [recordHistory]
   );
 
-  const youtubeSource = activeSource?.provider === "youtube";
   const hasNext = youtubeSource && Boolean(playlistVideoIds.length > 1 && activeIndex < playlistVideoIds.length - 1);
 
   const activePlaylistId =
@@ -121,6 +132,9 @@ export default function WatchPage({
   const languageText = activeSource?.provider === "youtube"
     ? (activeSource as any).language
     : undefined;
+
+  const showPlaylistList = youtubeSource && episodeVideos.length > 1;
+  const showScraperList = !showPlaylistList && streamEpisodes.length > 1;
 
   return (
     <div className="space-y-6">
@@ -146,14 +160,19 @@ export default function WatchPage({
       </div>
 
       <AnimePlayer
+        ref={playerHandleRef}
         title={anime.title}
-        episode={1}
+        titles={titles}
+        catalogSources={sources}
+        episode={episode}
         animeId={anime.id}
         malId={undefined}
         startSeconds={lib.historyFor(anime.id, anime.provider)?.positionSeconds}
         autoPlayNext={true}
         onProgress={handleProgress}
         onPlayingChange={handlePlayingChange}
+        onEpisodesChange={handleEpisodesChange}
+        onPlaylistChange={handlePlaylistChange}
         onEpisodeChange={(ep) => {
           setActiveIndex(ep - 1);
         }}
@@ -167,6 +186,8 @@ export default function WatchPage({
           <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--yh-accent-text)]">
             {label}
           </span>
+          <span aria-hidden="true">·</span>
+          <span>Episode {episode}</span>
           {activeSource?.embeddingStatus === "allowed" && (
             <>
               <span aria-hidden="true">·</span>
@@ -174,7 +195,7 @@ export default function WatchPage({
             </>
           )}
           <span aria-hidden="true">·</span>
-          <span>{activeSource?.label ?? "Sumber"}</span>
+          <span>{activeSource?.label ?? "Sumber Sub Indo"}</span>
           {languageText && (
             <>
               <span aria-hidden="true">·</span>
@@ -213,24 +234,68 @@ export default function WatchPage({
         )}
       </section>
 
-      {lib.notice && (
-        <p role="status" className="text-xs text-[var(--yh-text-secondary)]">
-          {lib.notice}
-        </p>
-      )}
-      {lib.user && !lib.library.schemaReady && (
-        <p className="text-xs text-[var(--yh-text-muted)]">
-          Riwayat tontonan belum dapat disimpan karena tabel data pengguna AnimeHub belum
-          tersedia di database.
-        </p>
-      )}
-
-      {youtubeSource && playable.sources.length > 1 && (
+      {showPlaylistList && (
         <EpisodeList
           videos={episodeVideos}
           activeIndex={activeIndex}
           onSelect={(index) => playerHandleRef.current?.playVideoAt(index)}
         />
+      )}
+
+      {showScraperList && (
+        <section
+          aria-labelledby="anime-episode-list-heading"
+          className="rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4"
+        >
+          <h3
+            id="anime-episode-list-heading"
+            className="mb-3 text-sm font-semibold text-[var(--yh-text-primary)]"
+          >
+            Daftar Episode ({streamEpisodes.length})
+          </h3>
+          {streamEpisodes.length > 100 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="anime-episode-select" className="text-xs text-[var(--yh-text-secondary)]">
+                Pilih episode
+              </label>
+              <select
+                id="anime-episode-select"
+                value={episode}
+                onChange={(e) => setEpisode(Number(e.target.value))}
+                className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-sm text-[var(--yh-text-primary)]"
+              >
+                {streamEpisodes.map((ep) => (
+                  <option key={ep} value={ep}>
+                    Episode {ep}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <ol className="grid max-h-72 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+              {streamEpisodes.map((ep) => {
+                const active = ep === episode;
+                return (
+                  <li key={ep}>
+                    <button
+                      type="button"
+                      onClick={() => setEpisode(ep)}
+                      aria-current={active ? "true" : undefined}
+                      className={`flex w-full items-center justify-between gap-2 rounded-[var(--yh-radius-control)] border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] ${
+                        active
+                          ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                          : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
+                      }`}
+                    >
+                      <span>Episode {ep}</span>
+                      {active && <span className="shrink-0 text-xs font-medium">Dipilih</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
       )}
 
       {anime.related.length > 0 && (
@@ -279,8 +344,8 @@ export default function WatchPage({
 
       <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
         <Play className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Video diputar langsung dari sumber resmi. Iklan dari penyumber dapat tetap muncul.
-        AnimeHub tidak melewati pembatasan wilayah, usia, atau izin embed.
+        Video diputar dari sumber resmi atau sumber Sub Indo yang tersedia. Iklan dari penyumber
+        dapat tetap muncul. AnimeHub tidak melewati pembatasan wilayah, usia, atau izin embed.
       </p>
     </div>
   );

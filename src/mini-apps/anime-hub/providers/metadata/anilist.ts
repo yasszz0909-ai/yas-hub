@@ -233,7 +233,7 @@ export interface AniListListParams {
 
 export async function fetchAniListList(params: AniListListParams): Promise<AnimeListResult> {
   const page = Math.max(1, Math.trunc(params.page ?? 1));
-  const perPage = Math.min(24, Math.max(1, Math.trunc(params.perPage ?? 12)));
+  const perPage = Math.min(50, Math.max(1, Math.trunc(params.perPage ?? 12)));
   const variables: Record<string, unknown> = {
     page,
     perPage,

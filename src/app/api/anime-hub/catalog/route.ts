@@ -10,6 +10,7 @@ import {
   isAnimePlayable,
   type AnimeListSort,
 } from "@/mini-apps/anime-hub/services/metadata-service";
+import { getSourceTitleIndex, matchSourceTitle } from "@/lib/anime-stream/catalog-index";
 import type { AnimeListFilters } from "@/mini-apps/anime-hub/types";
 
 const LIST_KINDS: Record<string, AnimeListSort> = {
@@ -52,7 +53,10 @@ export async function GET(request: NextRequest) {
       case "popular":
       case "recent":
       case "ongoing":
-        if (kind === "ongoing") {
+      case "completed":
+        if (kind === "completed") {
+          result = await fetchCatalogAnime("POPULARITY_DESC", page, perPage, { ...filters, status: "completed" });
+        } else if (kind === "ongoing") {
           result = await fetchOngoingAnime(page, perPage);
         } else if (season || year || query || genre) {
           result = await fetchCatalogAnime(sort, page, perPage, filters);
@@ -83,11 +87,18 @@ export async function GET(request: NextRequest) {
         break;
     }
 
-    // Tambahkan flag playable ke setiap item untuk konsumsi klien
-    const itemsWithPlayable = result.items.map((item) => ({
-      ...item,
-      playable: isAnimePlayable(item.provider, item.id),
-    }));
+    // Tambahkan flag playable ke setiap item untuk konsumsi klien:
+    // sumber statis terverifikasi ATAU judul cocok dengan indeks sumber aktif.
+    const index = await getSourceTitleIndex();
+    const itemsWithPlayable = await Promise.all(
+      result.items.map(async (item) => ({
+        ...item,
+        playable:
+          item.status !== "upcoming" &&
+          (isAnimePlayable(item.provider, item.id) ||
+            Boolean(matchSourceTitle([item.title, item.titleEnglish, ...item.synonyms], index))),
+      }))
+    );
 
     return NextResponse.json({
       items: itemsWithPlayable,

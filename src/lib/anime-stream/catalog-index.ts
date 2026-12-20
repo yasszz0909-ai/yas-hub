@@ -1,0 +1,333 @@
+/**
+ * Indeks judul dari sumber streaming aktif (Otakudesu, Samehadaku, Nimegami).
+ *
+ * Dipakai untuk menandai anime katalog AniList sebagai "bisa ditonton" dan
+ * untuk filter "Hanya streaming tersedia". Pencocokan judul memakai aturan
+ * yang sama dengan resolver (normalizeTitle, seasonSignature, titleSimilarity)
+ * supaya badge playable konsisten dengan hasil resolve sebenarnya.
+ *
+ * Indeks di-cache 6 jam di memori server. Kegagalan satu sumber tidak
+ * menggagalkan sumber lain; bila semua gagal, indeks kosong (katalog tetap
+ * memakai sumber statis PLAYABLE_CATALOG).
+ */
+
+import { parseNimegamiSitemap, normalizeTitle, seasonSignature } from "./resolver";
+
+const INDEX_TTL_MS = 6 * 60 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 15000;
+const MATCH_THRESHOLD = 0.55;
+const MATCH_GOOD_ENOUGH = 0.92;
+
+const USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+function envBaseUrl(name: string, fallback: string): string {
+  const raw = (process.env[name] || "").trim();
+  return (raw || fallback).replace(/\/+$/, "");
+}
+
+export type SourceName = "Otakudesu" | "Samehadaku" | "Nimegami";
+
+export interface IndexedSourceTitle {
+  source: SourceName;
+  /** Judul ter-normalisasi (huruf kecil, hanya a-z dan 0-9). */
+  title: string;
+  rawTitle: string;
+  seasonSig: string;
+  bigrams: Map<string, number>;
+}
+
+export interface SourceTitleIndex {
+  entries: IndexedSourceTitle[];
+  exact: Map<string, IndexedSourceTitle>;
+  counts: Record<"otakudesu" | "samehadaku" | "nimegami", number>;
+  fetchedAt: number;
+}
+
+export interface SourceMatch {
+  source: SourceName;
+  title: string;
+  score: number;
+}
+
+function bigrams(value: string): Map<string, number> {
+  const map = new Map<string, number>();
+  for (let i = 0; i < value.length - 1; i++) {
+    const key = value.slice(i, i + 2);
+    map.set(key, (map.get(key) ?? 0) + 1);
+  }
+  return map;
+}
+
+function similarityFromBigrams(
+  na: string,
+  ba: Map<string, number>,
+  nb: string,
+  bb: Map<string, number>
+): number {
+  if (!na || !nb) return 0;
+  if (na === nb) return 1;
+  if (na.length < 2 || nb.length < 2) return 0;
+  let overlap = 0;
+  let totalA = 0;
+  let totalB = 0;
+  for (const count of ba.values()) totalA += count;
+  for (const [key, count] of bb) {
+    totalB += count;
+    overlap += Math.min(ba.get(key) ?? 0, count);
+  }
+  const dice = (2 * overlap) / (totalA + totalB);
+  const containment = na.includes(nb) || nb.includes(na) ? 0.1 : 0;
+  return Math.min(1, dice * 0.9 + containment);
+}
+
+function decodeHtmlTitle(value: string): string {
+  return value
+    .replace(/<[^>]+>/g, "")
+    .replace(/&#8211;/g, "-")
+    .replace(/&#8212;/g, "-")
+    .replace(/&#039;/g, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function titleFromSlug(slug: string): string {
+  return decodeURIComponent(slug)
+    .replace(/-sub-indo(-\d+)?$/i, "")
+    .replace(/-bd$/i, "")
+    .replace(/-/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchWithTimeout(
+  url: string,
+  headers?: Record<string, string>
+): Promise<Response> {
+  return fetch(url, {
+    headers: {
+      "User-Agent": USER_AGENT,
+      Accept: "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+      ...(headers ?? {}),
+    },
+    redirect: "follow",
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+}
+
+/** Ambil slug anime dari sitemap Otakudesu. */
+export function parseOtakudesuSitemapSlugs(xml: string, baseUrl: string): string[] {
+  const baseHost = new URL(baseUrl).hostname;
+  const seen = new Set<string>();
+  const regex = /<loc>([^<]+)<\/loc>/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(xml)) !== null) {
+    let parsed: URL;
+    try {
+      parsed = new URL(match[1].trim());
+    } catch {
+      continue;
+    }
+    if (parsed.hostname !== baseHost) continue;
+    const path = parsed.pathname;
+    const animeMatch = path.match(/^\/anime\/([^/]+)\/?$/);
+    if (!animeMatch) continue;
+    const slug = decodeURIComponent(animeMatch[1]);
+    if (seen.has(slug)) continue;
+    seen.add(slug);
+  }
+  return Array.from(seen);
+}
+
+async function fetchOtakudesuTitles(): Promise<string[]> {
+  const baseUrl = envBaseUrl("OTAKUDESU_BASE_URL", "https://otakudesu.digital");
+  const res = await fetchWithTimeout(`${baseUrl}/sitemap.xml`);
+  if (!res.ok) throw new Error(`Otakudesu sitemap HTTP ${res.status}`);
+  const xml = await res.text();
+  return parseOtakudesuSitemapSlugs(xml, baseUrl).map(titleFromSlug).filter(Boolean);
+}
+
+async function fetchNimegamiTitles(): Promise<string[]> {
+  const baseUrl = envBaseUrl("NIMEGAMI_BASE_URL", "https://nimegami.id");
+  const res = await fetchWithTimeout(`${baseUrl}/sitemap.xml`);
+  if (!res.ok) throw new Error(`Nimegami sitemap HTTP ${res.status}`);
+  const xml = await res.text();
+  return parseNimegamiSitemap(xml, baseUrl)
+    .map((entry) => entry.title)
+    .filter(Boolean);
+}
+
+async function fetchSamehadakuTitles(): Promise<string[]> {
+  const baseUrl = envBaseUrl("SAMEHADAKU_BASE_URL", "https://v1.samehadaku.si");
+  const fields = "link,title";
+  const first = await fetchWithTimeout(
+    `${baseUrl}/wp-json/wp/v2/anime?per_page=100&page=1&_fields=${fields}`,
+    { Accept: "application/json" }
+  );
+  if (!first.ok) throw new Error(`Samehadaku HTTP ${first.status}`);
+  const totalPages = Math.min(
+    30,
+    Math.max(1, Number(first.headers.get("x-wp-totalpages") ?? "1") || 1)
+  );
+  const pages = [await first.json()];
+  if (totalPages > 1) {
+    const rest = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, i) =>
+        fetchWithTimeout(
+          `${baseUrl}/wp-json/wp/v2/anime?per_page=100&page=${i + 2}&_fields=${fields}`,
+          { Accept: "application/json" }
+        )
+          .then((res) => (res.ok ? res.json() : []))
+          .catch(() => [])
+      )
+    );
+    pages.push(...rest);
+  }
+  const titles: string[] = [];
+  for (const page of pages) {
+    if (!Array.isArray(page)) continue;
+    for (const item of page as Array<{ title?: { rendered?: string } }>) {
+      const title = decodeHtmlTitle(item?.title?.rendered ?? "");
+      if (title) titles.push(title);
+    }
+  }
+  return titles;
+}
+
+function buildIndex(sources: {
+  otakudesu: string[];
+  samehadaku: string[];
+  nimegami: string[];
+}): SourceTitleIndex {
+  const entries: IndexedSourceTitle[] = [];
+  const exact = new Map<string, IndexedSourceTitle>();
+  const counts = {
+    otakudesu: sources.otakudesu.length,
+    samehadaku: sources.samehadaku.length,
+    nimegami: sources.nimegami.length,
+  };
+
+  const groups: Array<[SourceName, string[]]> = [
+    ["Otakudesu", sources.otakudesu],
+    ["Samehadaku", sources.samehadaku],
+    ["Nimegami", sources.nimegami],
+  ];
+  for (const [source, titles] of groups) {
+    for (const rawTitle of titles) {
+      const normalized = normalizeTitle(rawTitle);
+      if (!normalized || exact.has(normalized)) continue;
+      const entry: IndexedSourceTitle = {
+        source,
+        title: normalized,
+        rawTitle,
+        seasonSig: seasonSignature(normalized),
+        bigrams: bigrams(normalized),
+      };
+      entries.push(entry);
+      exact.set(normalized, entry);
+    }
+  }
+
+  return { entries, exact, counts, fetchedAt: Date.now() };
+}
+
+let indexCache: SourceTitleIndex | null = null;
+let indexPromise: Promise<SourceTitleIndex> | null = null;
+
+async function buildIndexFromRemote(): Promise<SourceTitleIndex> {
+  const [otakuRes, sameRes, nimeRes] = await Promise.allSettled([
+    fetchOtakudesuTitles(),
+    fetchSamehadakuTitles(),
+    fetchNimegamiTitles(),
+  ]);
+  const pick = (result: PromiseSettledResult<string[]>): string[] =>
+    result.status === "fulfilled" ? result.value : [];
+  return buildIndex({
+    otakudesu: pick(otakuRes),
+    samehadaku: pick(sameRes),
+    nimegami: pick(nimeRes),
+  });
+}
+
+/** Indeks judul sumber (cache 6 jam). Tidak pernah melempar error. */
+export async function getSourceTitleIndex(): Promise<SourceTitleIndex> {
+  const now = Date.now();
+  if (indexCache && now - indexCache.fetchedAt < INDEX_TTL_MS) {
+    return indexCache;
+  }
+  if (!indexPromise) {
+    indexPromise = buildIndexFromRemote()
+      .then((index) => {
+        if (index.entries.length > 0) indexCache = index;
+        return index;
+      })
+      .catch(() => indexCache ?? buildIndex({ otakudesu: [], samehadaku: [], nimegami: [] }))
+      .finally(() => {
+        indexPromise = null;
+      });
+  }
+  return indexPromise;
+}
+
+/**
+ * Cari kecocokan judul anime (judul utama + Inggris + sinonim) ke indeks sumber.
+ * Mengembalikan kecocokan terbaik dengan skor >= 0.55, atau null.
+ */
+export function matchSourceTitle(
+  titles: Array<string | undefined | null>,
+  index: SourceTitleIndex
+): SourceMatch | null {
+  if (index.entries.length === 0) return null;
+  const queries = Array.from(
+    new Set(
+      titles
+        .map((title) => normalizeTitle(title ?? ""))
+        .filter((title) => title.length > 0)
+    )
+  );
+  for (const query of queries) {
+    const hit = index.exact.get(query);
+    if (hit) return { source: hit.source, title: hit.rawTitle, score: 1 };
+  }
+
+  let best: SourceMatch | null = null;
+  for (const query of queries) {
+    const querySig = seasonSignature(query);
+    const queryBigrams = bigrams(query);
+    for (const entry of index.entries) {
+      const maxLength = Math.max(query.length, entry.title.length);
+      if (
+        Math.abs(query.length - entry.title.length) > maxLength * 0.9 &&
+        !query.includes(entry.title) &&
+        !entry.title.includes(query)
+      ) {
+        continue;
+      }
+      let score = similarityFromBigrams(query, queryBigrams, entry.title, entry.bigrams);
+      if (score < 0.3) continue;
+      // Musim/bagian berbeda adalah anime yang berbeda.
+      if (querySig !== entry.seasonSig) score *= 0.45;
+      if (!best || score > best.score) {
+        best = { source: entry.source, title: entry.rawTitle, score };
+      }
+    }
+    if (best && best.score >= MATCH_GOOD_ENOUGH) break;
+  }
+  return best && best.score >= MATCH_THRESHOLD ? best : null;
+}
+
+/** Statistik indeks untuk debug/verifikasi. */
+export function getSourceIndexStats(index: SourceTitleIndex) {
+  return {
+    ...index.counts,
+    uniqueTitles: index.entries.length,
+    fetchedAt: index.fetchedAt,
+  };
+}
+

@@ -25,6 +25,8 @@ export interface Anime {
   popularity?: number;
   format?: string;
   siteUrl?: string;
+  /** Diisi API katalog: true bila judul cocok dengan sumber streaming aktif. */
+  playable?: boolean;
 }
 
 export interface RelatedAnime {

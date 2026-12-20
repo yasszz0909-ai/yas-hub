@@ -13,6 +13,7 @@ import {
   fetchTrendingAnime,
   fetchPopularAnime,
   fetchOngoingAnime,
+  fetchRecentAnime,
   searchAnime,
   type AnimeListResult,
 } from "../services/metadata-service";
@@ -76,16 +77,6 @@ function SectionError({ message, onRetry }: { message: string; onRetry: () => vo
   );
 }
 
-function matchesQuery(anime: Anime, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  const haystack = [anime.title, anime.titleEnglish, anime.titleNative, ...anime.synonyms]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return haystack.includes(q);
-}
-
 export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePageProps) {
   const [queryInput, setQueryInput] = useState("");
   const debouncedQuery = useDebouncedValue(queryInput, 450);
@@ -104,6 +95,7 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
     error: undefined,
   });
   const [reloadToken, setReloadToken] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const hasActiveFilters = Boolean(
     debouncedQuery.trim() || filters.genre || filters.status || filters.year || streamingOnly
@@ -112,48 +104,67 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
   const fetchCatalog = useCallback(async (page: number, append: boolean) => {
     let result: AnimeListResult;
     try {
-      switch (listKind) {
-        case "popular":
-          result = await fetchPopularAnime(page, 24);
-          break;
-        case "ongoing":
-          result = await fetchOngoingAnime(page, 24);
-          break;
-        case "completed":
-          result = await fetchPopularAnime(page, 24); // fallback: popular as completed proxy
-          break;
-        case "recent":
-          result = await fetchTrendingAnime(page, 24); // fallback: trending as recent proxy
-          break;
-        case "trending":
-        default:
-          result = await fetchTrendingAnime(page, 24);
-          break;
-      }
+      if (append) setLoadingMore(true);
+      const q = debouncedQuery.trim();
 
-      // Terapkan filter pencarian / genre / status / tahun di sisi klien
-      // (AniList filter via GraphQL juga didukung di fetchListWithFallback, tetapi
-      //  kita mempertahankan sederhana dengan filter klien untuk stabilitas.)
-      let items = result.items;
-
-      if (debouncedQuery.trim()) {
-        items = items.filter((a) => matchesQuery(a, debouncedQuery));
-      }
-      if (filters.genre) {
-        items = items.filter((a) => a.genres.includes(filters.genre));
-      }
-      if (filters.status === "ongoing" || filters.status === "completed") {
-        items = items.filter((a) => a.status === filters.status);
-      }
-      if (typeof filters.year === "number") {
-        items = items.filter((a) => a.year === filters.year);
-      }
-
-      // Hanya tampilkan anime dengan sumber streaming resmi jika streamingOnly aktif
+      // Mode hanya streaming: pakai endpoint yang memindai katalog AniList dan
+      // hanya mengembalikan judul yang cocok dengan sumber Sub Indo aktif.
       if (streamingOnly) {
-        items = items.filter((a) => Boolean(isPlayable(getPlayableEntry(a.provider, a.id))));
+        const params = new URLSearchParams({ page: String(page), kind: listKind });
+        if (q) params.set("query", q);
+        if (filters.genre) params.set("genre", filters.genre);
+        if (filters.status) params.set("status", filters.status);
+        if (typeof filters.year === "number") params.set("year", String(filters.year));
+        const response = await fetch(`/api/anime-hub/streaming-catalog?${params.toString()}`);
+        if (!response.ok) {
+          throw new Error(`Gagal memuat katalog streaming (HTTP ${response.status})`);
+        }
+        const data = (await response.json()) as {
+          items: Anime[];
+          nextPage: number;
+          hasNextPage: boolean;
+        };
+        setCatalog((prev) => ({
+          status: "ready",
+          items: append ? [...prev.items, ...data.items] : data.items,
+          page: data.nextPage,
+          hasNextPage: data.hasNextPage,
+        }));
+        return;
       }
 
+      const serverFilters = {
+        query: q || undefined,
+        genre: filters.genre || undefined,
+        status: filters.status || undefined,
+        year: typeof filters.year === "number" ? filters.year : undefined,
+      };
+      if (q) {
+        result = await searchAnime(serverFilters, page, 24);
+      } else if (filters.genre || filters.status || typeof filters.year === "number") {
+        result = await fetchCatalogAnime("POPULARITY_DESC", page, 24, serverFilters);
+      } else {
+        switch (listKind) {
+          case "popular":
+            result = await fetchPopularAnime(page, 24);
+            break;
+          case "ongoing":
+            result = await fetchOngoingAnime(page, 24);
+            break;
+          case "completed":
+            result = await fetchCatalogAnime("POPULARITY_DESC", page, 24, { status: "completed" });
+            break;
+          case "recent":
+            result = await fetchRecentAnime(undefined, page, 24);
+            break;
+          case "trending":
+          default:
+            result = await fetchTrendingAnime(page, 24);
+            break;
+        }
+      }
+
+      const items = result.items;
       setCatalog((prev) => ({
         status: "ready",
         items: append ? [...prev.items, ...items] : items,
@@ -161,38 +172,36 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
         hasNextPage: result.hasNextPage,
       }));
     } catch (error) {
-      setCatalog((prev) => ({
-        ...prev,
-        status: "error",
-        error:
-          error instanceof Error
-            ? `Gagal memuat metadata dari AniList GraphQL API: ${error.message}`
-            : "Gagal memuat metadata dari AniList GraphQL API.",
-      }));
+      if (append) {
+        setCatalog((prev) => ({ ...prev, status: "ready" }));
+      } else {
+        setCatalog((prev) => ({
+          ...prev,
+          status: "error",
+          error:
+            error instanceof Error
+              ? `Gagal memuat metadata dari AniList GraphQL API: ${error.message}`
+              : "Gagal memuat metadata dari AniList GraphQL API.",
+        }));
+      }
+    } finally {
+      if (append) setLoadingMore(false);
     }
   }, [listKind, streamingOnly, debouncedQuery, filters.genre, filters.status, filters.year]);
 
   useEffect(() => {
-    let active = true;
-    fetchCatalog(1, false);
-    return () => {
-      active = false;
-    };
-  }, [reloadToken, listKind, streamingOnly, debouncedQuery, filters.genre, filters.status, filters.year, fetchCatalog]);
+    void fetchCatalog(1, false);
+  }, [listKind, streamingOnly, debouncedQuery, filters.genre, filters.status, filters.year, fetchCatalog]);
 
   const loadMore = useCallback(() => {
-    setCatalog((prev) => ({
-      ...prev,
-      status: prev.hasNextPage ? "loading" : prev.status,
-    }));
-    setReloadToken((n) => n + 1);
+    if (!catalog.hasNextPage || loadingMore) return;
     void fetchCatalog(catalog.page + 1, true);
-  }, [catalog.page, fetchCatalog]);
+  }, [catalog.hasNextPage, catalog.page, fetchCatalog, loadingMore]);
 
   const retry = useCallback(() => {
     setCatalog({ status: "loading", items: [], page: 1, hasNextPage: false });
-    setReloadToken((n) => n + 1);
-  }, []);
+    void fetchCatalog(1, false);
+  }, [fetchCatalog]);
 
   useEffect(() => {
     let active = true;
@@ -220,9 +229,11 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
     .slice(0, 8);
 
   const visibleItems = catalog.items;
-  const isLoadingMore = catalog.status === "loading";
+  const isLoadingMore = loadingMore;
   const heroAnime = visibleItems[0];
-  const heroPlayable = heroAnime ? Boolean(isPlayable(getPlayableEntry(heroAnime.provider, heroAnime.id))) : false;
+  const heroPlayable = heroAnime
+    ? (heroAnime.playable ?? Boolean(isPlayable(getPlayableEntry(heroAnime.provider, heroAnime.id))))
+    : false;
 
   return (
     <div className="space-y-8">
@@ -435,7 +446,6 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
                     aria-selected={active}
                     onClick={() => {
                       setListKind(key);
-                      setReloadToken((n) => n + 1);
                     }}
                     className={`rounded-[var(--yh-radius-pill)] border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] ${
                       active
@@ -464,7 +474,8 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
               <span className="bg-emerald-600 text-white rounded px-1.5 py-0.5 text-[10px]">
                 Streaming Tersedia
               </span>{" "}
-              dapat diputar langsung dari playlist resmi YouTube.
+              tersedia di sumber Sub Indo (Otakudesu, Samehadaku, Nimegami). Aktifkan
+              &quot;Hanya streaming tersedia&quot; untuk menjelajah ribuan judul yang bisa ditonton.
             </p>
 
             {visibleItems.length === 0 ? (
@@ -590,9 +601,9 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
 
       <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
         <Star className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Metadata berasal dari AniList GraphQL API. Streaming hanya dari playlist resmi Muse Indonesia
-        yang sudah diverifikasi. Sumber resmi saat ini tersedia untuk wilayah Indonesia; di luar
-        wilayah itu YouTube dapat membatasi video.
+        Metadata berasal dari AniList GraphQL API. Streaming memakai playlist resmi yang sudah
+        diverifikasi (Muse Indonesia) dan sumber Sub Indo otomatis. Sumber resmi tersedia untuk
+        wilayah Indonesia; di luar wilayah itu YouTube dapat membatasi video.
       </p>
     </div>
   );

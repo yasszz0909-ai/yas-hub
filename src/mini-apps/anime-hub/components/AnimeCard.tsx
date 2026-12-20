@@ -11,7 +11,7 @@ interface AnimeCardProps {
 
 export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
   const streaming = getStreamingStatusForAnime(anime);
-  const available = streaming === "available";
+  const available = anime.playable ?? streaming === "available";
 
   return (
     <button

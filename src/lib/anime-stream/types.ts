@@ -3,7 +3,7 @@
  * Digunakan oleh API route dan Frontend AnimePlayer.
  */
 
-export type StreamType = "hls" | "mp4" | "youtube" | "archive" | "proxy";
+export type StreamType = "hls" | "mp4" | "youtube" | "archive" | "proxy" | "embed";
 
 export interface SubtitleTrack {
   label: string;
@@ -25,6 +25,12 @@ export interface StreamResolverResult {
   sources: StreamCandidate[];
   cached: boolean;
   checkedAt: string;
+  /** Daftar nomor episode yang tersedia dari sumber yang cocok. */
+  episodes?: number[];
+  /** Judul anime di sumber yang dipakai (untuk transparansi). */
+  matchedTitle?: string;
+  /** Nama adapter/sumber yang berhasil. */
+  source?: string;
 }
 
 export interface StreamAdapter {
@@ -39,6 +45,8 @@ export interface ResolverOptions {
   title: string;
   episode: number;
   malId?: number;
+  /** Judul alternatif (english, synonyms) untuk pencocokan yang lebih akurat. */
+  titles?: string[];
 }
 
 export interface DomainConfig {

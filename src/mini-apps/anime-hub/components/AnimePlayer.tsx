@@ -11,6 +11,7 @@ import {
 } from "react";
 import * as LucideIcons from "lucide-react";
 import type { StreamCandidate } from "@/lib/anime-stream/types";
+import type { StreamSource } from "@/mini-apps/anime-hub/types";
 import {
   YOUTUBE_PLAYER_STATES,
   buildPlayerVars,
@@ -43,6 +44,10 @@ const Slash = LucideIcons.Slash;
 export interface AnimePlayerProps {
   /** Judul anime (untuk pencarian di resolver) */
   title: string;
+  /** Judul alternatif (english/synonyms) untuk pencarian sumber */
+  titles?: string[];
+  /** Sumber dari katalog terverifikasi (mis. Muse Indonesia) yang dicoba lebih dulu */
+  catalogSources?: StreamSource[];
   /** Nomor episode (1-based) */
   episode: number;
   /** ID anime dari AniList (opsional, untuk pencarian lebih akurat) */
@@ -56,6 +61,8 @@ export interface AnimePlayerProps {
   onProgress?: (positionSeconds: number, durationSeconds: number) => void;
   onPlayingChange?: (playing: boolean) => void;
   onEpisodeChange?: (episode: number) => void;
+  onEpisodesChange?: (episodes: number[]) => void;
+  onPlaylistChange?: (videoIds: string[], index: number) => void;
 }
 
 export interface AnimePlayerHandle {
@@ -67,7 +74,47 @@ export interface AnimePlayerHandle {
 
 type PlayerPhase = "loading" | "ready" | "playing" | "paused" | "ended" | "unavailable" | "error";
 
-type ActiveSourceType = "hls" | "mp4" | "youtube" | "archive" | "proxy" | "none";
+type ActiveSourceType = "hls" | "mp4" | "youtube" | "archive" | "proxy" | "embed" | "none";
+
+type PlayerSource = StreamCandidate & {
+  status: "idle" | "loading" | "active" | "failed";
+  playlistId?: string;
+  videoId?: string;
+  embedUrl?: string;
+};
+
+function toPlayerSource(source: StreamSource, index: number): PlayerSource {
+  const base = {
+    id: `catalog-${index}-${source.provider}`,
+    label: source.label,
+    isSubId: true,
+    quality: source.maxQuality,
+    subtitles: [],
+    status: index === 0 ? ("loading" as const) : ("idle" as const),
+  };
+  if (source.provider === "youtube") {
+    const yt = source as any;
+    return {
+      ...base,
+      type: "youtube",
+      url: source.sourceUrl ?? "",
+      playlistId: yt.playlistId,
+      videoId: yt.videoId,
+    };
+  }
+  if (source.provider === "archive") {
+    const ar = source as any;
+    return {
+      ...base,
+      type: "archive",
+      url: ar.videoUrl ?? ar.embedUrl ?? "",
+      embedUrl: ar.embedUrl,
+    };
+  }
+  const raw = source as any;
+  const url = raw.videoUrl ?? raw.manifestUrl ?? "";
+  return { ...base, type: url.includes(".m3u8") ? "hls" : "mp4", url };
+}
 
 const MAX_AUTO_NEXT_ATTEMPTS = 2;
 const PROGRESS_INTERVAL_MS = 20000;
@@ -197,6 +244,8 @@ async function loadYouTubeIframeApiInternal(): Promise<any> {
 const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function AnimePlayer(
   {
     title,
+    titles,
+    catalogSources,
     episode,
     animeId,
     malId,
@@ -205,6 +254,8 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     onProgress,
     onPlayingChange,
     onEpisodeChange,
+    onEpisodesChange,
+    onPlaylistChange,
   },
   ref
 ) {
@@ -216,7 +267,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const youtubeRef = useRef<any | null>(null);
 
-  const [sources, setSources] = useState<Array<StreamCandidate & { status: "idle" | "loading" | "active" | "failed" }>>([]);
+  const [sources, setSources] = useState<PlayerSource[]>([]);
   const [currentSourceIndex, setCurrentSourceIndex] = useState(0);
   const [phase, setPhase] = useState<PlayerPhase>("loading");
   const [errorMessage, setErrorMessage] = useState<string>("");
@@ -229,21 +280,39 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   const [hasNext, setHasNext] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState(0);
   const [fetchStatus, setFetchStatus] = useState<"idle" | "searching" | "ready" | "failed">("idle");
+  const [levels, setLevels] = useState<{ value: string; label: string }[]>([]);
 
   const countdownTimerRef = useRef<number | null>(null);
   const failoverTimerRef = useRef<number | null>(null);
   const progressTimerRef = useRef<number | null>(null);
   const autoNextAttemptsRef = useRef(0);
 
-  const callbacksRef = useRef({ onProgress, onPlayingChange, onEpisodeChange });
-  callbacksRef.current = { onProgress, onPlayingChange, onEpisodeChange };
+  const callbacksRef = useRef({
+    onProgress,
+    onPlayingChange,
+    onEpisodeChange,
+    onEpisodesChange,
+    onPlaylistChange,
+  });
+  callbacksRef.current = {
+    onProgress,
+    onPlayingChange,
+    onEpisodeChange,
+    onEpisodesChange,
+    onPlaylistChange,
+  };
 
   const activeSource = sources[currentSourceIndex];
   const sourceType: ActiveSourceType = activeSource?.type ?? "none";
   const hasSource = Boolean(activeSource);
-
-  const callbacksRef2 = useRef({ onProgress, onPlayingChange, onEpisodeChange });
-  callbacksRef2.current = { onProgress, onPlayingChange, onEpisodeChange };
+  const activeSourceRef = useRef<PlayerSource | undefined>(activeSource);
+  activeSourceRef.current = activeSource;
+  const autoPlayNextRef = useRef(autoPlayNext);
+  autoPlayNextRef.current = autoPlayNext;
+  const hasNextRef = useRef(hasNext);
+  hasNextRef.current = hasNext;
+  const startSecondsRef = useRef(startSeconds);
+  startSecondsRef.current = startSeconds;
 
   const stopAllTimers = useCallback(() => {
     if (progressTimerRef.current !== null) {
@@ -289,7 +358,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
           const position = videoRef.current.currentTime;
           const duration = videoRef.current.duration;
           if (Number.isFinite(position) && position >= 0) {
-            callbacksRef2.current.onProgress?.(position, Number.isFinite(duration) ? duration : 0);
+            callbacksRef.current.onProgress?.(position, Number.isFinite(duration) ? duration : 0);
           }
         } catch {
           // ignore
@@ -369,7 +438,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     videoRef.current = video;
 
     // Tambahkan subtitle track jika ada
-    const subs = activeSource?.subtitles?.filter((s) => s.url && s.url.trim() !== "") ?? [];
+    const subs = activeSourceRef.current?.subtitles?.filter((s) => s.url && s.url.trim() !== "") ?? [];
     subs.forEach((sub) => {
       const track = document.createElement("track");
       track.kind = "subtitles";
@@ -398,6 +467,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         hlsRef.current = hls;
 
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          setLevels(
+            (hls.levels ?? []).map((level: any, i: number) => ({
+              value: `level-${i}`,
+              label: level.height ? `${level.height}p` : `Level ${i}`,
+            }))
+          );
           setPhase("ready");
           startProgressTimer();
           stopAllTimers();
@@ -419,22 +494,22 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
         video.addEventListener("ended", () => {
           setPhase("ended");
-          callbacksRef2.current.onPlayingChange?.(false);
+          callbacksRef.current.onPlayingChange?.(false);
           stopAllTimers();
-          if (autoPlayNext && hasNext) {
+          if (autoPlayNextRef.current && hasNextRef.current) {
             startAutoPlayNextCountdown();
           }
         });
 
         video.addEventListener("play", () => {
           setPhase("playing");
-          callbacksRef2.current.onPlayingChange?.(true);
+          callbacksRef.current.onPlayingChange?.(true);
           startProgressTimer();
         });
 
         video.addEventListener("pause", () => {
           setPhase("paused");
-          callbacksRef2.current.onPlayingChange?.(false);
+          callbacksRef.current.onPlayingChange?.(false);
           stopAllTimers();
         });
 
@@ -457,20 +532,20 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       });
       video.addEventListener("ended", () => {
         setPhase("ended");
-        callbacksRef2.current.onPlayingChange?.(false);
+        callbacksRef.current.onPlayingChange?.(false);
         stopAllTimers();
-        if (autoPlayNext && hasNext) {
+        if (autoPlayNextRef.current && hasNextRef.current) {
           startAutoPlayNextCountdown();
         }
       });
       video.addEventListener("play", () => {
         setPhase("playing");
-        callbacksRef2.current.onPlayingChange?.(true);
+        callbacksRef.current.onPlayingChange?.(true);
         startProgressTimer();
       });
       video.addEventListener("pause", () => {
         setPhase("paused");
-        callbacksRef2.current.onPlayingChange?.(false);
+        callbacksRef.current.onPlayingChange?.(false);
         stopAllTimers();
       });
       video.addEventListener("error", () => {
@@ -479,10 +554,10 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         startFailoverTimer();
       });
     }
-  }, [activeSource, autoPlayNext, hasNext, startProgressTimer, stopAllTimers, startAutoPlayNextCountdown, startFailoverTimer]);
+  }, [startProgressTimer, stopAllTimers, startAutoPlayNextCountdown, startFailoverTimer]);
 
   const initYouTube = useCallback(async () => {
-    const src = activeSource as any;
+    const src = activeSourceRef.current as any;
     const validPlaylist = src?.playlistId ? src.playlistId : undefined;
     const validVideo = src?.videoId ? src.videoId : undefined;
     if (!validPlaylist && !validVideo) {
@@ -510,31 +585,52 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
           ...buildPlayerVars(Boolean(validPlaylist)),
           ...(validPlaylist ? { list: validPlaylist } : {}),
           origin: window.location.origin,
-          ...(startSeconds && startSeconds > 5 ? { start: Math.floor(startSeconds) } : {}),
+          ...(startSecondsRef.current && startSecondsRef.current > 5 ? { start: Math.floor(startSecondsRef.current) } : {}),
         },
         events: {
           onReady: (event: any) => {
             youtubeRef.current = event.target;
             setPhase("ready");
             stopAllTimers();
-            setVolume(event.target.getVolume());
+            try {
+              setVolume(event.target.getVolume());
+            } catch {
+              // ignore
+            }
+            try {
+              const ids: string[] = event.target.getPlaylist?.() ?? [];
+              const index = event.target.getPlaylistIndex?.() ?? 0;
+              if (ids.length > 0) {
+                setHasNext(ids.length > 1);
+                callbacksRef.current.onPlaylistChange?.(ids, index);
+              }
+            } catch {
+              // ignore
+            }
           },
           onStateChange: (event: any) => {
             const state = event.data;
             if (state === YOUTUBE_PLAYER_STATES.PLAYING) {
               setPhase("playing");
               setErrorMessage("");
-              callbacksRef2.current.onPlayingChange?.(true);
+              callbacksRef.current.onPlayingChange?.(true);
               startProgressTimer();
+              try {
+                const ids: string[] = event.target.getPlaylist?.() ?? [];
+                const index = event.target.getPlaylistIndex?.() ?? 0;
+                if (ids.length > 0) callbacksRef.current.onPlaylistChange?.(ids, index);
+              } catch {
+                // ignore
+              }
             } else if (state === YOUTUBE_PLAYER_STATES.PAUSED) {
               setPhase("paused");
-              callbacksRef2.current.onPlayingChange?.(false);
+              callbacksRef.current.onPlayingChange?.(false);
               stopAllTimers();
             } else if (state === YOUTUBE_PLAYER_STATES.ENDED) {
               setPhase("ended");
-              callbacksRef2.current.onPlayingChange?.(false);
+              callbacksRef.current.onPlayingChange?.(false);
               stopAllTimers();
-              if (autoPlayNext && hasNext) {
+              if (autoPlayNextRef.current && hasNextRef.current) {
                 startAutoPlayNextCountdown();
               }
             }
@@ -551,10 +647,10 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       setErrorMessage(error instanceof Error ? error.message : "Gagal memuat pemutar YouTube.");
       startFailoverTimer();
     }
-  }, [activeSource, startSeconds, autoPlayNext, hasNext, startProgressTimer, stopAllTimers, startAutoPlayNextCountdown, startFailoverTimer]);
+  }, [startProgressTimer, stopAllTimers, startAutoPlayNextCountdown, startFailoverTimer]);
 
   const initArchive = useCallback(() => {
-    const src = activeSource as any;
+    const src = activeSourceRef.current as any;
     const embedUrl = src?.embedUrl;
     const videoUrl = src?.videoUrl;
     if (!embedUrl && !videoUrl) {
@@ -585,10 +681,10 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       setPhase("ready");
       stopAllTimers();
     }
-  }, [activeSource, initVideoElement, stopAllTimers]);
+  }, [initVideoElement, stopAllTimers]);
 
   const initProxy = useCallback(() => {
-    const src = activeSource as any;
+    const src = activeSourceRef.current as any;
     const videoUrl = src?.url;
     const contentType = src?.type ?? "hls";
     if (!videoUrl) {
@@ -597,48 +693,99 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       return;
     }
     initVideoElement(videoUrl, contentType);
-  }, [activeSource, initVideoElement]);
+  }, [initVideoElement]);
+
+  const initEmbed = useCallback(() => {
+    const src = activeSourceRef.current as any;
+    const embedUrl = src?.url || src?.embedUrl;
+    if (!embedUrl) {
+      setPhase("unavailable");
+      setErrorMessage("URL embed video tidak tersedia.");
+      return;
+    }
+    setPhase("loading");
+    setErrorMessage("");
+    if (!containerRef.current) return;
+    const mount = document.createElement("div");
+    mount.className = "h-full w-full";
+    containerRef.current.innerHTML = "";
+    containerRef.current.appendChild(mount);
+    const iframe = document.createElement("iframe");
+    iframe.className = "h-full w-full";
+    iframe.src = embedUrl;
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
+    iframe.loading = "lazy";
+    iframe.setAttribute("referrerpolicy", "origin");
+    mount.appendChild(iframe);
+    setPhase("ready");
+    stopAllTimers();
+  }, [stopAllTimers]);
 
   // Fetch sources dari API saat title/episode berubah
+  const titlesKey = (titles ?? []).join("|");
+  const catalogSourcesRef = useRef<StreamSource[] | undefined>(catalogSources);
+  catalogSourcesRef.current = catalogSources;
+  const catalogKey = useMemo(
+    () =>
+      (catalogSources ?? [])
+        .map((s) => {
+          const raw = s as any;
+          return `${s.provider}:${raw.playlistId ?? raw.videoId ?? raw.videoUrl ?? raw.identifier ?? s.label}`;
+        })
+        .join("|"),
+    [catalogSources]
+  );
+
   useEffect(() => {
     let cancelled = false;
+    const catalog = (catalogSourcesRef.current ?? []).map(toPlayerSource);
     setFetchStatus("searching");
     setPhase("loading");
     setErrorMessage("");
-    setSources([]);
+    setLevels([]);
+    setSources(catalog);
     setCurrentSourceIndex(0);
 
     const fetchSources = async () => {
       try {
         const params = new URLSearchParams({ title, episode: String(episode) });
         if (malId) params.set("malId", String(malId));
+        for (const alt of titlesKey ? titlesKey.split("|") : []) {
+          if (alt && alt !== title) params.append("alt", alt);
+        }
         const res = await fetch(`/api/anime/stream?${params}`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (data.sources && data.sources.length > 0) {
-          if (!cancelled) {
-            setSources(
-              data.sources.map((s: StreamCandidate, i: number) => ({
-                ...s,
-                status: i === 0 ? "loading" : "idle",
-              }))
-            );
-            setCurrentSourceIndex(0);
-            setFetchStatus("ready");
-          }
-        } else {
-          if (!cancelled) {
-            setFetchStatus("failed");
-            setPhase("unavailable");
-            setErrorMessage("Tidak ada sumber stream yang tersedia untuk episode ini.");
-          }
+        if (cancelled) return;
+        const scraped: PlayerSource[] = (Array.isArray(data.sources) ? data.sources : []).map(
+          (s: StreamCandidate, i: number) => ({
+            ...s,
+            status: catalog.length === 0 && i === 0 ? ("loading" as const) : ("idle" as const),
+          })
+        );
+        if (Array.isArray(data.episodes) && data.episodes.length > 0) {
+          callbacksRef.current.onEpisodesChange?.(data.episodes);
         }
-      } catch (err) {
-        if (!cancelled) {
+        const merged = [...catalog, ...scraped];
+        if (merged.length > 0) {
+          setSources(merged);
+          setFetchStatus("ready");
+          if (catalog.length === 0) setCurrentSourceIndex(0);
+        } else {
           setFetchStatus("failed");
           setPhase("unavailable");
-          setErrorMessage(err instanceof Error ? err.message : "Gagal memuat sumber stream.");
+          setErrorMessage("Tidak ada sumber stream yang tersedia untuk episode ini.");
         }
+      } catch (err) {
+        if (cancelled) return;
+        if (catalog.length > 0) {
+          setFetchStatus("ready");
+          return;
+        }
+        setFetchStatus("failed");
+        setPhase("unavailable");
+        setErrorMessage(err instanceof Error ? err.message : "Gagal memuat sumber stream.");
       }
     };
 
@@ -647,20 +794,18 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     return () => {
       cancelled = true;
     };
-  }, [title, episode, malId]);
+  }, [title, episode, malId, titlesKey, catalogKey]);
 
   // Initialize player when source changes
+  const activeSourceKey = activeSource
+    ? `${currentSourceIndex}:${sourceType}:${activeSource.id}:${activeSource.playlistId ?? ""}:${activeSource.url}`
+    : "";
   useEffect(() => {
-    if (!activeSource) return;
+    if (!activeSourceKey) return;
 
     destroyPlayer();
     setPhase("loading");
     setErrorMessage("");
-
-    // Tandai sumber saat ini sebagai loading
-    setSources((prev) =>
-      prev.map((s, i) => (i === currentSourceIndex ? { ...s, status: "loading" } : s))
-    );
 
     switch (sourceType) {
       case "youtube":
@@ -668,6 +813,9 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         break;
       case "archive":
         initArchive();
+        break;
+      case "embed":
+        initEmbed();
         break;
       case "hls":
       case "mp4":
@@ -679,12 +827,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         setErrorMessage("Tipe sumber tidak dikenal.");
         break;
     }
-  }, [sourceType, activeSource, initYouTube, initArchive, initProxy, destroyPlayer]);
+  }, [activeSourceKey, sourceType, initYouTube, initArchive, initProxy, initEmbed, destroyPlayer]);
 
   useEffect(() => {
     return () => {
       stopAllTimers();
-      callbacksRef2.current.onPlayingChange?.(false);
+      callbacksRef.current.onPlayingChange?.(false);
       destroyPlayer();
     };
   }, [stopAllTimers, destroyPlayer]);
@@ -702,7 +850,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     if (youtubeRef.current && typeof youtubeRef.current.playVideoAt === "function") {
       youtubeRef.current.playVideoAt(index);
     }
-  }, [youtubeRef.current]);
+  }, []);
 
   const nextVideo = useCallback(() => {
     if (youtubeRef.current && typeof youtubeRef.current.nextVideo === "function") {
@@ -713,13 +861,13 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         setCurrentSourceIndex(nextIndex);
       }
     }
-  }, [youtubeRef.current, currentSourceIndex, sources.length]);
+  }, [currentSourceIndex, sources.length]);
 
   const previousVideo = useCallback(() => {
     if (youtubeRef.current && typeof youtubeRef.current.previousVideo === "function") {
       youtubeRef.current.previousVideo();
     }
-  }, [youtubeRef.current]);
+  }, []);
 
   const toggleMute = () => {
     if (videoRef.current) {
@@ -778,6 +926,9 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       case "archive":
         initArchive();
         break;
+      case "embed":
+        initEmbed();
+        break;
       case "hls":
       case "mp4":
       case "proxy":
@@ -787,6 +938,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         break;
     }
   };
+
+  useImperativeHandle(
+    ref,
+    () => ({ playVideoAt, nextVideo, previousVideo, reload }),
+    [playVideoAt, nextVideo, previousVideo, reload]
+  );
 
   const controlButton =
     "inline-flex items-center justify-center rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] p-2 text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] disabled:cursor-not-allowed disabled:opacity-40";
@@ -801,15 +958,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     error: "Gagal memuat pemutar",
   };
 
-  const availableQualities = useMemo(() => {
-    if (hlsRef.current && hlsRef.current.levels) {
-      return hlsRef.current.levels.map((l: any, i: number) => ({
-        value: `level-${i}`,
-        label: l.height ? `${l.height}p` : `Level ${i}`,
-      }));
-    }
-    return [];
-  }, [hlsRef.current]);
+  const availableQualities = levels;
 
   const setPlaybackQuality = (q: string) => {
     setQuality(q);
@@ -1146,7 +1295,8 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       )}
 
       <p className="text-xs text-[var(--yh-text-muted)]">
-        Video diputar langsung dari sumber resmi. Iklan dari penyumber dapat tetap muncul.
+        Video diputar dari sumber resmi atau sumber Sub Indo pihak ketiga. Sebagian video
+        dialirkan lewat proxy AnimeHub agar dapat diputar. Iklan dari penyumber dapat tetap muncul.
         AnimeHub tidak melewati pembatasan wilayah, usia, atau izin embed.
       </p>
     </div>
