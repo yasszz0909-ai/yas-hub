@@ -9,6 +9,7 @@ const Play = LucideIcons.Play;
 const SkipForward = LucideIcons.SkipForward;
 const Timer = LucideIcons.Timer;
 const Tv = LucideIcons.Tv;
+
 import AnimePlayer, { type AnimePlayerHandle } from "../components/AnimePlayer";
 import EpisodeList from "../components/EpisodeList";
 import { useLibrary } from "../hooks/useLibrary";
@@ -29,6 +30,7 @@ const sourceLabel = (provider: string): string => {
     case "dailymotion": return "Dailymotion";
     case "archive": return "Internet Archive";
     case "hls": return "HLS Stream";
+    case "proxy": return "Proxy Server";
     default: return "Sumber Streaming";
   }
 };
@@ -48,9 +50,9 @@ export default function WatchPage({
   const lib = useLibrary();
 
   const activeSource = playable.sources?.[playable.defaultSourceIndex ?? 0] as StreamSource | undefined;
-  const episodeLabel = `Video ke-${activeIndex + 1}${(activeSource as any)?.playlistId ? " (playlist)" : ""}`;
   const label = sourceLabel(activeSource?.provider ?? "unknown");
   const asAny = activeSource as any;
+  const episodeLabel = `Episode ${activeIndex + 1}`;
 
   const sourceKey = activeSource?.provider === "youtube"
     ? `playlist:${(activeSource as any).playlistId ?? (activeSource as any).videoId ?? ""}`
@@ -141,14 +143,17 @@ export default function WatchPage({
       </div>
 
       <AnimePlayer
-        ref={playerHandleRef}
-        sources={playable.sources}
-        defaultSourceIndex={playable.defaultSourceIndex}
         title={anime.title}
+        episode={1}
+        animeId={anime.id}
+        malId={undefined}
         startSeconds={lib.historyFor(anime.id, anime.provider)?.positionSeconds}
-        onPlaylistChange={handlePlaylistChange}
+        autoPlayNext={true}
         onProgress={handleProgress}
         onPlayingChange={handlePlayingChange}
+        onEpisodeChange={(ep) => {
+          setActiveIndex(ep - 1);
+        }}
       />
 
       <section aria-labelledby="watch-info-heading" className="space-y-2">
@@ -204,6 +209,18 @@ export default function WatchPage({
           </p>
         )}
       </section>
+
+      {lib.notice && (
+        <p role="status" className="text-xs text-[var(--yh-text-secondary)]">
+          {lib.notice}
+        </p>
+      )}
+      {lib.user && !lib.library.schemaReady && (
+        <p className="text-xs text-[var(--yh-text-muted)]">
+          Riwayat tontonan belum dapat disimpan karena tabel data pengguna AnimeHub belum
+          tersedia di database.
+        </p>
+      )}
 
       {youtubeSource && playable.sources.length > 1 && (
         <EpisodeList

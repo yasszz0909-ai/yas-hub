@@ -1,0 +1,76 @@
+/**
+ * AnimeHub Stream Resolver API
+ * Endpoint: GET /api/anime/stream?title=<judul>&episode=<no>&malId=<opsional>
+ *
+ * Mengembalikan daftar sumber stream (.m3u8 / .mp4 / YouTube) yang sudah
+ * melalui proxy CORS, siap diputar oleh Artplayer + HLS.js di frontend.
+ */
+
+import { NextRequest, NextResponse } from "next/server";
+import { resolveAnimeStream } from "@/lib/anime-stream/resolver";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const title = searchParams.get("title");
+    const episodeRaw = searchParams.get("episode");
+    const malIdRaw = searchParams.get("malId");
+
+    if (!title || title.trim() === "") {
+      return NextResponse.json(
+        { error: "Parameter 'title' wajib diisi" },
+        { status: 400 }
+      );
+    }
+
+    const episode = episodeRaw ? parseInt(episodeRaw, 10) : 1;
+    if (isNaN(episode) || episode < 1) {
+      return NextResponse.json(
+        { error: "Parameter 'episode' harus berupa angka positif" },
+        { status: 400 }
+      );
+    }
+
+    const malId = malIdRaw ? parseInt(malIdRaw, 10) : undefined;
+
+    const result = await resolveAnimeStream({
+      title: title.trim(),
+      episode,
+      malId,
+    });
+
+    return NextResponse.json(result, {
+      headers: {
+        "Cache-Control": "public, max-age=10800", // 3 jam
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+      },
+    });
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error: error instanceof Error ? error.message : "Gagal resolve stream",
+        sources: [],
+        cached: false,
+        checkedAt: new Date().toISOString(),
+      },
+      { status: 500 }
+    );
+  }
+}
+
+export async function OPTIONS() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Max-Age": "86400",
+    },
+  });
+}
