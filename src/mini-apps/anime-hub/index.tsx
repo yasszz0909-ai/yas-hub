@@ -5,6 +5,7 @@ import ExplorePage from "./pages/ExplorePage";
 import AnimeDetailPage from "./pages/AnimeDetailPage";
 import WatchPage from "./pages/WatchPage";
 import SeasonPage from "./pages/SeasonPage";
+import WatchlistUpdates from "./components/WatchlistUpdates";
 import type { Anime, AnimeDetail, PlayableAnime } from "./types";
 
 export default function AnimeHubApp() {
@@ -48,7 +49,8 @@ export default function AnimeHubApp() {
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full space-y-6">
+      <WatchlistUpdates onSelectAnime={handleSelectAnime} />
       {currentView === "explore" && (
         <ExplorePage
           onSelectAnime={handleSelectAnime}

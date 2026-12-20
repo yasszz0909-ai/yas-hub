@@ -196,8 +196,7 @@ export default function SeasonPage({ onSelectAnime, onBack }: SeasonPageProps) {
       )}
 
       <p className="text-xs text-[var(--yh-text-muted)]">
-        Data jadwal rilis dari AniList GraphQL API. Anime dengan sumber streaming resmi
-        ditandai badge di kartu.
+        Data jadwal rilis dari AniList GraphQL API. Anime yang bisa ditonton ditandai badge di kartu.
       </p>
     </div>
   );

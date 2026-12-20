@@ -63,8 +63,8 @@ export default function EpisodeList({ videos, activeIndex, onSelect }: EpisodeLi
       </ol>
       <p className="mt-3 text-xs text-[var(--yh-text-muted)]">
         {hasTitles
-          ? "Judul video diambil dari sumber resmi. Urutan mengikuti playlist resmi di YouTube."
-          : "Urutan mengikuti playlist resmi di YouTube. Judul video belum tersedia tanpa YouTube Data API, jadi ditampilkan sebagai Video ke-N tanpa ditebak."}
+          ? "Urutan episode mengikuti daftar yang tersedia."
+          : "Urutan episode mengikuti daftar yang tersedia. Judul episode belum tersedia, jadi ditampilkan sebagai Video ke-N."}
       </p>
     </section>
   );

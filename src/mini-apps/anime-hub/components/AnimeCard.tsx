@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, Search, Tv } from "lucide-react";
+import { Play, Tv } from "lucide-react";
 import type { Anime } from "../types";
 import { getStreamingStatusForAnime } from "../catalog/playable-catalog";
 
@@ -17,9 +17,7 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
     <button
       type="button"
       onClick={() => onSelect(anime)}
-      aria-label={`Lihat detail ${anime.title}. ${
-        available ? "Streaming tersedia." : "Cari di YouTube."
-      }`}
+      aria-label={`Lihat detail ${anime.title}.`}
       className="group flex h-full w-full flex-col overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left shadow-[var(--yh-shadow-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[var(--yh-bg-muted)]">
@@ -39,20 +37,12 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
             <span className="text-xs">Poster tidak tersedia</span>
           </div>
         )}
-        <span
-          className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] px-2 py-0.5 text-[10px] font-semibold ${
-            available
-              ? "bg-emerald-600 text-white"
-              : "bg-amber-500/15 text-amber-800 dark:text-amber-200"
-          }`}
-        >
-          {available ? (
+        {available && (
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">
             <Play className="h-3 w-3" aria-hidden="true" />
-          ) : (
-            <Search className="h-3 w-3" aria-hidden="true" />
-          )}
-          {available ? "Streaming Tersedia" : "Tersedia di YouTube"}
-        </span>
+            Streaming Tersedia
+          </span>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <span className="line-clamp-2 text-sm font-semibold text-[var(--yh-text-primary)]">

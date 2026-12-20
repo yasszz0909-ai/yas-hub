@@ -6,14 +6,13 @@ import {
   ArrowLeft,
   Bookmark,
   Clock,
-  Heart,
   Play,
-  Search,
   Star,
   Tv,
 } from "lucide-react";
-import { getPlayableEntry, isPlayable } from "../catalog/playable-catalog";
+import { getPlayableEntry } from "../catalog/playable-catalog";
 import { AnimeDetailSkeleton } from "../components/AnimeSkeleton";
+import PersonalRecommendations from "../components/PersonalRecommendations";
 import { useLibrary } from "../hooks/useLibrary";
 import { fetchAnimeDetail } from "../services/metadata-service";
 import type { Anime, AnimeDetail, PlayableAnime } from "../types";
@@ -56,28 +55,9 @@ export default function AnimeDetailPage({
 
   const current = detail ?? anime;
   const playable = getPlayableEntry(current.provider, current.id);
-  const staticPlayable = Boolean(playable && isPlayable(playable));
-  const dynamicPlayable = Boolean(current.playable ?? anime.playable);
-  const verifiedPlayable = staticPlayable || dynamicPlayable;
   const canWatch = current.status !== "upcoming";
-  const streamingLabel = verifiedPlayable
-    ? "Streaming Tersedia"
-    : canWatch
-      ? "Sumber Sub Indo (otomatis)"
-      : "Belum Tersedia";
-
-  const sourceLabel = (provider: string): string => {
-    switch (provider) {
-      case "youtube": return "YouTube";
-      case "dailymotion": return "Dailymotion";
-      case "archive": return "Internet Archive";
-      case "hls": return "HLS Stream";
-      default: return provider;
-    }
-  };
 
   const inWatchlist = lib.isSaved("watchlist", current.id, current.provider);
-  const inFavorites = lib.isSaved("favorites", current.id, current.provider);
 
   return (
     <div className="space-y-6">
@@ -199,27 +179,6 @@ export default function AnimeDetailPage({
               <Bookmark className="h-4 w-4" fill={inWatchlist ? "currentColor" : "none"} aria-hidden="true" />
               {inWatchlist ? "Di Watchlist" : "Tambahkan ke Watchlist"}
             </button>
-            <button
-              type="button"
-              onClick={() =>
-                void lib.toggle("favorites", {
-                  id: current.id,
-                  provider: current.provider,
-                  title: current.title,
-                  coverImage: current.coverImage,
-                })
-              }
-              disabled={lib.busy}
-              aria-pressed={inFavorites}
-              className={`inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60 ${
-                inFavorites
-                  ? "border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-300"
-                  : "border-[var(--yh-border-surface)] text-[var(--yh-text-primary)] hover:border-rose-500/60"
-              }`}
-            >
-              <Heart className="h-4 w-4" fill={inFavorites ? "currentColor" : "none"} aria-hidden="true" />
-              {inFavorites ? "Favorit" : "Favoritkan"}
-            </button>
           </div>
 
           {lib.notice && (
@@ -229,8 +188,7 @@ export default function AnimeDetailPage({
           )}
           {!lib.user && !lib.authLoading && (
             <p className="text-xs text-[var(--yh-text-muted)]">
-              Masuk dengan Google untuk menyimpan Watchlist, Favorit, dan riwayat tontonan ke akun
-              Yas-Hub.
+              Masuk dengan Google untuk menyimpan Watchlist dan riwayat tontonan ke akun Yas-Hub.
             </p>
           )}
         </div>
@@ -246,167 +204,25 @@ export default function AnimeDetailPage({
         </p>
       </section>
 
-      {/* Streaming source */}
+      {/* Tonton */}
       <section
-        aria-labelledby="anime-streaming-heading"
+        aria-label="Tonton anime"
         className="rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4"
       >
-        <h3 id="anime-streaming-heading" className="mb-2 text-base font-semibold text-[var(--yh-text-primary)]">
-          Sumber Streaming Resmi
-        </h3>
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-[var(--yh-radius-pill)] px-3 py-1 text-xs font-semibold ${
-            verifiedPlayable
-              ? "bg-emerald-600 text-white"
-              : "bg-[var(--yh-bg-muted)] text-[var(--yh-text-secondary)]"
-          }`}
-        >
-          {streamingLabel}
-        </span>
-
-        {staticPlayable && playable ? (
-          <div className="mt-4 space-y-3">
-            <dl className="grid gap-2 text-sm sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <dt className="text-xs text-[var(--yh-text-muted)]">Sumber Streaming Tersedia</dt>
-                <dd className="text-[var(--yh-text-primary)] flex flex-wrap gap-2">
-                  {playable.sources.map((src, i) => (
-                    <span
-                      key={i}
-                      className={`inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] px-2 py-0.5 text-[10px] font-semibold ${
-                        src.embeddingStatus === "allowed"
-                          ? "bg-emerald-600/15 text-emerald-800 dark:text-emerald-200"
-                          : "bg-amber-500/15 text-amber-800 dark:text-amber-200"
-                      }`}
-                    >
-                      {sourceLabel(src.provider)} {i + 1}
-                      {src.embeddingStatus === "allowed" && (
-                        <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                      )}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-              {playable.sources.map((src, i) => (
-                <>
-                  <div key={i} className="sm:col-span-2 border-t border-[var(--yh-border-surface)] pt-2">
-                    <dt className="text-xs text-[var(--yh-text-muted)]">Sumber {i + 1}</dt>
-                    <dd className="text-[var(--yh-text-primary)]">{src.label}</dd>
-                  </div>
-                  <div key={`lang-${i}`} className="sm:col-span-2">
-                    <dt className="text-xs text-[var(--yh-text-muted)]">Bahasa</dt>
-                    <dd className="text-[var(--yh-text-primary)]">
-                      {(src as any).language === "id" ? "Indonesia" : (src as any).language || "Tidak diketahui"}
-                    </dd>
-                  </div>
-                  <div key={`region-${i}`} className="sm:col-span-2">
-                    <dt className="text-xs text-[var(--yh-text-muted)]">Wilayah</dt>
-                    <dd className="text-[var(--yh-text-primary)]">
-                      {src.regionAvailability && src.regionAvailability.length > 0
-                        ? src.regionAvailability.join(", ")
-                        : "Tidak dibatasi"}
-                    </dd>
-                  </div>
-                  <div key={`embed-${i}`} className="sm:col-span-2">
-                    <dt className="text-xs text-[var(--yh-text-muted)]">Status Embed</dt>
-                    <dd className="text-[var(--yh-text-primary)]">
-                      {src.embeddingStatus === "allowed" ? "Diizinkan" : src.embeddingStatus}
-                    </dd>
-                  </div>
-                  <div key={`license-${i}`} className="sm:col-span-2">
-                    <dt className="text-xs text-[var(--yh-text-muted)]">Lisensi</dt>
-                    <dd className="text-[var(--yh-text-primary)]">
-                      {src.licenseVerification === "verified" ? "Terverifikasi" : "Belum diverifikasi"}
-                    </dd>
-                  </div>
-                  {src.sourceUrl && (
-                    <div key={`url-${i}`} className="sm:col-span-2">
-                      <dt className="text-xs text-[var(--yh-text-muted)]">Tautan Sumber</dt>
-                      <dd className="text-[var(--yh-text-primary)]">
-                        <a
-                          href={src.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-medium text-[var(--yh-accent-text)] hover:underline break-all"
-                        >
-                          Buka sumber asli
-                        </a>
-                      </dd>
-                    </div>
-                  )}
-                </>
-              ))}
-              <div className="sm:col-span-2">
-                <dt className="text-xs text-[var(--yh-text-muted)]">Sumber Default</dt>
-                <dd className="text-[var(--yh-text-primary)]">
-                  {sourceLabel(
-                    playable.sources[playable.defaultSourceIndex ?? 0]?.provider ?? "tidak diketahui"
-                  )}
-                </dd>
-              </div>
-            </dl>
-            <p className="text-xs text-[var(--yh-text-muted)]">
-              Pilih sumber di pemutar video di halaman tonton. Sumber dengan lingkaran hijau
-              dapat diputar langsung di dalam website.
-            </p>
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => detail && onWatch(detail, playable)}
-                disabled={!detail}
-                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
-              >
-                <Play className="h-4 w-4" aria-hidden="true" />
-                Tonton Sekarang
-              </button>
-            </div>
-          </div>
-        ) : dynamicPlayable ? (
-          <div className="mt-3 space-y-2">
-            <p className="text-sm text-[var(--yh-text-secondary)]">
-              Judul ini tersedia di sumber Sub Indo (Otakudesu, Samehadaku, Nimegami). AnimeHub
-              akan mencari episode dan tautan video otomatis saat Anda menekan Tonton.
-            </p>
-            <button
-              type="button"
-              onClick={() => detail && onWatch(detail, playable)}
-              disabled={!detail}
-              className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
-            >
-              <Play className="h-4 w-4" aria-hidden="true" />
-              Tonton Sekarang
-            </button>
-          </div>
+        {canWatch ? (
+          <button
+            type="button"
+            onClick={() => detail && onWatch(detail, playable)}
+            disabled={!detail}
+            className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
+          >
+            <Play className="h-4 w-4" aria-hidden="true" />
+            Tonton Sekarang
+          </button>
         ) : (
-          <div className="mt-3 space-y-2">
-            <p className="text-sm text-[var(--yh-text-secondary)]">
-              {canWatch
-                ? "Sumber streaming resmi belum tersedia untuk judul ini. AnimeHub akan mencari sumber Sub Indo otomatis saat Anda menekan Tonton."
-                : "Anime ini belum dirilis, jadi belum ada episode yang bisa ditonton."}
-            </p>
-            {canWatch && (
-              <button
-                type="button"
-                onClick={() => detail && onWatch(detail, playable)}
-                disabled={!detail}
-                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
-              >
-                <Play className="h-4 w-4" aria-hidden="true" />
-                Tonton Sekarang
-              </button>
-            )}
-            <div>
-              <a
-                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(current.title + " anime sub indo")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-accent-text)] hover:bg-[var(--yh-bg-muted)]"
-              >
-                <Search className="h-4 w-4" aria-hidden="true" />
-                Cari di YouTube
-              </a>
-            </div>
-          </div>
+          <p className="text-sm text-[var(--yh-text-secondary)]">
+            Anime ini belum dirilis, jadi belum ada episode yang bisa ditonton.
+          </p>
         )}
       </section>
 
@@ -421,6 +237,14 @@ export default function AnimeDetailPage({
           {error} Menampilkan data dasar dari kartu katalog.
         </div>
       )}
+
+      <PersonalRecommendations
+        onSelectAnime={onSelectAnime}
+        seedGenres={current.genres}
+        seedAnimeId={current.id}
+        excludeIds={detail?.related.map((rel) => rel.id)}
+        limit={8}
+      />
 
       {/* Related titles */}
       {detail && detail.related.length > 0 && (

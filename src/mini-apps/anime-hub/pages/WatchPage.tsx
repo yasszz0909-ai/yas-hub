@@ -4,7 +4,6 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import * as LucideIcons from "lucide-react";
 
 const ArrowLeft = LucideIcons.ArrowLeft;
-const Info = LucideIcons.Info;
 const Play = LucideIcons.Play;
 const SkipForward = LucideIcons.SkipForward;
 const Tv = LucideIcons.Tv;
@@ -22,17 +21,6 @@ interface WatchPageProps {
   onBackToDetail: () => void;
   onSelectAnime: (anime: Anime) => void;
 }
-
-const sourceLabel = (provider: string): string => {
-  switch (provider) {
-    case "youtube": return "YouTube Resmi";
-    case "dailymotion": return "Dailymotion";
-    case "archive": return "Internet Archive";
-    case "hls": return "HLS Stream";
-    case "proxy": return "Proxy Server";
-    default: return "Sumber Streaming";
-  }
-};
 
 export default function WatchPage({
   anime,
@@ -52,7 +40,6 @@ export default function WatchPage({
 
   const sources = playable?.sources;
   const activeSource = sources?.[playable?.defaultSourceIndex ?? 0] as StreamSource | undefined;
-  const label = sourceLabel(activeSource?.provider ?? "unknown");
   const youtubeSource = activeSource?.provider === "youtube";
 
   const titles = useMemo(() => {
@@ -129,10 +116,6 @@ export default function WatchPage({
     [activePlaylistId, playlistVideoIds]
   );
 
-  const languageText = activeSource?.provider === "youtube"
-    ? (activeSource as any).language
-    : undefined;
-
   const showPlaylistList = youtubeSource && episodeVideos.length > 1;
   const showScraperList = !showPlaylistList && streamEpisodes.length > 1;
 
@@ -184,43 +167,9 @@ export default function WatchPage({
         </h2>
         <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--yh-text-secondary)]">
           <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--yh-accent-text)]">
-            {label}
+            Episode {episode}
           </span>
-          <span aria-hidden="true">·</span>
-          <span>Episode {episode}</span>
-          {activeSource?.embeddingStatus === "allowed" && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>Bisa diputar di dalam website</span>
-            </>
-          )}
-          <span aria-hidden="true">·</span>
-          <span>{activeSource?.label ?? "Sumber Sub Indo"}</span>
-          {languageText && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>Bahasa: {languageText}</span>
-            </>
-          )}
         </p>
-        {activeSource?.regionAvailability && activeSource.regionAvailability.length > 0 && (
-          <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            Ketersediaan wilayah: {activeSource.regionAvailability.join(", ")}. Di luar wilayah ini
-            video dapat dibatasi oleh penyumber. Jika video tidak dapat diputar, coba sumber lain
-            atau buka tautan sumber asli.
-          </p>
-        )}
-        {activeSource?.sourceUrl && (
-          <a
-            href={activeSource.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block text-xs font-medium text-[var(--yh-accent-text)] hover:underline"
-          >
-            Buka sumber asli di tab baru
-          </a>
-        )}
         {lib.notice && (
           <p role="status" className="text-xs text-[var(--yh-text-secondary)]">
             {lib.notice}
@@ -344,8 +293,7 @@ export default function WatchPage({
 
       <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
         <Play className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Video diputar dari sumber resmi atau sumber Sub Indo yang tersedia. Iklan dari penyumber
-        dapat tetap muncul. AnimeHub tidak melewati pembatasan wilayah, usia, atau izin embed.
+        Video diputar lewat pemutar AnimeHub. Iklan dari pihak ketiga dapat tetap muncul.
       </p>
     </div>
   );

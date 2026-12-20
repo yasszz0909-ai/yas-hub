@@ -1,0 +1,117 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  fetchAniListCatalog,
+  fetchAniListList,
+} from "@/mini-apps/anime-hub/providers/metadata/anilist";
+import { isAnimePlayable } from "@/mini-apps/anime-hub/services/metadata-service";
+import { getSourceTitleIndex, matchSourceTitle } from "@/lib/anime-stream/catalog-index";
+import type { Anime } from "@/mini-apps/anime-hub/types";
+
+export const dynamic = "force-dynamic";
+
+interface RecommendationBody {
+  historyIds?: number[];
+  genres?: string[];
+  excludeIds?: number[];
+  limit?: number;
+}
+
+function cleanIds(value: unknown, max: number): number[] {
+  if (!Array.isArray(value)) return [];
+  return Array.from(
+    new Set(
+      value.filter(
+        (id): id is number => typeof id === "number" && Number.isInteger(id) && id > 0
+      )
+    )
+  ).slice(0, max);
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = (await request.json().catch(() => ({}))) as RecommendationBody;
+    const historyIds = cleanIds(body.historyIds, 20);
+    const seedGenres = Array.isArray(body.genres)
+      ? body.genres
+          .filter((g): g is string => typeof g === "string" && g.trim() !== "")
+          .map((g) => g.trim())
+          .slice(0, 6)
+      : [];
+    const excludeIds = new Set<number>([...historyIds, ...cleanIds(body.excludeIds, 60)]);
+    const limit = Math.min(20, Math.max(1, Math.trunc(Number(body.limit ?? 8)) || 8));
+
+    // Ambil genre dari judul yang pernah ditonton.
+    let historyItems: Anime[] = [];
+    if (historyIds.length > 0) {
+      try {
+        historyItems = (await fetchAniListCatalog(historyIds)).items;
+      } catch {
+        historyItems = [];
+      }
+    }
+
+    // Bobot: genre judul yang sedang dibuka lebih kuat, lalu genre dari riwayat tontonan.
+    const weights = new Map<string, number>();
+    for (const genre of seedGenres) {
+      weights.set(genre, (weights.get(genre) ?? 0) + 2);
+    }
+    for (const item of historyItems) {
+      for (const genre of item.genres) {
+        weights.set(genre, (weights.get(genre) ?? 0) + 1);
+      }
+    }
+
+    const topGenres = Array.from(weights.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 3)
+      .map(([genre]) => genre);
+
+    if (topGenres.length === 0) {
+      return NextResponse.json({ items: [], genres: [] });
+    }
+
+    const candidates = new Map<number, { item: Anime; score: number }>();
+
+    for (const genre of topGenres) {
+      try {
+        const result = await fetchAniListList({
+          genre,
+          page: 1,
+          perPage: 24,
+          sort: "POPULARITY_DESC",
+        });
+        for (const item of result.items) {
+          if (item.status === "upcoming" || excludeIds.has(item.id)) continue;
+          const matchCount = topGenres.filter((g) => item.genres.includes(g)).length;
+          const score = matchCount * 1000 + (item.popularity ?? 0) / 100;
+          const existing = candidates.get(item.id);
+          if (!existing || score > existing.score) {
+            candidates.set(item.id, { item, score });
+          }
+        }
+      } catch {
+        // Satu genre gagal tidak menggagalkan genre lain.
+      }
+    }
+
+    const ranked = Array.from(candidates.values())
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit);
+
+    const index = await getSourceTitleIndex();
+    const items = ranked.map(({ item }) => ({
+      ...item,
+      playable:
+        item.status !== "upcoming" &&
+        (isAnimePlayable(item.provider, item.id) ||
+          Boolean(matchSourceTitle([item.title, item.titleEnglish, ...item.synonyms], index))),
+    }));
+
+    return NextResponse.json({ items, genres: topGenres });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Gagal memuat rekomendasi" },
+      { status: 500 }
+    );
+  }
+}

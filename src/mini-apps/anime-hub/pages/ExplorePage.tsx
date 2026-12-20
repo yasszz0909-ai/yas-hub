@@ -6,6 +6,7 @@ import AnimeCard from "../components/AnimeCard";
 import AnimeFilters from "../components/AnimeFilters";
 import AnimeSearch from "../components/AnimeSearch";
 import AnimeSkeleton from "../components/AnimeSkeleton";
+import PersonalRecommendations from "../components/PersonalRecommendations";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useLibrary } from "../hooks/useLibrary";
 import {
@@ -17,11 +18,7 @@ import {
   searchAnime,
   type AnimeListResult,
 } from "../services/metadata-service";
-import {
-  STREAMING_STATUS_LABELS,
-  getPlayableEntry,
-  isPlayable,
-} from "../catalog/playable-catalog";
+import { STREAMING_STATUS_LABELS } from "../catalog/playable-catalog";
 import { searchArchiveAnime, type ArchiveAnime } from "../providers/streaming/internet-archive";
 import type { Anime, AnimeListFilters } from "../types";
 
@@ -231,9 +228,6 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
   const visibleItems = catalog.items;
   const isLoadingMore = loadingMore;
   const heroAnime = visibleItems[0];
-  const heroPlayable = heroAnime
-    ? (heroAnime.playable ?? Boolean(isPlayable(getPlayableEntry(heroAnime.provider, heroAnime.id))))
-    : false;
 
   return (
     <div className="space-y-8">
@@ -338,6 +332,8 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
         </section>
       )}
 
+      <PersonalRecommendations onSelectAnime={onSelectAnime} limit={10} />
+
       {catalog.status === "loading" && (
         <section aria-label="Memuat katalog" className="space-y-4">
           <div className="h-56 animate-pulse rounded-[var(--yh-radius-card)] bg-[var(--yh-bg-muted)]/70 sm:h-72" />
@@ -398,23 +394,7 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
                   >
                     Lihat Detail
                   </button>
-                  {heroPlayable && (
-                    <span className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-emerald-600 px-3 py-1 text-xs font-semibold">
-                      <Play className="h-3 w-3" aria-hidden="true" />
-                      Streaming Tersedia
-                    </span>
-                  )}
-                  {!heroPlayable && (
-                    <a
-                      href={`https://www.youtube.com/results?search_query=${encodeURIComponent(heroAnime.title)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-3 py-1 text-xs font-medium text-[var(--yh-text-secondary)] hover:bg-[var(--yh-border-surface)]"
-                    >
-                      <Play className="h-3 w-3" aria-hidden="true" />
-                      Cari di YouTube
-                    </a>
-                  )}
+
                 </div>
               </div>
             </section>
@@ -474,7 +454,7 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
               <span className="bg-emerald-600 text-white rounded px-1.5 py-0.5 text-[10px]">
                 Streaming Tersedia
               </span>{" "}
-              tersedia di sumber Sub Indo (Otakudesu, Samehadaku, Nimegami). Aktifkan
+              dapat ditonton langsung di AnimeHub. Aktifkan
               &quot;Hanya streaming tersedia&quot; untuk menjelajah ribuan judul yang bisa ditonton.
             </p>
 
@@ -532,7 +512,7 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
             className="flex items-center gap-2 text-lg font-semibold text-[var(--yh-text-primary)]"
           >
             <Globe className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
-            Gratis Ditonton · Internet Archive
+            Gratis Ditonton
           </h2>
           <span className="text-xs text-[var(--yh-text-muted)]">
             Film anime domain publik / Creative Commons
@@ -541,7 +521,7 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
         {freeWatch.status === "loading" && <AnimeSkeleton count={4} />}
         {freeWatch.status === "error" && (
           <SectionError
-            message={`Internet Archive: ${freeWatch.error || "gagal dimuat."}`}
+            message={freeWatch.error || "Gagal dimuat."}
             onRetry={() => {
               setFreeWatch({ status: "loading", items: [] });
               setReloadToken((n) => n + 1);
@@ -551,7 +531,7 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
         {freeWatch.status === "ready" && freeWatch.items.length === 0 && (
           <div className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/50 p-6 text-center">
             <p className="text-sm text-[var(--yh-text-secondary)]">
-              Belum ada judul anime gratis yang ditemukan di Internet Archive.
+              Belum ada judul anime gratis yang ditemukan.
             </p>
           </div>
         )}
@@ -594,16 +574,15 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
           </div>
         )}
         <p className="text-xs text-[var(--yh-text-muted)]">
-          Diputar lewat pemutar resmi archive.org. Judul dengan lisensi belum jelas ditandai
-          &quot;Perlu Review Lisensi&quot; dan tidak dianggap pasti legal sampai diverifikasi.
+          Judul dengan lisensi belum jelas ditandai &quot;Perlu Review Lisensi&quot; dan tidak
+          dianggap pasti legal sampai diverifikasi.
         </p>
       </section>
 
       <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
         <Star className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Metadata berasal dari AniList GraphQL API. Streaming memakai playlist resmi yang sudah
-        diverifikasi (Muse Indonesia) dan sumber Sub Indo otomatis. Sumber resmi tersedia untuk
-        wilayah Indonesia; di luar wilayah itu YouTube dapat membatasi video.
+        Metadata berasal dari AniList GraphQL API. Streaming tersedia untuk judul yang ditandai
+        badge &quot;Streaming Tersedia&quot;.
       </p>
     </div>
   );

@@ -262,6 +262,77 @@ export async function fetchAniListList(params: AniListListParams): Promise<Anime
   };
 }
 
+const AIRING_QUERY = `
+  query ($ids: [Int]) {
+    Page(page: 1, perPage: 50) {
+      media(type: ANIME, id_in: $ids, isAdult: false) {
+        id
+        title { romaji english }
+        coverImage { large medium }
+        status
+        episodes
+        nextAiringEpisode { episode airingAt }
+      }
+    }
+  }
+`;
+
+export interface AniListAiringInfo {
+  id: number;
+  title?: string;
+  coverImage?: string;
+  status?: string;
+  episodes?: number;
+  nextEpisode?: number;
+  nextEpisodeAt?: number;
+  /** Episode terbaru yang sudah tayang (0 jika belum ada). */
+  latestEpisode: number;
+}
+
+export async function fetchAniListAiringInfo(ids: number[]): Promise<AniListAiringInfo[]> {
+  const cleanIds = Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0)));
+  if (cleanIds.length === 0) return [];
+
+  const data = await anilistRequest<{
+    Page?: {
+      media?: Array<{
+        id?: number;
+        title?: { romaji?: string | null; english?: string | null };
+        coverImage?: { large?: string | null; medium?: string | null };
+        status?: string | null;
+        episodes?: number | null;
+        nextAiringEpisode?: { episode?: number | null; airingAt?: number | null } | null;
+      }>;
+    };
+  }>(AIRING_QUERY, { ids: cleanIds });
+
+  return (data.Page?.media ?? [])
+    .filter((media): media is NonNullable<typeof media> & { id: number } => typeof media?.id === "number")
+    .map((media) => {
+      const nextEpisode = toFiniteNumber(media.nextAiringEpisode?.episode);
+      const nextEpisodeAt = toFiniteNumber(media.nextAiringEpisode?.airingAt);
+      const totalEpisodes = toFiniteNumber(media.episodes);
+      let latestEpisode = 0;
+      if (nextEpisode && nextEpisode > 1) {
+        latestEpisode = nextEpisode - 1;
+      } else if (media.status === "FINISHED" && totalEpisodes) {
+        latestEpisode = totalEpisodes;
+      } else if (!nextEpisode && totalEpisodes && media.status !== "NOT_YET_RELEASED") {
+        latestEpisode = totalEpisodes;
+      }
+      return {
+        id: media.id,
+        title: media.title?.romaji || media.title?.english || undefined,
+        coverImage: media.coverImage?.large || media.coverImage?.medium || undefined,
+        status: media.status || undefined,
+        episodes: totalEpisodes,
+        nextEpisode,
+        nextEpisodeAt,
+        latestEpisode,
+      };
+    });
+}
+
 export async function fetchAniListCatalog(
   ids: number[],
   sort: AnimeListSort = "TRENDING_DESC"
