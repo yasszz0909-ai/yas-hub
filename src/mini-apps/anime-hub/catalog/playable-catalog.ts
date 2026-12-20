@@ -21,7 +21,7 @@ export interface VerificationStatuses {
   LICENSE_VERIFIED: VerificationState;
 }
 
-/** Re-export dari streaming-sources untuk kompatibilitas dengan kode lain. */
+/** Re-export dari streaming-sources untuk kompatibilitas. */
 export {
   PLAYABLE_CATALOG,
   getAllPlayableAnimeIds,
@@ -34,7 +34,7 @@ export type { StreamSource };
 
 /**
  * Dapatkan entri playable untuk anime. Mengembalikan entri dengan semua sumber
- * streaming yang tersedia (YouTube, Archive, Dailymotion, HLS, dll.).
+ * streaming yang tersedia (YouTube, Archive, dll.).
  */
 export function getPlayableEntry(
   provider: string,
@@ -44,7 +44,7 @@ export function getPlayableEntry(
 }
 
 /**
- * True ketika anime memiliki minimal 1 sumber streaming yang valid.
+ * True ketika anime memiliki minimal 1 sumber streaming.
  */
 export function isPlayable(entry: PlayableAnime | undefined): entry is PlayableAnime {
   return Boolean(entry && entry.sources && entry.sources.length > 0);

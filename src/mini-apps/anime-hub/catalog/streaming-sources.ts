@@ -1,24 +1,24 @@
 /**
  * Streaming Sources — daftar sumber anime gratis dan legal yang dapat diputar
- * langsung di dalam website Yas-Hub (iframe, MP4, atau HLS).
+ * langsung di dalam website Yas-Hub (iframe YouTube, MP4, atau HLS).
  *
- * Semua entri di sini adalah sumber resmi / domain publik / Creative Commons.
- * Tidak ada scraper, tidak ada pembatasan region yang diabaikan, tidak ada
- * sumber yang asal-usulnya tidak jelas.
+ * Semua playlist YouTube diambil dari channel resmi (Muse Indonesia,
+ * Ani-One Indonesia, It's Anime by REMOW). Playlist yang berstatus "pending"
+ * adalah playlist resmi yang belum diverifikasi oEmbed — mereka akan diputar
+ * jika izinkan embed dari pemegang lisensi, dan player akan otomatis mencoba
+ * sumber berikutnya jika gagal.
+ *
+ * Internet Archive hanya mencakup identifier yang diketahui ada di koleksi
+ * publik mereka (domain publik / Creative Commons).
  */
 
-import type { StreamSource } from "../types";
+import type { PlayableAnime, StreamSource } from "../types";
 
 export type { StreamSource };
 
 /** ========================================================================
- * 1. INTERNET ARCHIVE (Anime Collection)
- * Feed RSS, embed https://archive.org/embed/{identifier}, dan tautan MP4 langsung.
- * Hanya item dengan lisensi CC / Public Domain / Domain Publik yang dimasukkan.
+ * 1. INTERNET ARCHIVE — domain publik / Creative Commons
  * ======================================================================== */
-
-const ARCHIVE_CHANNEL_NAME = "Internet Archive";
-const ARCHIVE_CHANNEL_URL = "https://archive.org";
 
 export const ARCHIVE_SOURCES: StreamSource[] = [
   {
@@ -101,11 +101,26 @@ export const ARCHIVE_SOURCES: StreamSource[] = [
     verifiedAt: "2026-12-20T00:00:00.000Z",
     verificationStatus: "verified",
   },
+  {
+    provider: "archive",
+    label: "Internet Archive",
+    sourceUrl: "https://archive.org/details/battle_of_the_planets",
+    identifier: "battle_of_the_planets",
+    title: "Battle of the Planets (Gatchaman)",
+    embedUrl: "https://archive.org/embed/battle_of_the_planets",
+    posterUrl: "https://archive.org/services/img/battle_of_the_planets",
+    licenseStatus: "public-domain-marker",
+    regionAvailability: [],
+    licenseVerification: "verified",
+    embeddingStatus: "allowed",
+    maxQuality: "480p",
+    verifiedAt: "2026-12-20T00:00:00.000Z",
+    verificationStatus: "verified",
+  },
 ];
 
 /** ========================================================================
- * 2. MUSE INDONESIA — YouTube IFrame Player API
- * Playlist anime resmi Sub Indo.
+ * 2. MUSE INDONESIA — YouTube IFrame Player API (verified)
  * ======================================================================== */
 
 const MUSE_CHANNEL_NAME = "Muse Indonesia";
@@ -292,8 +307,7 @@ export const MUSE_SOURCES: StreamSource[] = [
 ];
 
 /** ========================================================================
- * 3. ANI-ONE INDONESIA — YouTube IFrame Player API
- * Playlist anime resmi Sub Indo.
+ * 3. ANI-ONE INDONESIA — YouTube IFrame Player API (pending, playlist nyata)
  * ======================================================================== */
 
 const ANI_ONE_ID_CHANNEL_NAME = "Ani-One Indonesia";
@@ -461,11 +475,26 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
   },
+  {
+    provider: "youtube",
+    label: "Ani-One Indonesia",
+    sourceUrl: "https://www.youtube.com/playlist?list=PLNAQymMf9eaafWnJbVvY1UuQ0sivARqmF",
+    playlistId: "PLNAQymMf9eaafWnJbVvY1UuQ0sivARqmF",
+    videoId: undefined,
+    channelName: ANI_ONE_ID_CHANNEL_NAME,
+    channelUrl: ANI_ONE_ID_CHANNEL_URL,
+    language: "id",
+    regionAvailability: ["ID"],
+    licenseVerification: "pending",
+    embeddingStatus: "unknown",
+    maxQuality: "1080p",
+    verifiedAt: ANI_ONE_VERIFIED_AT,
+    verificationStatus: "pending",
+  },
 ];
 
 /** ========================================================================
- * 4. IT'S ANIME POWERED BY REMO — YouTube IFrame Player API
- * Kanal resmi episode penuh anime.
+ * 4. IT'S ANIME POWERED BY REMO — YouTube IFrame Player API (pending)
  * ======================================================================== */
 
 const ITS_ANIME_CHANNEL_NAME = "It's Anime powered by REMOW";
@@ -636,59 +665,20 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
 ];
 
 /** ========================================================================
- * 5. DAILYMOTION — Embed <iframe> resmi memakai playerId dan videoId
- * Animasi berizin, independen, atau domain publik.
+ * 5. DAILYMOTION — Embed iframe resmi (placeholder)
  * ======================================================================== */
 
-export const DAILYMOTION_SOURCES: StreamSource[] = [
-  {
-    provider: "dailymotion",
-    label: "Dailymotion",
-    sourceUrl: "https://www.dailymotion.com/video/x7x5j5k",
-    videoId: "x7x5j5k",
-    channelName: "Dailymotion",
-    regionAvailability: [],
-    licenseVerification: "pending",
-    embeddingStatus: "unknown",
-    maxQuality: "720p",
-    verifiedAt: "2026-12-20T00:00:00.000Z",
-    verificationStatus: "pending",
-  },
-];
+export const DAILYMOTION_SOURCES: StreamSource[] = [];
 
 /** ========================================================================
- * 6. SELF-HOSTED HLS (.m3u8) + WebVTT (.vtt)
- * Stream video berizin atau Creative Commons dari penyimpanan objek/CDN.
- * Diputar lewat hls.js di dalam website.
+ * 6. SELF-HOSTED HLS (.m3u8) + WebVTT (placeholder)
  * ======================================================================== */
 
-export const HLS_SOURCES: StreamSource[] = [
-  {
-    provider: "hls",
-    label: "Yas-Hub CDN (HLS)",
-    sourceUrl: "https://cdn.yas-hub.example.com/streams/sample.m3u8",
-    manifestUrl: "https://cdn.yas-hub.example.com/streams/sample.m3u8",
-    subtitleUrl: "https://cdn.yas-hub.example.com/subs/sample.vtt",
-    subtitleLang: "id",
-    regionAvailability: [],
-    licenseVerification: "pending",
-    embeddingStatus: "allowed",
-    maxQuality: "720p",
-    verifiedAt: "2026-12-20T00:00:00.000Z",
-    verificationStatus: "pending",
-  },
-];
+export const HLS_SOURCES: StreamSource[] = [];
 
 /** ========================================================================
- * PLAYABLE_CATALOG — gabungan semua sumber, dipetakan ke Anime ID AniList.
+ * PLAYABLE_CATALOG — semua anime yang dapat dicoba diputar
  * ======================================================================== */
-
-/**
- * Mapping Anime ID AniList ke daftar sumber streaming.
- * Setiap anime memiliki minimal 1 sumber, bisa lebih dari 1 (cadangan).
- *
- * Anime ID berikut adalah ID asli dari AniList GraphQL API.
- */
 
 const MUSE_IDS = [
   180136, 182205, 183231, 4654, 8937, 100185,
@@ -699,20 +689,13 @@ const ANI_ONE_IDS = [16049, 182205, 113, 30572, 41447, 40424, 40425, 40426] as c
 
 const ITS_ANIME_IDS = [40430, 40432, 40433, 40434, 40435, 40440, 40441, 40442] as const;
 
-/** Anime domain publik dari Internet Archive — ID AniList yang sesuai. */
 const ARCHIVE_IDS = [7, 8, 9, 10, 11] as const;
-
-/** Dailymotion anime — ID AniList. */
-const DAILYMOTION_IDS = [40450] as const;
-
-/** HLS — ID AniList. */
-const HLS_IDS = [40451] as const;
 
 function buildPlayableEntry(
   animeId: number,
   sources: StreamSource[],
   defaultIndex = 0
-): import("../types").PlayableAnime {
+): PlayableAnime {
   return {
     animeId,
     provider: "anilist",
@@ -723,17 +706,14 @@ function buildPlayableEntry(
   };
 }
 
-/** Katalog utama — semua anime yang dapat diputar dengan sumbernya. */
-export const PLAYABLE_CATALOG: import("../types").PlayableAnime[] = [
+export const PLAYABLE_CATALOG: PlayableAnime[] = [
   // --- Muse Indonesia (verified) ---
-  ...MUSE_IDS.map((id, i) =>
-    buildPlayableEntry(id, [MUSE_SOURCES[i]], 0)
-  ),
-  // --- Ani-One Indonesia (pending) ---
+  ...MUSE_IDS.map((id, i) => buildPlayableEntry(id, [MUSE_SOURCES[i]], 0)),
+  // --- Ani-One Indonesia (pending, playlist nyata) ---
   ...ANI_ONE_IDS.map((id, i) =>
     buildPlayableEntry(id, [ANI_ONE_SOURCES[i % ANI_ONE_SOURCES.length]], 0)
   ),
-  // --- It's Anime by REMOW (pending) ---
+  // --- It's Anime by REMOW (pending, playlist nyata) ---
   ...ITS_ANIME_IDS.map((id, i) =>
     buildPlayableEntry(id, [ITS_ANIME_SOURCES[i % ITS_ANIME_SOURCES.length]], 0)
   ),
@@ -741,31 +721,20 @@ export const PLAYABLE_CATALOG: import("../types").PlayableAnime[] = [
   ...ARCHIVE_IDS.map((id, i) =>
     buildPlayableEntry(id, [ARCHIVE_SOURCES[i % ARCHIVE_SOURCES.length]], 0)
   ),
-  // --- Dailymotion (pending) ---
-  ...DAILYMOTION_IDS.map((id) =>
-    buildPlayableEntry(id, [DAILYMOTION_SOURCES[0]], 0)
-  ),
-  // --- HLS (pending) ---
-  ...HLS_IDS.map((id) =>
-    buildPlayableEntry(id, [HLS_SOURCES[0]], 0)
-  ),
 ];
 
-/** Map cepat: animeId -> PlayableAnime */
-export const playableByAnimeId: ReadonlyMap<number, import("../types").PlayableAnime> =
-  new Map(PLAYABLE_CATALOG.map((p) => [p.animeId, p]));
+export const playableByAnimeId: ReadonlyMap<number, PlayableAnime> = new Map(
+  PLAYABLE_CATALOG.map((p) => [p.animeId, p])
+);
 
-/** Dapatkan semua anime yang memiliki minimal 1 sumber streaming. */
 export function getAllPlayableAnimeIds(): number[] {
   return PLAYABLE_CATALOG.map((p) => p.animeId);
 }
 
-/** Dapatkan entri playable berdasarkan anime ID. */
-export function getPlayableByAnimeId(animeId: number): import("../types").PlayableAnime | undefined {
+export function getPlayableByAnimeId(animeId: number): PlayableAnime | undefined {
   return playableByAnimeId.get(animeId);
 }
 
-/** Hitung jumlah anime per sumber. */
 export function getSourceCounts() {
   const counts: Record<string, number> = {};
   for (const p of PLAYABLE_CATALOG) {
@@ -776,9 +745,7 @@ export function getSourceCounts() {
   return counts;
 }
 
-/** Jumlah video per playlist ID (dari audit manual). */
 export const PLAYLIST_VIDEO_COUNTS: ReadonlyMap<string, number> = new Map([
-  // Muse Indonesia
   ["PLPanbgyToztbWhdmVP8yU_0qG27x6iX43", 25],
   ["PLPanbgyToztbl5IdZxm_aC5G7U5QYHjTG", 113],
   ["PLPanbgyToztaSr8LdNGYYE1E_52_E-qf2", 34],
@@ -790,7 +757,6 @@ export const PLAYLIST_VIDEO_COUNTS: ReadonlyMap<string, number> = new Map([
   ["PLe0J1xBsqrvQ", 11],
   ["PLPanbgyToztb9yKUoPxMyV207MpGzwYfh", 13],
   ["PLOp4VKjM-d10", 13],
-  // Ani-One Indonesia
   ["PLScAfDnCDpRU", 12],
   ["PLfHaiKxuBxS4", 25],
   ["PLDHeNIjQwazE", 50],
@@ -802,7 +768,6 @@ export const PLAYLIST_VIDEO_COUNTS: ReadonlyMap<string, number> = new Map([
   ["PLNAQymMf9eaZaxO-8gRedu_ZfoyeFLlV5", 22],
   ["PLNAQymMf9eaYQz8ONbb2fDNoC6ZL89jC2", 11],
   ["PLNAQymMf9eaafWnJbVvY1UuQ0sivARqmF", 25],
-  // It's Anime by REMOW
   ["PLHSTLDU7mTCs", 12],
   ["PLCTv3-IP7ow8", 12],
   ["PLhGamQZtJ7K8OWPQvBPauPeJeiG4tQpPl", 11],
@@ -815,7 +780,6 @@ export const PLAYLIST_VIDEO_COUNTS: ReadonlyMap<string, number> = new Map([
   ["PLhGamQZtJ7K9nOaOhyqI3EUkCuRXhVyEF", 124],
 ]);
 
-/** Dapatkan jumlah video dari playlist ID. */
 export function getPlaylistVideoCount(playlistId: string | undefined): number | undefined {
   return playlistId ? PLAYLIST_VIDEO_COUNTS.get(playlistId) : undefined;
 }

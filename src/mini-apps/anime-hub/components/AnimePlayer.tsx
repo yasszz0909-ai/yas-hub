@@ -9,20 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  AlertTriangle,
-  Loader2,
-  Maximize,
-  Menu,
-  Pause,
-  Play,
-  RotateCcw,
-  SkipBack,
-  SkipForward,
-  Timer,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import * as LucideIcons from "lucide-react";
 import {
   YOUTUBE_PLAYER_STATES,
   buildPlayerVars,
@@ -31,8 +18,24 @@ import {
   type YouTubePlayerEvent,
   type YouTubePlayerLike,
 } from "../providers/video/youtube-player";
-import { isValidYouTubePlaylistId, isValidYouTubeVideoId } from "../utils/validation";
 import type { StreamSource } from "../catalog/streaming-sources";
+import { isValidYouTubePlaylistId, isValidYouTubeVideoId } from "../utils/validation";
+
+const ArrowLeft = LucideIcons.ArrowLeft;
+const Info = LucideIcons.Info;
+const Play = LucideIcons.Play;
+const SkipForward = LucideIcons.SkipForward;
+const Timer = LucideIcons.Timer;
+const Tv = LucideIcons.Tv;
+const Maximize = LucideIcons.Maximize;
+const Menu = LucideIcons.Menu;
+const Pause = LucideIcons.Pause;
+const RotateCcw = LucideIcons.RotateCcw;
+const SkipBack = LucideIcons.SkipBack;
+const Volume2 = LucideIcons.Volume2;
+const VolumeX = LucideIcons.VolumeX;
+const Loader2 = LucideIcons.Loader2;
+const AlertTriangle = LucideIcons.AlertTriangle;
 
 export interface AnimePlayerProps {
   /** Daftar semua sumber streaming yang tersedia untuk anime ini. */
@@ -67,7 +70,6 @@ function loadHlsJs(): Promise<any> {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("HLS.js hanya tersedia di browser."));
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const w = window as any;
   if (w.Hls) {
     return Promise.resolve(w.Hls);
@@ -93,6 +95,16 @@ function loadHlsJs(): Promise<any> {
     document.head.appendChild(script);
   });
 }
+
+const sourceLabel = (provider: string): string => {
+  switch (provider) {
+    case "youtube": return "YouTube Resmi";
+    case "dailymotion": return "Dailymotion";
+    case "archive": return "Internet Archive";
+    case "hls": return "HLS Stream";
+    default: return "Sumber Streaming";
+  }
+};
 
 const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function AnimePlayer(
   {
@@ -229,30 +241,21 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         (code !== undefined ? getYouTubeErrorMessage(code) : "Pemutar gagal memuat.");
       setErrorMessage(message);
 
-      const canTryNext =
-        sourceType === "youtube" &&
-        Boolean(playerRef.current) &&
-        hasNext &&
-        autoNextAttemptsRef.current < MAX_AUTO_NEXT_ATTEMPTS;
-
-      if (canTryNext && playerRef.current) {
-        autoNextAttemptsRef.current += 1;
-        setErrorMessage(`${message} Mencoba episode berikutnya…`);
-        try {
-          playerRef.current.nextVideo();
-          return;
-        } catch {
-          // fall through
-        }
+      // Coba sumber berikutnya jika ada
+      const nextIndex = sourceIndex + 1;
+      if (nextIndex < sources.length) {
+        setErrorMessage(`${message} Mencoba sumber berikutnya…`);
+        setSourceIndex(nextIndex);
+        return;
       }
 
       setPhase("unavailable");
       setErrorMessage(
-        "Seluruh sumber pada playlist ini tidak dapat diputar di halaman ini. " +
-          "Pembatasan wilayah, usia, atau izin embed dari penyumber tidak dilewati."
+        "Semua sumber streaming telah dicoba. Pembatasan wilayah, usia, atau izin embed " +
+          "dari penyumber tidak dapat dilewati. Coba buka sumber asli di tab baru."
       );
     },
-    [sourceType, hasNext, autoNextAttemptsRef.current]
+    [sourceIndex, sources.length, sourceType]
   );
 
   const handleStateChange = useCallback(
@@ -289,15 +292,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
   const initYouTube = useCallback(async () => {
     if (sourceType !== "youtube") return;
-    const validPlaylist = isValidYouTubePlaylistId(
-      (activeSource as any)?.playlistId
-    )
-      ? (activeSource as any).playlistId
+    const src = activeSource as any;
+    const validPlaylist = isValidYouTubePlaylistId(src?.playlistId)
+      ? src.playlistId
       : undefined;
-    const validVideo = isValidYouTubeVideoId(
-      (activeSource as any)?.videoId
-    )
-      ? (activeSource as any).videoId
+    const validVideo = isValidYouTubeVideoId(src?.videoId)
+      ? src.videoId
       : undefined;
     if (!validPlaylist && !validVideo) {
       setPhase("unavailable");
@@ -357,11 +357,13 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     syncPlaylistInfo,
     handleStateChange,
     handleError,
+    sourceIndex,
   ]);
 
   const initDailymotion = useCallback(() => {
     if (sourceType !== "dailymotion") return;
-    const videoId = (activeSource as any)?.videoId;
+    const src = activeSource as any;
+    const videoId = src?.videoId;
     if (!videoId) {
       setPhase("unavailable");
       setErrorMessage("Video ID Dailymotion tidak valid.");
@@ -390,7 +392,8 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
   const initArchive = useCallback(() => {
     if (sourceType !== "archive") return;
-    const embedUrl = (activeSource as any)?.embedUrl;
+    const src = activeSource as any;
+    const embedUrl = src?.embedUrl;
     if (!embedUrl) {
       setPhase("unavailable");
       setErrorMessage("Embed URL Internet Archive tidak valid.");
@@ -419,7 +422,8 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
   const initHls = useCallback(async () => {
     if (sourceType !== "hls") return;
-    const manifestUrl = (activeSource as any)?.manifestUrl;
+    const src = activeSource as any;
+    const manifestUrl = src?.manifestUrl;
     if (!manifestUrl) {
       setPhase("unavailable");
       setErrorMessage("URL manifest HLS tidak valid.");
@@ -463,33 +467,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         setPhase("ready");
-        const levels = hls.levels;
-        if (levels && levels.length > 0) {
-          const qualityMap: Record<number, string> = {};
-          levels.forEach((level, idx) => {
-            const h = level.height;
-            qualityMap[idx] = h >= 1080 ? "1080p" : h >= 720 ? "720p" : h >= 480 ? "480p" : "360p";
-          });
-          // Store quality map for UI
-        }
       });
 
-      hls.on(Hls.Events.ERROR, (event, data) => {
+      hls.on(Hls.Events.ERROR, (event: string, data: any) => {
         if (data.fatal) {
-          switch (data.type) {
-            case "networkError":
-              setPhase("unavailable");
-              setErrorMessage("Koneksi jaringan HLS gagal.");
-              break;
-            case "mediaError":
-              setPhase("unavailable");
-              setErrorMessage("Media HLS tidak dapat dimuat.");
-              break;
-            default:
-              setPhase("error");
-              setErrorMessage("Kesalahan pemutar HLS.");
-              break;
-          }
+          setPhase("unavailable");
+          setErrorMessage("Koneksi jaringan HLS gagal.");
         }
       });
 
@@ -727,13 +710,6 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     error: "Gagal memuat pemutar",
   };
 
-  const sourceLabel: Record<string, string> = {
-    youtube: "YouTube",
-    dailymotion: "Dailymotion",
-    archive: "Internet Archive",
-    hls: "HLS Stream",
-  };
-
   const availableQualities = useMemo(() => {
     if (sourceType === "youtube" && playerRef.current?.getAvailableQualityLevels) {
       try {
@@ -796,7 +772,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
                   : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
               }`}
             >
-              {sourceLabel[src.provider] ?? src.provider}
+              {sourceLabel(src.provider)} {idx + 1}
               {src.embeddingStatus === "allowed" ? (
                 <span className="ml-1 h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
               ) : null}
