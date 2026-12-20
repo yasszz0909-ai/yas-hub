@@ -104,15 +104,18 @@ export default function WatchPage({
   const youtubeSource = activeSource?.provider === "youtube";
   const hasNext = youtubeSource && Boolean(playlistVideoIds.length > 1 && activeIndex < playlistVideoIds.length - 1);
 
+  const activePlaylistId =
+    youtubeSource && activeSource && "playlistId" in activeSource
+      ? (activeSource as any).playlistId
+      : undefined;
+
   const episodeVideos = useMemo(
     () =>
       buildPlaylistVideos({
-        knownCount: getPlaylistVideoCount(
-          youtubeSource && "playlistId" in activeSource ? (activeSource as any).playlistId : undefined
-        ) ?? null,
+        knownCount: getPlaylistVideoCount(activePlaylistId) ?? null,
         playerVideoIds: playlistVideoIds,
       }),
-    [(activeSource as any)?.playlistId, playlistVideoIds]
+    [activePlaylistId, playlistVideoIds]
   );
 
   const languageText = activeSource?.provider === "youtube"

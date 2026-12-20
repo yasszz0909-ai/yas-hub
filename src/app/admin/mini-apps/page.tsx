@@ -225,14 +225,31 @@ export default function MiniAppManagementPage() {
   }, [pagination.limit, searchParams]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchApps();
   }, [fetchApps]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchRegistryHealth();
-  }, [fetchRegistryHealth]);
+    let active = true;
+    const loadHealth = async () => {
+      try {
+        const response = await fetch("/api/admin/mini-apps/sync");
+        const result: RegistryHealthResponse = await response.json();
+        if (!active) return;
+        if (!response.ok) {
+          throw new Error(result.error || "Gagal memuat kesehatan registry");
+        }
+        setRegistryHealth(result);
+        setRegistryHealthError(null);
+      } catch (err) {
+        if (!active) return;
+        setRegistryHealthError(err instanceof Error ? err.message : "Gagal memuat kesehatan registry");
+      }
+    };
+    loadHealth();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();

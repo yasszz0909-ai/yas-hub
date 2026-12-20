@@ -13,7 +13,7 @@ import {
   getProxyAdapterSources,
   getSourceCounts,
   playableByAnimeId,
-} from "./streaming-sources";
+} from "./streaming-sources.ts";
 
 export type VerificationState = "verified" | "pending" | "blocked" | "not_tested";
 
@@ -79,9 +79,13 @@ export function isPlayable(entry: PlayableAnime | undefined): entry is PlayableA
   return Boolean(entry && entry.sources && entry.sources.length > 0);
 }
 
-/** Legacy alias — kept for backward compatibility. Use isPlayable() instead. */
+/** True ketika anime memiliki setidaknya satu sumber yang verified. */
 export function isVerifiedPlayable(entry: PlayableAnime | undefined): entry is PlayableAnime {
-  return isPlayable(entry);
+  return Boolean(
+    entry &&
+      entry.sources &&
+      entry.sources.some((s) => s.verificationStatus === "verified")
+  );
 }
 
 /** True hanya ketika semua sumber sudah fully verified. */
@@ -97,8 +101,8 @@ export function getVerifiedPlayableEntry(
   provider: string,
   providerAnimeId: number
 ): PlayableAnime | undefined {
-  const entry = getPlayableEntry(provider, providerAnimeId);
-  return isPlayable(entry) ? entry : undefined;
+  const entry = getPlayableByAnimeId(providerAnimeId);
+  return isVerifiedPlayable(entry) ? entry : undefined;
 }
 
 /** Streaming status untuk badge di kartu dan halaman detail. */
@@ -150,9 +154,7 @@ export function getVerificationStatusesForEntry(
     METADATA_VERIFIED: state(playable),
     VIDEO_LIST_VERIFIED: state(playable),
     REGION_VERIFIED: "not_tested",
-    EMBEDDING_VERIFIED: state(
-      playable && entry.sources.some((s) => s.embeddingStatus === "allowed")
-    ),
+    EMBEDDING_VERIFIED: "not_tested",
     PLAYBACK_VERIFIED: "not_tested",
     LICENSE_VERIFIED: state(
       playable && entry.sources.some((s) => s.licenseVerification === "verified")

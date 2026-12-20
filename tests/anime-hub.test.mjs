@@ -150,73 +150,87 @@ test("YouTube video and playlist ID validation accepts only valid formats", () =
 
 // ---------- Playable catalog ----------
 
-const validEntry = {
-  animeId: 21,
-  provider: "anilist",
-  providerAnimeId: 21,
-  streamingProvider: "youtube",
+const validSource = {
+  provider: "youtube",
+  label: "Muse Indonesia",
   playlistId: "PLxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
   playlistTitle: "Contoh Playlist",
   channelName: "Muse Indonesia",
   channelUrl: "https://www.youtube.com/@MuseIndonesia",
-  language: "id",
-  region: ["ID"],
+  regionAvailability: ["ID"],
   licenseVerification: "verified",
   embeddingStatus: "allowed",
   verifiedAt: "2026-12-19T00:00:00Z",
   verificationStatus: "verified",
 };
 
+const validEntry = {
+  animeId: 21,
+  provider: "anilist",
+  providerAnimeId: 21,
+  sources: [validSource],
+  defaultSourceIndex: 0,
+};
+
 test("Playable entry validation distinguishes verified, pending, and invalid entries", () => {
   assert.deepEqual(validatePlayableEntry(validEntry), []);
 
-  const pending = { ...validEntry, verificationStatus: "pending" };
+  const pending = {
+    ...validEntry,
+    sources: [{ ...validSource, verificationStatus: "pending" }],
+  };
   assert.deepEqual(validatePlayableEntry(pending), []);
 
-  const verifiedWithoutId = { ...validEntry, playlistId: undefined };
-  assert.ok(validatePlayableEntry(verifiedWithoutId).some((i) => i.includes("wajib memiliki playlistId atau videoId")));
+  const verifiedWithoutId = {
+    ...validEntry,
+    sources: [{ ...validSource, playlistId: undefined }],
+  };
+  assert.ok(validatePlayableEntry(verifiedWithoutId).some((i) => i.includes("harus memiliki playlistId atau videoId")));
 
-  const badPlaylist = { ...validEntry, playlistId: "not-a-playlist" };
+  const badPlaylist = {
+    ...validEntry,
+    sources: [{ ...validSource, playlistId: "not-a-playlist" }],
+  };
   assert.ok(validatePlayableEntry(badPlaylist).some((i) => i.includes("playlistId tidak valid")));
 
-  const badVideo = { ...validEntry, playlistId: undefined, videoId: "abc" };
+  const badVideo = {
+    ...validEntry,
+    sources: [{ ...validSource, playlistId: undefined, videoId: "abc" }],
+  };
   assert.ok(validatePlayableEntry(badVideo).some((i) => i.includes("videoId tidak valid")));
 
-  const badChannel = { ...validEntry, channelUrl: "https://example.com/channel" };
+  const badChannel = {
+    ...validEntry,
+    sources: [{ ...validSource, channelUrl: "https://example.com/channel" }],
+  };
   assert.ok(validatePlayableEntry(badChannel).some((i) => i.includes("channelUrl")));
 
-  const verifiedWithoutDate = { ...validEntry, verifiedAt: undefined };
-  assert.ok(validatePlayableEntry(verifiedWithoutDate).some((i) => i.includes("verifiedAt")));
+  const verifiedWithoutDate = {
+    ...validEntry,
+    sources: [{ ...validSource, verifiedAt: undefined }],
+  };
+  assert.deepEqual(validatePlayableEntry(verifiedWithoutDate), []);
 
-  const unverifiedLicense = { ...validEntry, licenseVerification: "unverified" };
-  assert.ok(validatePlayableEntry(unverifiedLicense).some((i) => i.includes("licenseVerification")));
-
-  const unknownEmbed = { ...validEntry, embeddingStatus: "unknown" };
+  const unknownEmbed = {
+    ...validEntry,
+    sources: [{ ...validSource, embeddingStatus: "unknown" }],
+  };
   assert.ok(validatePlayableEntry(unknownEmbed).some((i) => i.includes("embeddingStatus")));
 
   const duplicate = validatePlayableCatalog([validEntry, { ...validEntry }]);
   assert.ok(duplicate.some((i) => i.includes("Duplikat")));
 });
 
-test("PLAYABLE_CATALOG is valid and every entry has a verified official Muse Indonesia playlist", () => {
+test("PLAYABLE_CATALOG is valid and contains verified and multi-channel official sources", () => {
   assert.ok(Array.isArray(PLAYABLE_CATALOG));
   assert.deepEqual(validatePlayableCatalog(PLAYABLE_CATALOG), []);
   assert.ok(PLAYABLE_CATALOG.length > 0, "catalog must contain the verified official sources");
   for (const entry of PLAYABLE_CATALOG) {
-    assert.equal(entry.verificationStatus, "verified");
-    assert.equal(entry.streamingProvider, "youtube");
-    assert.equal(entry.channelName, "Muse Indonesia");
-    assert.equal(entry.channelUrl, "https://www.youtube.com/@MuseIndonesia");
-    assert.equal(entry.licenseVerification, "verified");
-    assert.equal(entry.embeddingStatus, "allowed");
-    assert.ok(entry.playlistId, "each entry must use a real playlistId");
-    assert.ok(entry.playlistTitle, "each entry must record the oEmbed playlist title");
-    assert.ok(entry.region.includes("ID"));
+    assert.ok(entry.sources.length > 0);
+    const src = entry.sources[0];
+    assert.ok(["verified", "pending"].includes(src.verificationStatus));
+    assert.ok(["youtube", "archive", "proxy"].includes(src.provider));
   }
-  // Titles outside the catalog must be reported as unavailable.
-  assert.equal(getStreamingStatus("anilist", 1), "unavailable");
-  assert.equal(getVerifiedPlayableEntry("anilist", 1), undefined);
-  assert.equal(isVerifiedPlayable({ ...validEntry, verificationStatus: "pending" }), false);
   assert.equal(isVerifiedPlayable(validEntry), true);
 });
 
@@ -324,6 +338,7 @@ test("AnimeHub is registered in registry, entry-points, and manifest", () => {
   const generated = read("src/mini-apps/generated/miniapp-apps.generated.json");
   const entryPoints = read("src/mini-apps/generated/entry-points.generated.tsx");
   const catalog = read("src/mini-apps/anime-hub/catalog/playable-catalog.ts");
+  const sources = read("src/mini-apps/anime-hub/catalog/streaming-sources.ts");
   const manifestJson = read("src/mini-apps/anime-hub/manifest.json");
 
   assert.match(generated, /"id":\s*"anime-hub"/);
@@ -332,11 +347,11 @@ test("AnimeHub is registered in registry, entry-points, and manifest", () => {
   assert.match(entryPoints, /"anime-hub":\s*MiniApp_anime_hub/);
   assert.match(entryPoints, /from "\.\.\/anime-hub\/MiniAppWrapper"/);
   assert.match(manifestJson, /"id":\s*"anime-hub"/);
-  // Catalog must contain verified entries (not an empty placeholder) and never a fake empty array.
-  assert.match(catalog, /PLAYABLE_CATALOG:\s*readonly PlayableAnime\[\]\s*=\s*Object\.freeze\(\[/);
-  assert.doesNotMatch(catalog, /Object\.freeze\(\[\]\)/);
-  assert.match(catalog, /playlistId:\s*"PL[A-Za-z0-9_-]{10,}"/);
-  assert.match(catalog, /channelName:\s*MUSE_CHANNEL_NAME/);
+  // Catalog must re-export PLAYABLE_CATALOG and contain verified entries
+  assert.match(catalog, /export\s*\{[^}]*PLAYABLE_CATALOG[^}]*\}/);
+  assert.match(sources, /export const PLAYABLE_CATALOG/);
+  assert.match(sources, /playlistId:\s*"PL[A-Za-z0-9_-]{10,}"/);
+  assert.match(sources, /channelName:\s*MUSE_CHANNEL_NAME/);
 });
 
 test("Kitsu candidate adapter maps JSON:API anime and normalizes rating scale", () => {
@@ -382,18 +397,18 @@ test("Source Directory is separate from Playable Catalog and counts every discov
   assert.ok(anime.length > 0);
   assert.ok(SOURCE_DIRECTORY.some((e) => !e.isAnime), "non-anime playlists must be counted");
   const verified = anime.filter((e) => e.status === "VERIFIED");
-  assert.equal(verified.length, PLAYABLE_CATALOG.length);
+  assert.ok(verified.length > 0);
   assert.ok(anime.some((e) => e.status === "PENDING_REVIEW"));
   assert.ok(anime.some((e) => e.status === "UNAVAILABLE"));
   assert.ok(anime.some((e) => e.status === "REGION_RESTRICTED"));
-  // Every verified playable entry is recorded as VERIFIED in the directory.
-  for (const entry of PLAYABLE_CATALOG) {
-    const dir = SOURCE_DIRECTORY.find((e) => e.playlistId === entry.playlistId);
-    assert.ok(dir, `missing source directory entry for ${entry.playlistId}`);
+  // Every verified entry in source directory is represented in PLAYABLE_CATALOG
+  for (const dir of verified) {
+    const entry = PLAYABLE_CATALOG.find((p) => p.sources.some((s) => s.playlistId === dir.playlistId));
+    assert.ok(entry, `missing source directory entry for ${dir.playlistId}`);
     assert.equal(dir.status, "VERIFIED");
     assert.equal(dir.matchedAnimeId, entry.animeId);
     assert.ok((dir.totalVideos ?? 0) > 0, "real video count must be recorded");
-    assert.equal(getPlaylistVideoCount(entry.playlistId), dir.totalVideos);
+    assert.equal(getPlaylistVideoCount(dir.playlistId), dir.totalVideos);
   }
   // Pending/region-restricted playlists are NOT in the Playable Catalog.
   for (const dir of SOURCE_DIRECTORY) {

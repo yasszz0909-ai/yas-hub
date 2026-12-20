@@ -894,27 +894,42 @@ function buildPlayableEntry(
   };
 }
 
-export const PLAYABLE_CATALOG: PlayableAnime[] = [
-  // --- Muse Indonesia (verified) ---
-  ...MUSE_IDS.map((id, i) => buildPlayableEntry(id, [MUSE_SOURCES[i]], 0)),
-  // --- Ani-One Indonesia (pending, playlist nyata) ---
-  ...ANI_ONE_IDS.map((id, i) =>
-    buildPlayableEntry(id, [ANI_ONE_SOURCES[i % ANI_ONE_SOURCES.length]], 0)
-  ),
-  // --- It's Anime by REMOW (pending, playlist nyata) ---
-  ...ITS_ANIME_IDS.map((id, i) =>
-    buildPlayableEntry(id, [ITS_ANIME_SOURCES[i % ITS_ANIME_SOURCES.length]], 0)
-  ),
-  // --- Internet Archive (verified, public domain / CC) ---
-  ...ARCHIVE_IDS.map((id, i) =>
-    buildPlayableEntry(id, [ARCHIVE_SOURCES[i % ARCHIVE_SOURCES.length]], 0)
-  ),
-  // --- Proxy Adapter sources (placeholder, akan diisi oleh backend) ---
-  // NOTE: Proxy sources tidak memiliki animeId yang cocok dengan AniList.
-  // videoUrl diisi dengan URL proxy Cloudflare Worker (placeholder); URL
-  // episode aktual diselesaikan saat runtime oleh resolver. Mereka tersedia
-  // sebagai opsi failover di pemutar video.
-];
+function buildCatalog(): PlayableAnime[] {
+  const map = new Map<number, StreamSource[]>();
+
+  MUSE_IDS.forEach((id, i) => {
+    const list = map.get(id) || [];
+    if (MUSE_SOURCES[i]) list.push(MUSE_SOURCES[i]);
+    map.set(id, list);
+  });
+
+  ANI_ONE_IDS.forEach((id, i) => {
+    const list = map.get(id) || [];
+    const src = ANI_ONE_SOURCES[i % ANI_ONE_SOURCES.length];
+    if (src) list.push(src);
+    map.set(id, list);
+  });
+
+  ITS_ANIME_IDS.forEach((id, i) => {
+    const list = map.get(id) || [];
+    const src = ITS_ANIME_SOURCES[i % ITS_ANIME_SOURCES.length];
+    if (src) list.push(src);
+    map.set(id, list);
+  });
+
+  ARCHIVE_IDS.forEach((id, i) => {
+    const list = map.get(id) || [];
+    const src = ARCHIVE_SOURCES[i % ARCHIVE_SOURCES.length];
+    if (src) list.push(src);
+    map.set(id, list);
+  });
+
+  return Array.from(map.entries()).map(([animeId, sources]) =>
+    buildPlayableEntry(animeId, sources, 0)
+  );
+}
+
+export const PLAYABLE_CATALOG: PlayableAnime[] = buildCatalog();
 
 export const playableByAnimeId: ReadonlyMap<number, PlayableAnime> = new Map(
   PLAYABLE_CATALOG.map((p) => [p.animeId, p])

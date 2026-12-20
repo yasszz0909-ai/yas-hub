@@ -118,6 +118,12 @@ export function validatePlayableEntry(entry: PlayableAnime): string[] {
     if (src.licenseVerification !== "verified" && src.licenseVerification !== "unverified" && src.licenseVerification !== "pending") {
       issues.push(`${prefix}.licenseVerification tidak dikenal.`);
     }
+    if (src.embeddingStatus !== undefined && src.embeddingStatus !== "allowed" && src.embeddingStatus !== "unknown" && src.embeddingStatus !== "blocked" && src.embeddingStatus !== "restricted") {
+      issues.push(`${prefix}.embeddingStatus tidak dikenal.`);
+    }
+    if (src.verificationStatus === "verified" && src.embeddingStatus !== "allowed") {
+      issues.push(`${prefix}.embeddingStatus harus 'allowed' untuk sumber yang berstatus verified.`);
+    }
   }
 
   if (entry.defaultSourceIndex !== undefined && (entry.defaultSourceIndex < 0 || entry.defaultSourceIndex >= entry.sources.length)) {

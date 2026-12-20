@@ -379,11 +379,17 @@ entryLines.push("});");
 entryLines.push("");
 fs.writeFileSync(path.join(GENERATED_DIR, "entry-points.generated.tsx"), entryLines.join("\n"));
 
-console.log(
-  `[registry] discovered ${valid.length + errors.length} manifest, generated ${valid.length} valid app(s), ${errors.length} error(s).`
-);
-for (const e of errors) {
-  console.error(`[registry] INVALID ${e.folder}: ${e.errors.join(" ")}`);
+if (errors.length === 0) {
+  console.log(
+    `[registry] Discovered ${valid.length} manifest(s), successfully generated ${valid.length} valid app(s). All valid.`
+  );
+} else {
+  console.warn(
+    `[registry] Discovered ${valid.length + errors.length} manifest(s), generated ${valid.length} valid app(s), ${errors.length} invalid.`
+  );
+  for (const e of errors) {
+    console.error(`[registry] INVALID ${e.folder}: ${e.errors.join(" ")}`);
+  }
 }
 // Invalid manifests are skipped; the build continues with valid apps only.
 process.exit(0);

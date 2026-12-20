@@ -5,8 +5,8 @@ import {
   isSyncConfigured,
   readApiKey,
   type PlaylistItemVideo,
-} from "../providers/streaming/youtube-data-api";
-import { OFFICIAL_YOUTUBE_CHANNELS, type SourceDirectoryEntry } from "./channel-registry";
+} from "../providers/streaming/youtube-data-api.ts";
+import { OFFICIAL_YOUTUBE_CHANNELS, type SourceDirectoryEntry } from "./channel-registry.ts";
 
 /**
  * AnimeHub catalog sync engine (server-side).
@@ -58,7 +58,7 @@ export interface SyncResult {
 /** Returns true when the title likely refers to an anime series playlist. */
 export function looksLikeAnimePlaylist(title: string): boolean {
   const t = title.toLowerCase();
-  if (/\b(op|ed|mv|amv|pv|teaser|trailer)\b/.test(t)) return false;
+  if (/\b(op|ed|mv|amv|pv|teaser|trailer|opening|ending|ost)\b/.test(t)) return false;
   if (/(takarir|sub.{0,3}indonesia|subtitle indonesia|bahasa indonesia)/.test(t)) return true;
   if (/(episode|ep\.?\s*\d|full movie|movie)/.test(t)) return true;
   return /\banime\b|\bdonghua\b/.test(t);

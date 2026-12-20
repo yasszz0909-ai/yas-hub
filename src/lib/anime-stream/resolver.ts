@@ -33,7 +33,7 @@ export async function fetchDomainConfig(): Promise<DomainConfig> {
     return domainConfigCache.data;
   }
 
-  const configUrl = process.env.SOURCES_CONFIG_URL;
+  const configRaw = (process.env.SOURCES_CONFIG_URL || process.env.SOURCES_CONFIG || "").trim();
   let data: DomainConfig = {
     domains: {
       otakudesu: ["https://otakudesu.cloud"],
@@ -45,15 +45,28 @@ export async function fetchDomainConfig(): Promise<DomainConfig> {
     lastUpdated: new Date().toISOString(),
   };
 
-  if (configUrl) {
-    try {
-      const res = await fetch(configUrl, { cache: "no-store" });
-      if (res.ok) {
-        const fetched = (await res.json()) as DomainConfig;
-        data = fetched;
+  if (configRaw) {
+    if (configRaw.startsWith("http://") || configRaw.startsWith("https://")) {
+      try {
+        const res = await fetch(configRaw, { cache: "no-store" });
+        if (res.ok) {
+          const fetched = (await res.json()) as DomainConfig;
+          if (fetched && fetched.domains) {
+            data = fetched;
+          }
+        }
+      } catch {
+        // Gunakan default bawaan jika gagal fetch
       }
-    } catch {
-      // Gunakan default jika gagal fetch
+    } else if (configRaw.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(configRaw) as DomainConfig;
+        if (parsed && parsed.domains) {
+          data = parsed;
+        }
+      } catch {
+        // Abaikan JSON tidak valid
+      }
     }
   }
 
