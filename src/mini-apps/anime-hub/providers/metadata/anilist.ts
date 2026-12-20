@@ -33,10 +33,10 @@ const MEDIA_FIELDS = `
 `;
 
 const SEARCH_QUERY = `
-  query ($page: Int, $perPage: Int, $search: String, $genre: String, $status: MediaStatus, $seasonYear: Int, $sort: [MediaSort]) {
+  query ($page: Int, $perPage: Int, $search: String, $genre: String, $status: MediaStatus, $seasonYear: Int, $season: MediaSeason, $sort: [MediaSort]) {
     Page(page: $page, perPage: $perPage) {
       pageInfo { hasNextPage currentPage }
-      media(type: ANIME, search: $search, genre: $genre, status: $status, seasonYear: $seasonYear, sort: $sort, isAdult: false) {
+      media(type: ANIME, search: $search, genre: $genre, status: $status, seasonYear: $seasonYear, season: $season, sort: $sort, isAdult: false) {
         ${MEDIA_FIELDS}
       }
     }
@@ -218,6 +218,8 @@ async function anilistRequest<T>(query: string, variables: Record<string, unknow
   }
 }
 
+export type AnimeSeason = "WINTER" | "SPRING" | "SUMMER" | "FALL";
+
 export interface AniListListParams {
   page?: number;
   perPage?: number;
@@ -225,6 +227,7 @@ export interface AniListListParams {
   genre?: string;
   status?: "ongoing" | "completed" | "";
   year?: number | "";
+  season?: AnimeSeason;
   sort?: AnimeListSort;
 }
 
@@ -241,6 +244,7 @@ export async function fetchAniListList(params: AniListListParams): Promise<Anime
   if (params.status === "ongoing") variables.status = "RELEASING";
   if (params.status === "completed") variables.status = "FINISHED";
   if (typeof params.year === "number" && Number.isFinite(params.year)) variables.seasonYear = params.year;
+  if (params.season) variables.season = params.season;
 
   const data = await anilistRequest<{
     Page?: { pageInfo?: { hasNextPage?: boolean }; media?: AniListMedia[] };

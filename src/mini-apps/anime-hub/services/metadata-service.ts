@@ -5,6 +5,14 @@ import type {
   AnimeListSort,
   MetadataProvider,
 } from "../types";
+
+export type {
+  AnimeDetail,
+  AnimeListFilters,
+  AnimeListResult,
+  AnimeListSort,
+  MetadataProvider,
+};
 import { readCache, writeCache } from "../utils/cache";
 import {
   fetchAniListCatalog,
@@ -149,12 +157,12 @@ export async function fetchCatalogAnime(
   });
 }
 
-export function fetchTrendingAnime(page = 1): Promise<AnimeListResult> {
+export function fetchTrendingAnime(page = 1, perPage = 24): Promise<AnimeListResult> {
   return fetchListWithFallback(
     listCacheKey("list-trending", {}, page, "TRENDING_DESC"),
     {
       page,
-      perPage: 12,
+      perPage,
       filters: {},
       sort: "TRENDING_DESC",
       jikanOrderBy: "members",
@@ -162,12 +170,12 @@ export function fetchTrendingAnime(page = 1): Promise<AnimeListResult> {
   );
 }
 
-export function fetchPopularAnime(page = 1): Promise<AnimeListResult> {
+export function fetchPopularAnime(page = 1, perPage = 24): Promise<AnimeListResult> {
   return fetchListWithFallback(
     listCacheKey("list-popular", {}, page, "POPULARITY_DESC"),
     {
       page,
-      perPage: 12,
+      perPage,
       filters: {},
       sort: "POPULARITY_DESC",
       jikanOrderBy: "members",
@@ -175,13 +183,13 @@ export function fetchPopularAnime(page = 1): Promise<AnimeListResult> {
   );
 }
 
-export function fetchRecentAnime(year?: number): Promise<AnimeListResult> {
+export function fetchRecentAnime(year?: number, page = 1, perPage = 24): Promise<AnimeListResult> {
   const targetYear = typeof year === "number" ? year : new Date().getFullYear();
   return fetchListWithFallback(
-    listCacheKey("list-recent", { year: targetYear }, 1, "START_DATE_DESC"),
+    listCacheKey("list-recent", { year: targetYear }, page, "START_DATE_DESC"),
     {
-      page: 1,
-      perPage: 12,
+      page,
+      perPage,
       filters: { year: targetYear },
       sort: "START_DATE_DESC",
       jikanOrderBy: "start_date",
@@ -189,14 +197,61 @@ export function fetchRecentAnime(year?: number): Promise<AnimeListResult> {
   );
 }
 
-export function searchAnime(filters: AnimeListFilters, page = 1): Promise<AnimeListResult> {
+export function searchAnime(filters: AnimeListFilters, page = 1, perPage = 24): Promise<AnimeListResult> {
   return fetchListWithFallback(
     listCacheKey("search", filters, page, "POPULARITY_DESC"),
     {
       page,
-      perPage: 18,
+      perPage,
       filters,
       sort: "POPULARITY_DESC",
+      jikanOrderBy: "members",
+    }
+  );
+}
+
+/**
+ * Fetch anime by season/year from AniList (gratis, tanpa API key).
+ * season: WINTER | SPRING | SUMMER | FALL
+ */
+export async function fetchSeasonAnime(
+  year: number,
+  season: "WINTER" | "SPRING" | "SUMMER" | "FALL",
+  page = 1,
+  perPage = 24
+): Promise<AnimeListResult> {
+  const cacheKey = `season:${year}:${season}:${page}:${perPage}`;
+  const cached = readCache<AnimeListResult>(cacheKey);
+  if (cached && Array.isArray(cached.items)) return cached;
+
+  return dedupe(cacheKey, async () => {
+    try {
+      const result = await fetchAniListList({
+        page,
+        perPage,
+        season: season as "WINTER" | "SPRING" | "SUMMER" | "FALL",
+        year: year,
+        sort: "POPULARITY_DESC",
+      });
+      writeCache(cacheKey, result);
+      return result;
+    } catch (error) {
+      throw error instanceof Error ? error : new Error("Gagal memuat data musim AniList");
+    }
+  });
+}
+
+/**
+ * Anime yang sedang tayang (ongoing) dari AniList, dengan pagination.
+ */
+export async function fetchOngoingAnime(page = 1, perPage = 24): Promise<AnimeListResult> {
+  return fetchListWithFallback(
+    listCacheKey("list-ongoing", {}, page, "TRENDING_DESC"),
+    {
+      page,
+      perPage,
+      filters: { status: "ongoing" },
+      sort: "TRENDING_DESC",
       jikanOrderBy: "members",
     }
   );

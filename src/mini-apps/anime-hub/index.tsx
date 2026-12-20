@@ -4,10 +4,13 @@ import { useState } from "react";
 import ExplorePage from "./pages/ExplorePage";
 import AnimeDetailPage from "./pages/AnimeDetailPage";
 import WatchPage from "./pages/WatchPage";
+import SeasonPage from "./pages/SeasonPage";
 import type { Anime, AnimeDetail, PlayableAnime } from "./types";
 
 export default function AnimeHubApp() {
-  const [currentView, setCurrentView] = useState<"explore" | "detail" | "watch">("explore");
+  const [currentView, setCurrentView] = useState<
+    "explore" | "detail" | "watch" | "season"
+  >("explore");
   const [selectedAnime, setSelectedAnime] = useState<Anime | null>(null);
   const [activeWatchDetail, setActiveWatchDetail] = useState<{
     anime: AnimeDetail;
@@ -38,10 +41,26 @@ export default function AnimeHubApp() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleOpenSeason = () => {
+    setCurrentView("season");
+    setSelectedAnime(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <div className="w-full">
       {currentView === "explore" && (
-        <ExplorePage onSelectAnime={handleSelectAnime} />
+        <ExplorePage
+          onSelectAnime={handleSelectAnime}
+          onOpenSeason={handleOpenSeason}
+        />
+      )}
+
+      {currentView === "season" && (
+        <SeasonPage
+          onSelectAnime={handleSelectAnime}
+          onBack={handleBackToExplore}
+        />
       )}
 
       {currentView === "detail" && selectedAnime && (

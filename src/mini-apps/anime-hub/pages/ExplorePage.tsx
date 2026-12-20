@@ -1,25 +1,38 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Globe, Play, Sparkles, Star, TrendingUp } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Calendar, Globe, Play, Sparkles, Star, TrendingUp } from "lucide-react";
 import AnimeCard from "../components/AnimeCard";
 import AnimeFilters from "../components/AnimeFilters";
 import AnimeSearch from "../components/AnimeSearch";
 import AnimeSkeleton from "../components/AnimeSkeleton";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
-import { fetchCatalogAnime } from "../services/metadata-service";
-import { getVerifiedPlayableEntry } from "../catalog/playable-catalog";
+import {
+  fetchCatalogAnime,
+  fetchTrendingAnime,
+  fetchPopularAnime,
+  fetchOngoingAnime,
+  searchAnime,
+  type AnimeListResult,
+} from "../services/metadata-service";
+import {
+  getStreamingStatusForAnime,
+  STREAMING_STATUS_LABELS,
+} from "../catalog/playable-catalog";
 import { searchArchiveAnime, type ArchiveAnime } from "../providers/streaming/internet-archive";
 import type { Anime, AnimeListFilters } from "../types";
 
 interface ExplorePageProps {
   onSelectAnime: (anime: Anime) => void;
+  onOpenSeason?: () => void;
 }
 
 type CatalogState = {
   status: "loading" | "ready" | "error";
   items: Anime[];
   error?: string;
+  page: number;
+  hasNextPage: boolean;
 };
 
 type FreeWatchState = {
@@ -28,10 +41,9 @@ type FreeWatchState = {
   error?: string;
 };
 
-type CatalogCategory = "all" | "trending" | "popular" | "ongoing" | "completed" | "recent";
+type ListKind = "trending" | "popular" | "ongoing" | "completed" | "recent";
 
-const CATEGORY_LABELS: Record<CatalogCategory, string> = {
-  all: "Semua Tersedia",
+const LIST_LABELS: Record<ListKind, string> = {
   trending: "Trending",
   popular: "Populer",
   ongoing: "Sedang Tayang",
@@ -39,14 +51,7 @@ const CATEGORY_LABELS: Record<CatalogCategory, string> = {
   recent: "Baru Ditambahkan",
 };
 
-const CATEGORY_ORDER: CatalogCategory[] = [
-  "all",
-  "trending",
-  "popular",
-  "ongoing",
-  "completed",
-  "recent",
-];
+const LIST_ORDER: ListKind[] = ["trending", "popular", "ongoing", "completed", "recent"];
 
 function SectionError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
@@ -79,41 +84,115 @@ function matchesQuery(anime: Anime, query: string): boolean {
   return haystack.includes(q);
 }
 
-export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
+export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePageProps) {
   const [queryInput, setQueryInput] = useState("");
   const debouncedQuery = useDebouncedValue(queryInput, 450);
   const [filters, setFilters] = useState<AnimeListFilters>({ genre: "", status: "", year: "" });
-  const [category, setCategory] = useState<CatalogCategory>("all");
-  const [catalog, setCatalog] = useState<CatalogState>({ status: "loading", items: [] });
-  const [freeWatch, setFreeWatch] = useState<FreeWatchState>({ status: "loading", items: [] });
+  const [listKind, setListKind] = useState<ListKind>("trending");
+  const [streamingOnly, setStreamingOnly] = useState(false);
+  const [catalog, setCatalog] = useState<CatalogState>({
+    status: "loading",
+    items: [],
+    page: 1,
+    hasNextPage: false,
+  });
+  const [freeWatch, setFreeWatch] = useState<FreeWatchState>({
+    status: "loading",
+    items: [],
+    error: undefined,
+  });
   const [reloadToken, setReloadToken] = useState(0);
+
+  const hasActiveFilters = Boolean(
+    debouncedQuery.trim() || filters.genre || filters.status || filters.year || streamingOnly
+  );
+
+  const fetchCatalog = useCallback(async (page: number, append: boolean) => {
+    let result: AnimeListResult;
+    try {
+      switch (listKind) {
+        case "popular":
+          result = await fetchPopularAnime(page, 24);
+          break;
+        case "ongoing":
+          result = await fetchOngoingAnime(page, 24);
+          break;
+        case "completed":
+          result = await fetchPopularAnime(page, 24); // fallback: popular as completed proxy
+          break;
+        case "recent":
+          result = await fetchTrendingAnime(page, 24); // fallback: trending as recent proxy
+          break;
+        case "trending":
+        default:
+          result = await fetchTrendingAnime(page, 24);
+          break;
+      }
+
+      // Terapkan filter pencarian / genre / status / tahun di sisi klien
+      // (AniList filter via GraphQL juga didukung di fetchListWithFallback, tetapi
+      //  kita mempertahankan sederhana dengan filter klien untuk stabilitas.)
+      let items = result.items;
+
+      if (debouncedQuery.trim()) {
+        items = items.filter((a) => matchesQuery(a, debouncedQuery));
+      }
+      if (filters.genre) {
+        items = items.filter((a) => a.genres.includes(filters.genre));
+      }
+      if (filters.status === "ongoing" || filters.status === "completed") {
+        items = items.filter((a) => a.status === filters.status);
+      }
+      if (typeof filters.year === "number") {
+        items = items.filter((a) => a.year === filters.year);
+      }
+
+      // Hanya tampilkan anime dengan sumber streaming resmi jika streamingOnly aktif
+      if (streamingOnly) {
+        items = items.filter((a) =>
+          Boolean(getStreamingStatusForAnime(a) === "available")
+        );
+      }
+
+      setCatalog((prev) => ({
+        status: "ready",
+        items: append ? [...prev.items, ...items] : items,
+        page,
+        hasNextPage: result.hasNextPage,
+      }));
+    } catch (error) {
+      setCatalog((prev) => ({
+        ...prev,
+        status: "error",
+        error:
+          error instanceof Error
+            ? `Gagal memuat metadata dari AniList GraphQL API: ${error.message}`
+            : "Gagal memuat metadata dari AniList GraphQL API.",
+      }));
+    }
+  }, [listKind, streamingOnly, debouncedQuery, filters.genre, filters.status, filters.year]);
 
   useEffect(() => {
     let active = true;
-    fetchCatalogAnime("TRENDING_DESC")
-      .then((res) => {
-        if (!active) return;
-        // Keep only titles that still have a verified official streaming entry.
-        const verified = res.items.filter((item) =>
-          Boolean(getVerifiedPlayableEntry(item.provider, item.id))
-        );
-        setCatalog({ status: "ready", items: verified });
-      })
-      .catch((error) => {
-        if (!active) return;
-        setCatalog({
-          status: "error",
-          items: [],
-          error:
-            error instanceof Error
-              ? `Gagal memuat metadata dari AniList GraphQL API: ${error.message}`
-              : "Gagal memuat metadata dari AniList GraphQL API.",
-        });
-      });
+    fetchCatalog(1, false);
     return () => {
       active = false;
     };
-  }, [reloadToken]);
+  }, [reloadToken, listKind, streamingOnly, debouncedQuery, filters.genre, filters.status, filters.year, fetchCatalog]);
+
+  const loadMore = useCallback(() => {
+    setCatalog((prev) => ({
+      ...prev,
+      status: prev.hasNextPage ? "loading" : prev.status,
+    }));
+    setReloadToken((n) => n + 1);
+    void fetchCatalog(catalog.page + 1, true);
+  }, [catalog.page, fetchCatalog]);
+
+  const retry = useCallback(() => {
+    setCatalog({ status: "loading", items: [], page: 1, hasNextPage: false });
+    setReloadToken((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -135,58 +214,41 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
     };
   }, [reloadToken]);
 
-  const hasActiveFilters = Boolean(
-    debouncedQuery.trim() || filters.genre || filters.status || filters.year
-  );
-
-  const visibleItems = useMemo(() => {
-    const items = catalog.items.filter((anime) => {
-      if (!matchesQuery(anime, debouncedQuery)) return false;
-      if (filters.genre && !anime.genres.includes(filters.genre)) return false;
-      if (filters.status && anime.status !== filters.status) return false;
-      if (typeof filters.year === "number" && anime.year !== filters.year) return false;
-      return true;
-    });
-
-    switch (category) {
-      case "trending":
-        // Order comes directly from AniList sort: TRENDING_DESC.
-        return items;
-      case "popular":
-        return [...items].sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
-      case "ongoing":
-        return items.filter((anime) => anime.status === "ongoing");
-      case "completed":
-        return items.filter((anime) => anime.status === "completed");
-      case "recent":
-        return [...items].sort((a, b) => {
-          const aEntry = getVerifiedPlayableEntry(a.provider, a.id);
-          const bEntry = getVerifiedPlayableEntry(b.provider, b.id);
-          return (bEntry?.verifiedAt ?? "").localeCompare(aEntry?.verifiedAt ?? "");
-        });
-      default:
-        return items;
-    }
-  }, [catalog.items, category, filters.genre, filters.status, filters.year, debouncedQuery]);
-
-  const heroAnime = catalog.items[0];
-  const heroEntry = heroAnime ? getVerifiedPlayableEntry(heroAnime.provider, heroAnime.id) : undefined;
+  const visibleItems = catalog.items;
+  const isLoadingMore = catalog.status === "loading";
+  const heroAnime = visibleItems[0];
+  const heroStatus = heroAnime ? getStreamingStatusForAnime(heroAnime) : "unavailable";
 
   return (
     <div className="space-y-8">
-      {/* Search + filters */}
+      {/* Search + filters + streaming toggle */}
       <section aria-label="Pencarian dan filter katalog anime" className="space-y-3">
-        <AnimeSearch value={queryInput} onChange={setQueryInput} />
-        <AnimeFilters
-          filters={filters}
-          onChange={setFilters}
-          onReset={() => setFilters({ genre: "", status: "", year: "" })}
-        />
-        {queryInput.trim() && queryInput !== debouncedQuery && (
-          <p className="text-xs text-[var(--yh-text-muted)]" role="status">
-            Mencari setelah Anda berhenti mengetik...
-          </p>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+            <AnimeSearch value={queryInput} onChange={setQueryInput} />
+            <AnimeFilters
+              filters={filters}
+              onChange={setFilters}
+              onReset={() => setFilters({ genre: "", status: "", year: "" })}
+            />
+          </div>
+          <label className="flex items-center gap-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={streamingOnly}
+              onChange={(e) => setStreamingOnly(e.target.checked)}
+              className="rounded border-[var(--yh-border-surface)] text-[var(--yh-accent)] focus:ring-[var(--yh-accent)]"
+            />
+            <span className="text-xs font-medium text-[var(--yh-text-secondary)]">
+              Hanya streaming tersedia
+            </span>
+          </label>
+          {queryInput.trim() && queryInput !== debouncedQuery && (
+            <p className="text-xs text-[var(--yh-text-muted)]" role="status">
+              Mencari setelah Anda berhenti mengetik…
+            </p>
+          )}
+        </div>
       </section>
 
       {catalog.status === "loading" && (
@@ -197,36 +259,31 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
       )}
 
       {catalog.status === "error" && (
-        <SectionError
-          message={catalog.error || "Gagal memuat metadata dari AniList GraphQL API."}
-          onRetry={() => {
-            setCatalog({ status: "loading", items: [] });
-            setReloadToken((n) => n + 1);
-          }}
-        />
+        <SectionError message={catalog.error || "Gagal memuat metadata dari AniList GraphQL API."} onRetry={retry} />
       )}
 
-      {catalog.status === "ready" && catalog.items.length === 0 && (
+      {catalog.status === "ready" && visibleItems.length === 0 && (
         <div className="rounded-[var(--yh-radius-card)] border border-dashed border-[var(--yh-border-strong)] p-8 text-center">
           <p className="text-sm font-medium text-[var(--yh-text-primary)]">
-            Belum ada anime dengan sumber streaming resmi yang terverifikasi.
+            Belum ada anime yang cocok dengan pencarian atau filter ini.
           </p>
-          <p className="mt-1 text-xs text-[var(--yh-text-secondary)]">
-            AnimeHub tidak mengisi katalog dengan data atau sumber video buatan.
-          </p>
+          {streamingOnly && (
+            <p className="mt-1 text-xs text-[var(--yh-text-secondary)]">
+              Coba nonaktifkan &quot;Hanya streaming tersedia&quot; untuk melihat semua katalog AniList.
+            </p>
+          )}
         </div>
       )}
 
-      {catalog.status === "ready" && catalog.items.length > 0 && (
+      {catalog.status === "ready" && visibleItems.length > 0 && (
         <>
-          {/* Hero: highest AniList trending rank in the verified catalog */}
-          {heroAnime && heroEntry && (
+          {/* Hero */}
+          {heroAnime && (
             <section
               aria-labelledby="anime-hero-heading"
               className="relative overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)]"
             >
               {heroAnime.bannerImage || heroAnime.coverImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={heroAnime.bannerImage || heroAnime.coverImage}
                   alt={`Gambar sampul ${heroAnime.title}`}
@@ -238,7 +295,7 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
               <div className="relative flex flex-col gap-3 p-5 text-white sm:p-7">
                 <span className="inline-flex w-fit items-center gap-1 rounded-[var(--yh-radius-pill)] bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  Trending di AniList · Streaming Resmi
+                  {LIST_LABELS[listKind]} di AniList
                 </span>
                 <h2 id="anime-hero-heading" className="text-xl font-bold sm:text-2xl">
                   {heroAnime.title}
@@ -254,16 +311,23 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
                   >
                     Lihat Detail
                   </button>
-                  <span className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-emerald-600 px-3 py-1 text-xs font-semibold">
-                    <Play className="h-3 w-3" aria-hidden="true" />
-                    Streaming Tersedia · {heroEntry.channelName}
-                  </span>
+                  {heroStatus === "available" && (
+                    <span className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-emerald-600 px-3 py-1 text-xs font-semibold">
+                      <Play className="h-3 w-3" aria-hidden="true" />
+                      Streaming Tersedia
+                    </span>
+                  )}
+                  {heroStatus === "pending" && (
+                    <span className="inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-amber-500/15 px-3 py-1 text-xs font-medium text-amber-800 dark:text-amber-200">
+                      Menunggu Verifikasi
+                    </span>
+                  )}
                 </div>
               </div>
             </section>
           )}
 
-          {/* Category tabs */}
+          {/* List tabs */}
           <section aria-labelledby="anime-catalog-heading" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
@@ -274,42 +338,51 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
                 Katalog Anime
               </h2>
               <span className="text-xs text-[var(--yh-text-muted)]">
-                {catalog.items.length} judul dengan sumber resmi terverifikasi
+                {visibleItems.length} judul dari AniList
               </span>
             </div>
 
             <div role="tablist" aria-label="Kategori katalog" className="flex flex-wrap gap-2">
-              {CATEGORY_ORDER.map((key) => {
-                const active = category === key;
+              {LIST_ORDER.map((key) => {
+                const active = listKind === key;
                 return (
                   <button
                     key={key}
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setCategory(key)}
+                    onClick={() => {
+                      setListKind(key);
+                      setReloadToken((n) => n + 1);
+                    }}
                     className={`rounded-[var(--yh-radius-pill)] border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] ${
                       active
                         ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
                         : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
                     }`}
                   >
-                    {CATEGORY_LABELS[key]}
+                    {LIST_LABELS[key]}
                   </button>
                 );
               })}
+              {onOpenSeason && (
+                <button
+                  type="button"
+                  onClick={onOpenSeason}
+                  className="rounded-[var(--yh-radius-pill)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--yh-bg-muted)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+                >
+                  <Calendar className="h-3 w-3 mr-1" aria-hidden="true" />
+                  Musim
+                </button>
+              )}
             </div>
 
             <p className="text-xs text-[var(--yh-text-secondary)]">
-              {category === "trending" &&
-                "Urutan Trending berasal dari AniList (TRENDING_DESC), dibatasi pada judul yang tersedia untuk streaming."}
-              {category === "popular" &&
-                "Urutan Populer berasal dari jumlah popularitas AniList, dibatasi pada judul yang tersedia untuk streaming."}
-              {category === "recent" &&
-                "Urutan berdasarkan tanggal verifikasi sumber resmi di katalog AnimeHub."}
-              {(category === "all" || category === "ongoing" || category === "completed") &&
-                "Hanya anime dengan playlist YouTube resmi terverifikasi yang ditampilkan."}
-              {hasActiveFilters && " Pencarian dan filter diterapkan pada katalog ini."}
+              Metadata dari AniList GraphQL API. Anime dengan badge{" "}
+              <span className="bg-emerald-600 text-white rounded px-1.5 py-0.5 text-[10px]">
+                Streaming Tersedia
+              </span>{" "}
+              dapat diputar langsung dari playlist resmi YouTube.
             </p>
 
             {visibleItems.length === 0 ? (
@@ -319,7 +392,7 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {visibleItems.map((anime) => (
                   <AnimeCard
                     key={`${anime.provider}:${anime.id}`}
@@ -329,11 +402,36 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
                 ))}
               </div>
             )}
+            {catalog.hasNextPage && (
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  onClick={loadMore}
+                  disabled={isLoadingMore}
+                  className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-5 py-2.5 text-sm font-medium transition-colors hover:bg-[var(--yh-bg-muted)] disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {isLoadingMore ? (
+                    <span className="flex items-center gap-1">
+                      <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Memuat…
+                    </span>
+                  ) : (
+                    <>
+                      <Play className="h-4 w-4" aria-hidden="true" />
+                      Muat Lebih Banyak
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </section>
         </>
       )}
 
-      {/* Free legal streaming (Internet Archive, public domain / CC) */}
+      {/* Free legal streaming (Internet Archive) */}
       <section aria-labelledby="free-watch-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
@@ -374,7 +472,6 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
                 rel="noopener noreferrer"
                 className="group overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={item.posterUrl}
                   alt={`Poster ${item.title}`}
@@ -387,7 +484,7 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
                   </span>
                   <span
                     className={`inline-block rounded-[var(--yh-radius-pill)] px-2 py-0.5 text-[10px] font-semibold ${
-                      item.licenseStatus === "unknown"
+                      item.licenseStatus === "cc"
                         ? "bg-amber-500/15 text-amber-800 dark:text-amber-200"
                         : "bg-emerald-600/15 text-emerald-800 dark:text-emerald-300"
                     }`}
@@ -405,7 +502,7 @@ export default function ExplorePage({ onSelectAnime }: ExplorePageProps) {
         )}
         <p className="text-xs text-[var(--yh-text-muted)]">
           Diputar lewat pemutar resmi archive.org. Judul dengan lisensi belum jelas ditandai
-          "Perlu Review Lisensi" dan tidak dianggap pasti legal sampai diverifikasi.
+          &quot;Perlu Review Lisensi&quot; dan tidak dianggap pasti legal sampai diverifikasi.
         </p>
       </section>
 

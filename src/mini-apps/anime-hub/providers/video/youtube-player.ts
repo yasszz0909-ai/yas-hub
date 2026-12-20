@@ -41,6 +41,12 @@ export interface YouTubePlayerLike {
   nextVideo(): void;
   previousVideo(): void;
   destroy(): void;
+  /** Kualitas yang tersedia (mis. ["small","medium","large","hd720","hd1080"]). */
+  getAvailableQualityLevels?(): string[];
+  /** Kualitas saat ini. */
+  getPlaybackQuality?(): string;
+  /** Atur rentang kualitas yang diinginkan. */
+  setPlaybackQualityRange?(args: { min: string; max: string }): void;
 }
 
 export interface YouTubePlayerEvent {

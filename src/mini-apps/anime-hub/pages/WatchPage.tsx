@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Info, Play, SkipForward, Tv } from "lucide-react";
+import { ArrowLeft, Info, Play, SkipForward, Timer, Tv } from "lucide-react";
 import AnimePlayer, { type AnimePlayerHandle } from "../components/AnimePlayer";
 import EpisodeList from "../components/EpisodeList";
 import { useLibrary } from "../hooks/useLibrary";
@@ -154,6 +154,17 @@ export default function WatchPage({
             Ketersediaan wilayah: {playable.region.join(", ")}. Di luar wilayah ini video dapat
             dibatasi oleh YouTube. Jika video tidak dapat diputar, pemutar menampilkan pesan error
             resmi YouTube dan tidak melewati pembatasan.
+          </p>
+        )}
+
+        {lib.historyFor(anime.id, anime.provider)?.positionSeconds && (
+          <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
+            <Timer className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Lanjutkan dari{" "}
+            <span className="font-medium text-[var(--yh-text-primary)]">
+              {Math.floor(lib.historyFor(anime.id, anime.provider)!.positionSeconds / 60)} menit
+            </span>
+            .
           </p>
         )}
         <a

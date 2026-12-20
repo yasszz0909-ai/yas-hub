@@ -1,15 +1,17 @@
 "use client";
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Loader2,
   Maximize,
+  Menu,
   Pause,
   Play,
   RotateCcw,
   SkipBack,
   SkipForward,
+  Timer,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -75,6 +77,8 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(100);
+  const [quality, setQuality] = useState("auto");
+  const [qualityMenuOpen, setQualityMenuOpen] = useState(false);
   const [hasPlaylist, setHasPlaylist] = useState(false);
   const [hasPrev, setHasPrev] = useState(false);
   const [hasNext, setHasNext] = useState(false);
@@ -347,6 +351,49 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
   const reload = () => setReloadToken((n) => n + 1);
 
+  const availableQualities = useMemo(() => {
+    const player = playerRef.current;
+    if (!player?.getAvailableQualityLevels) return [];
+    try {
+      return player.getAvailableQualityLevels();
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const setPlaybackQuality = (q: string) => {
+    setQuality(q);
+    const player = playerRef.current;
+    if (!player?.setPlaybackQualityRange) return;
+    try {
+      if (q === "auto") {
+        player.setPlaybackQualityRange({ min: "small", max: "hd1080" });
+      } else {
+        const map: Record<string, string> = {
+          hd1080: "hd1080",
+          hd720: "hd720",
+          large: "hd720",
+          medium: "medium",
+          small: "small",
+        };
+        const target = map[q] ?? "medium";
+        player.setPlaybackQualityRange({ min: target, max: target });
+      }
+    } catch {
+      // ignore
+    }
+    setQualityMenuOpen(false);
+  };
+
+  const qualityLabel: Record<string, string> = {
+    auto: "Otomatis",
+    hd1080: "1080p",
+    hd720: "720p",
+    large: "720p",
+    medium: "480p",
+    small: "360p",
+  };
+
   const controlButton =
     "inline-flex items-center justify-center rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] p-2 text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -475,6 +522,47 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
               aria-label="Volume"
               className="h-2 w-24 accent-[var(--yh-accent)]"
             />
+            <div
+              className="relative"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setQualityMenuOpen((o) => !o)}
+                aria-label="Pilihan kualitas video"
+                className={controlButton}
+              >
+                <Menu className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline ml-1 text-[10px] font-medium">
+                  {qualityLabel[quality] ?? quality}
+                </span>
+              </button>
+              {qualityMenuOpen && availableQualities.length > 0 && (
+                <div className="absolute bottom-full left-0 mb-2 w-24 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] shadow-[var(--yh-shadow-card)] py-1 z-10">
+                  <button
+                    type="button"
+                    onClick={() => setPlaybackQuality("auto")}
+                    className={`w-full text-left px-3 py-1.5 text-xs transition-colors hover:bg-[var(--yh-bg-muted)] ${
+                      quality === "auto" ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]" : "text-[var(--yh-text-secondary)]"
+                    }`}
+                  >
+                    {qualityLabel.auto}
+                  </button>
+                  {availableQualities.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => setPlaybackQuality(q)}
+                      className={`w-full text-left px-3 py-1.5 text-xs transition-colors hover:bg-[var(--yh-bg-muted)] ${
+                        quality === q ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]" : "text-[var(--yh-text-secondary)]"
+                      }`}
+                    >
+                      {qualityLabel[q] ?? q}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <button
               type="button"
               onClick={toggleFullscreen}
