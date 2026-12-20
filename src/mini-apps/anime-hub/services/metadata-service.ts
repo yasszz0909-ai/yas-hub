@@ -130,31 +130,54 @@ async function fetchListWithFallback(
 }
 
 /**
- * Main catalog feed: only anime with a verified official streaming source.
- * Metadata comes from AniList GraphQL (real API); no fallback data is fabricated.
+ * Main catalog feed: semua anime dari AniList dengan pagination.
+ * Anime yang memiliki sumber streaming resmi terverifikasi ditandai melalui
+ * getStreamingStatusForAnime() di sisi klien. Tidak difilter ke hanya 11 judul
+ * verified — katalog menampilkan semua yang tersedia di AniList.
  */
 export async function fetchCatalogAnime(
-  sort: AnimeListSort = "TRENDING_DESC"
+  sort: AnimeListSort = "TRENDING_DESC",
+  page = 1,
+  perPage = 24,
+  filters?: AnimeListFilters
 ): Promise<AnimeListResult> {
-  const ids = getVerifiedCatalogIds();
-  if (ids.length === 0) {
-    return { items: [], page: 1, hasNextPage: false, source: "anilist" };
-  }
-  const cacheKey = `catalog:${sort}:${ids.join(".")}`;
+  const cacheKey = `catalog:${sort}:${page}:${perPage}:${JSON.stringify(filters ?? {})}`;
   const cached = readCache<AnimeListResult>(cacheKey);
   if (cached && Array.isArray(cached.items)) return cached;
 
   return dedupe(cacheKey, async () => {
-    const result = await fetchAniListCatalog(ids, sort);
-    const filtered: AnimeListResult = {
-      ...result,
-      items: result.items.filter(
-        (item) => item.provider === "anilist" && Boolean(getVerifiedPlayableEntry(item.provider, item.id))
-      ),
-    };
-    writeCache(cacheKey, filtered);
-    return filtered;
+    try {
+      const result = await fetchAniListList({
+        page,
+        perPage,
+        search: filters?.query,
+        genre: filters?.genre,
+        status: filters?.status,
+        year: filters?.year,
+        season: filters?.season,
+        sort,
+      });
+      writeCache(cacheKey, result);
+      return result;
+    } catch (error) {
+      throw error instanceof Error ? error : new Error("Gagal memuat katalog anime dari AniList");
+    }
   });
+}
+
+/**
+ * Dapatkan hanya ID anime yang sudah memiliki sumber streaming terverifikasi.
+ * Digunakan untuk membedakan tombol "Tonton" dari anime yang hanya metadata-only.
+ */
+export function getPlayableCatalogIds(): number[] {
+  return getVerifiedCatalogIds();
+}
+
+/**
+ * Periksa apakah sebuah anime memiliki sumber streaming yang terverifikasi dan dapat diputar.
+ */
+export function isAnimePlayable(provider: MetadataProvider, id: number): boolean {
+  return Boolean(getVerifiedPlayableEntry(provider, id));
 }
 
 export function fetchTrendingAnime(page = 1, perPage = 24): Promise<AnimeListResult> {

@@ -44,6 +44,7 @@ export interface AnimeListFilters {
   genre?: string;
   status?: "ongoing" | "completed" | "";
   year?: number | "";
+  season?: "WINTER" | "SPRING" | "SUMMER" | "FALL";
 }
 
 export type AnimeListSort = "TRENDING_DESC" | "POPULARITY_DESC" | "START_DATE_DESC";
