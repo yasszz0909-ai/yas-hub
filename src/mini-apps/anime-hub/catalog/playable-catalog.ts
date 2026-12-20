@@ -1,9 +1,16 @@
-import type { Anime, AnimeStreamingStatus, PlayableAnime, StreamSource } from "../types";
+import type {
+  Anime,
+  AnimeStreamingStatus,
+  MetadataProvider,
+  PlayableAnime,
+  StreamSource,
+} from "../types";
 import {
   PLAYABLE_CATALOG,
   getAllPlayableAnimeIds,
   getPlayableByAnimeId,
   getPlaylistVideoCount,
+  getProxyAdapterSources,
   getSourceCounts,
   playableByAnimeId,
 } from "./streaming-sources";
@@ -35,12 +42,34 @@ export type { StreamSource };
 /**
  * Dapatkan entri playable untuk anime. Mengembalikan entri dengan semua sumber
  * streaming yang tersedia (YouTube, Archive, dll.).
+ *
+ * Untuk anime yang tidak terdaftar secara statis di PLAYABLE_CATALOG,
+ * mengembalikan entri fallback dengan proxy adapter sources. Video URL aktual
+ * akan diselesaikan secara dinamis oleh resolver melalui /api/anime/stream
+ * saat pemutar dimuat, sehingga setiap anime dari katalog AniList dapat
+ * dicoba ditonton.
  */
 export function getPlayableEntry(
   provider: string,
   providerAnimeId: number
 ): PlayableAnime | undefined {
-  return getPlayableByAnimeId(providerAnimeId);
+  const entry = getPlayableByAnimeId(providerAnimeId);
+  if (entry) return entry;
+
+  // Fallback: setiap anime dapat diputar melalui proxy adapter sources.
+  const proxySources = getProxyAdapterSources();
+  if (proxySources.length > 0) {
+    return {
+      animeId: providerAnimeId,
+      provider: provider as MetadataProvider,
+      providerAnimeId: providerAnimeId,
+      sources: proxySources,
+      defaultSourceIndex: 0,
+      lastVerifiedAt: proxySources[0]?.verifiedAt,
+    };
+  }
+
+  return undefined;
 }
 
 /**
