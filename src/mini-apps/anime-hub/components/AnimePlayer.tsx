@@ -30,6 +30,7 @@ export interface AnimePlayerProps {
   videoId?: string;
   title: string;
   startSeconds?: number;
+  autoPlayNext?: boolean;
   onPlaylistChange?: (videoIds: string[], activeIndex: number) => void;
   onProgress?: (positionSeconds: number, durationSeconds: number) => void;
   onPlayingChange?: (playing: boolean) => void;
@@ -52,6 +53,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     videoId,
     title,
     startSeconds,
+    autoPlayNext = true,
     onPlaylistChange,
     onProgress,
     onPlayingChange,
@@ -82,6 +84,9 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   const [hasPlaylist, setHasPlaylist] = useState(false);
   const [hasPrev, setHasPrev] = useState(false);
   const [hasNext, setHasNext] = useState(false);
+  const [countdownSeconds, setCountdownSeconds] = useState(0);
+  const countdownTimerRef = useRef<number | null>(null);
+
 
   const syncPlaylistInfo = useCallback(() => {
     const player = playerRef.current;
@@ -107,6 +112,37 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       progressTimerRef.current = null;
     }
   }, []);
+
+  const stopCountdownTimer = useCallback(() => {
+    if (countdownTimerRef.current !== null) {
+      window.clearInterval(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+    }
+    setCountdownSeconds(0);
+  }, []);
+
+  const startAutoPlayNextCountdown = useCallback(() => {
+    if (!autoPlayNext || !hasNext) return;
+    stopCountdownTimer();
+    setCountdownSeconds(10);
+    countdownTimerRef.current = window.setInterval(() => {
+      setCountdownSeconds((prev) => {
+        if (prev <= 1) {
+          stopCountdownTimer();
+          const player = playerRef.current;
+          if (player) {
+            try {
+              player.nextVideo();
+            } catch {
+              // ignore
+            }
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  }, [autoPlayNext, hasNext, stopCountdownTimer]);
 
   const startProgressTimer = useCallback(() => {
     stopProgressTimer();
@@ -208,6 +244,9 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         callbacksRef.current.onPlayingChange?.(false);
         stopProgressTimer();
         syncPlaylistInfo();
+        if (autoPlayNext && hasNext && playerRef.current) {
+          startAutoPlayNextCountdown();
+        }
       } else if (state === YOUTUBE_PLAYER_STATES.CUED) {
         syncPlaylistInfo();
       }
@@ -264,6 +303,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     return () => {
       cancelled = true;
       stopProgressTimer();
+      stopCountdownTimer();
       callbacksRef.current.onPlayingChange?.(false);
       const player = playerRef.current;
       playerRef.current = null;
@@ -452,6 +492,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
           />
           {statusLabel[phase]}
         </p>
+
+        {phase === "ended" && countdownSeconds > 0 && (
+          <p className="text-xs text-[var(--yh-text-muted)]">
+            Otomatis putar episode berikutnya dalam {countdownSeconds} detik
+          </p>
+        )}
 
         {hasSource && (
           <div className="flex flex-wrap items-center gap-2">

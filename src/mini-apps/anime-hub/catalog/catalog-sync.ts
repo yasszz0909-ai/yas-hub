@@ -5,8 +5,8 @@ import {
   isSyncConfigured,
   readApiKey,
   type PlaylistItemVideo,
-} from "../providers/streaming/youtube-data-api.ts";
-import { OFFICIAL_YOUTUBE_CHANNELS, type SourceDirectoryEntry } from "./channel-registry.ts";
+} from "../providers/streaming/youtube-data-api";
+import { OFFICIAL_YOUTUBE_CHANNELS, type SourceDirectoryEntry } from "./channel-registry";
 
 /**
  * AnimeHub catalog sync engine (server-side).

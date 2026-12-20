@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Calendar, Globe, Play, Sparkles, Star, TrendingUp } from "lucide-react";
+import { AlertTriangle, Calendar, Clock, Globe, Play, Sparkles, Star, TrendingUp, Tv } from "lucide-react";
 import AnimeCard from "../components/AnimeCard";
 import AnimeFilters from "../components/AnimeFilters";
 import AnimeSearch from "../components/AnimeSearch";
 import AnimeSkeleton from "../components/AnimeSkeleton";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { useLibrary } from "../hooks/useLibrary";
 import {
   fetchCatalogAnime,
   fetchTrendingAnime,
@@ -214,6 +215,11 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
     };
   }, [reloadToken]);
 
+  const lib = useLibrary();
+  const continueWatching = lib.library.history
+    .filter((item) => item.positionSeconds && item.positionSeconds > 0)
+    .slice(0, 8);
+
   const visibleItems = catalog.items;
   const isLoadingMore = catalog.status === "loading";
   const heroAnime = visibleItems[0];
@@ -250,6 +256,77 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
           )}
         </div>
       </section>
+
+      {/* Continue Watching */}
+      {lib.user && continueWatching.length > 0 && (
+        <section aria-labelledby="continue-watching-heading" className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="continue-watching-heading"
+              className="flex items-center gap-2 text-lg font-semibold text-[var(--yh-text-primary)]"
+            >
+              <Clock className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
+              Lanjutkan Tontonan
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            {continueWatching.map((item) => {
+              const resumeMin = Math.floor((item.positionSeconds ?? 0) / 60);
+              return (
+                <button
+                  key={`${item.provider}:${item.animeId}`}
+                  type="button"
+                  onClick={() => {
+                    const anime: Anime = {
+                      id: item.animeId,
+                      provider: item.provider,
+                      title: item.title,
+                      synonyms: [],
+                      coverImage: item.coverImage,
+                      genres: [],
+                      status: "unknown",
+                    };
+                    onSelectAnime(anime);
+                  }}
+                  className="flex flex-col gap-1.5 overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+                >
+                  <div className="relative aspect-[2/3] w-full overflow-hidden bg-[var(--yh-bg-muted)]">
+                    {item.coverImage ? (
+                      <img
+                        src={item.coverImage}
+                        alt={`Poster ${item.title}`}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center gap-2 p-3 text-center text-[var(--yh-text-muted)]">
+                        <Tv className="h-8 w-8" aria-hidden="true" />
+                        <span className="text-xs">Poster tidak tersedia</span>
+                      </div>
+                    )}
+                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-emerald-600 text-white px-2 py-0.5 text-[10px] font-semibold">
+                      <Play className="h-3 w-3" aria-hidden="true" />
+                      Lanjut
+                    </span>
+                    <span className="absolute right-2 bottom-2 bg-black/60 px-2 py-1 text-xs text-white rounded-[var(--yh-radius-control)]">
+                      {resumeMin} menit
+                    </span>
+                  </div>
+                  <span className="line-clamp-1 text-sm font-semibold text-[var(--yh-text-primary)]">
+                    {item.title}
+                  </span>
+                  <span className="text-xs text-[var(--yh-text-secondary)]">
+                    Ditonton {resumeMin} menit lalu
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-[var(--yh-text-muted)]">
+            Klik judul untuk melanjutkan dari terakhir ditonton.
+          </p>
+        </section>
+      )}
 
       {catalog.status === "loading" && (
         <section aria-label="Memuat katalog" className="space-y-4">
