@@ -736,8 +736,9 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
  * 5. PROXY ADAPTER — Placeholder untuk 6+ sumber Sub Indo
  *
  * Sumber ini menampilkan daftar adapter yang siap diimplementasi di backend.
- * Setiap entri memiliki `videoUrl` kosong — akan diisi oleh backend
- * Cloudflare Worker saat runtime melalui endpoint /api/anime-hub/stream-sources.
+ * Setiap entri memiliki `videoUrl` yang diisi dengan URL proxy Cloudflare Worker
+ * (format: /?url=<encoded_target>&ref=<encoded_referer>). URL episode aktual
+ * masih diselesaikan saat runtime oleh resolver melalui /api/anime/stream.
  *
  * Adapter yang siap diimplementasi:
  * - Otakudesu (HLS / MP4 via Filemoon, Streamwish)
@@ -753,7 +754,7 @@ export const PROXY_ADAPTER_SOURCES: StreamSource[] = [
     provider: "proxy",
     label: "Otakudesu Server 1",
     sourceUrl: "https://otakudesu.cloud",
-    videoUrl: "", // diisi oleh backend proxy
+    videoUrl: "https://yas-hub-proxy.yasszz0909.workers.dev/?url=https%3A%2F%2Fotakudesu.cloud&ref=https%3A%2F%2Fotakudesu.cloud%2F", // proxy via Cloudflare Worker
     contentType: "hls",
     originalReferer: "https://otakudesu.cloud",
     regionAvailability: [],
@@ -769,7 +770,7 @@ export const PROXY_ADAPTER_SOURCES: StreamSource[] = [
     provider: "proxy",
     label: "Otakudesu Server 2",
     sourceUrl: "https://otakudesu.cloud",
-    videoUrl: "", // diisi oleh backend proxy
+    videoUrl: "https://yas-hub-proxy.yasszz0909.workers.dev/?url=https%3A%2F%2Fotakudesu.cloud&ref=https%3A%2F%2Fotakudesu.cloud%2F", // proxy via Cloudflare Worker
     contentType: "mp4",
     originalReferer: "https://otakudesu.cloud",
     regionAvailability: [],
@@ -785,7 +786,7 @@ export const PROXY_ADAPTER_SOURCES: StreamSource[] = [
     provider: "proxy",
     label: "Samehadaku Server 1",
     sourceUrl: "https://samehadaku.lol",
-    videoUrl: "", // diisi oleh backend proxy
+    videoUrl: "https://yas-hub-proxy.yasszz0909.workers.dev/?url=https%3A%2F%2Fsamehadaku.lol&ref=https%3A%2F%2Fsamehadaku.lol%2F", // proxy via Cloudflare Worker
     contentType: "hls",
     originalReferer: "https://samehadaku.lol",
     regionAvailability: [],
@@ -801,7 +802,7 @@ export const PROXY_ADAPTER_SOURCES: StreamSource[] = [
     provider: "proxy",
     label: "Samehadaku Server 2",
     sourceUrl: "https://samehadaku.lol",
-    videoUrl: "", // diisi oleh backend proxy
+    videoUrl: "https://yas-hub-proxy.yasszz0909.workers.dev/?url=https%3A%2F%2Fsamehadaku.lol&ref=https%3A%2F%2Fsamehadaku.lol%2F", // proxy via Cloudflare Worker
     contentType: "mp4",
     originalReferer: "https://samehadaku.lol",
     regionAvailability: [],
@@ -817,7 +818,7 @@ export const PROXY_ADAPTER_SOURCES: StreamSource[] = [
     provider: "proxy",
     label: "Kuramanime Server 1",
     sourceUrl: "https://kuramanime.my.id",
-    videoUrl: "", // diisi oleh backend proxy
+    videoUrl: "https://yas-hub-proxy.yasszz0909.workers.dev/?url=https%3A%2F%2Fkuramanime.my.id&ref=https%3A%2F%2Fkuramanime.my.id%2F", // proxy via Cloudflare Worker
     contentType: "hls",
     originalReferer: "https://kuramanime.my.id",
     regionAvailability: [],
@@ -833,7 +834,7 @@ export const PROXY_ADAPTER_SOURCES: StreamSource[] = [
     provider: "proxy",
     label: "Anoboy Server 1",
     sourceUrl: "https://anoboy.vip",
-    videoUrl: "", // diisi oleh backend proxy
+    videoUrl: "https://yas-hub-proxy.yasszz0909.workers.dev/?url=https%3A%2F%2Fanoboy.vip&ref=https%3A%2F%2Fanoboy.vip%2F", // proxy via Cloudflare Worker
     contentType: "mp4",
     originalReferer: "https://anoboy.vip",
     regionAvailability: [],
@@ -849,7 +850,7 @@ export const PROXY_ADAPTER_SOURCES: StreamSource[] = [
     provider: "proxy",
     label: "Kusonime Server 1",
     sourceUrl: "https://kusonime.com",
-    videoUrl: "", // diisi oleh backend proxy
+    videoUrl: "https://yas-hub-proxy.yasszz0909.workers.dev/?url=https%3A%2F%2Fkusonime.com&ref=https%3A%2F%2Fkusonime.com%2F", // proxy via Cloudflare Worker
     contentType: "mp4",
     originalReferer: "https://kusonime.com",
     regionAvailability: [],
@@ -909,8 +910,9 @@ export const PLAYABLE_CATALOG: PlayableAnime[] = [
     buildPlayableEntry(id, [ARCHIVE_SOURCES[i % ARCHIVE_SOURCES.length]], 0)
   ),
   // --- Proxy Adapter sources (placeholder, akan diisi oleh backend) ---
-  // NOTE: Proxy sources tidak memiliki animeId yang cocok dengan AniList
-  // karena URL video diisi oleh backend saat runtime. Mereka tersedia
+  // NOTE: Proxy sources tidak memiliki animeId yang cocok dengan AniList.
+  // videoUrl diisi dengan URL proxy Cloudflare Worker (placeholder); URL
+  // episode aktual diselesaikan saat runtime oleh resolver. Mereka tersedia
   // sebagai opsi failover di pemutar video.
 ];
 
