@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as LucideIcons from "lucide-react";
 
 const ArrowLeft = LucideIcons.ArrowLeft;
@@ -13,6 +13,7 @@ import EpisodeList from "../components/EpisodeList";
 import { useLibrary } from "../hooks/useLibrary";
 import { buildPlaylistVideos } from "../services/playlist-service";
 import { getPlaylistVideoCount } from "../catalog/playable-catalog";
+import { getResumeEntry, saveResumeEntry } from "../services/resume-storage";
 import type { Anime, AnimeDetail, PlayableAnime, StreamSource } from "../types";
 
 interface WatchPageProps {
@@ -36,7 +37,27 @@ export default function WatchPage({
   const [episode, setEpisode] = useState(1);
   const [streamEpisodes, setStreamEpisodes] = useState<number[]>([]);
   const [playerLoaded, setPlayerLoaded] = useState(false);
+  const [autoNext, setAutoNext] = useState(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      return window.localStorage.getItem("anime-hub:auto-next:v1") !== "false";
+    } catch {
+      return true;
+    }
+  });
   const lib = useLibrary();
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("anime-hub:auto-next:v1", String(autoNext));
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [autoNext]);
+
+  const resumeEntry = lib.user
+    ? lib.historyFor(anime.id, anime.provider)
+    : getResumeEntry(anime.provider, anime.id);
 
   const sources = playable?.sources;
   const activeSource = sources?.[playable?.defaultSourceIndex ?? 0] as StreamSource | undefined;
@@ -61,6 +82,14 @@ export default function WatchPage({
       if (positionSeconds !== undefined && now - lastHistoryAtRef.current < 60000) return;
       lastHistoryAtRef.current = now;
       historyRecordedForRef.current = sourceKey;
+      saveResumeEntry({
+        animeId: anime.id,
+        provider: anime.provider,
+        title: anime.title,
+        coverImage: anime.coverImage,
+        episodeLabel,
+        positionSeconds: positionSeconds ?? 0,
+      });
       void lib.recordHistory(
         {
           animeId: anime.id,
@@ -140,6 +169,15 @@ export default function WatchPage({
             <SkipForward className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
+        <label className="inline-flex items-center gap-2 text-sm text-[var(--yh-text-secondary)]">
+          <input
+            type="checkbox"
+            checked={autoNext}
+            onChange={(e) => setAutoNext(e.target.checked)}
+            className="rounded border-[var(--yh-border-surface)] text-[var(--yh-accent)] focus:ring-[var(--yh-accent)]"
+          />
+          Putar episode berikutnya otomatis
+        </label>
       </div>
 
       <AnimePlayer
@@ -150,8 +188,8 @@ export default function WatchPage({
         episode={episode}
         animeId={anime.id}
         malId={undefined}
-        startSeconds={lib.historyFor(anime.id, anime.provider)?.positionSeconds}
-        autoPlayNext={true}
+        startSeconds={resumeEntry?.positionSeconds}
+        autoPlayNext={autoNext}
         onProgress={handleProgress}
         onPlayingChange={handlePlayingChange}
         onEpisodesChange={handleEpisodesChange}
@@ -202,7 +240,7 @@ export default function WatchPage({
           >
             Daftar Episode ({streamEpisodes.length})
           </h3>
-          {streamEpisodes.length > 100 ? (
+          {streamEpisodes.length > 120 ? (
             <div className="flex flex-wrap items-center gap-2">
               <label htmlFor="anime-episode-select" className="text-xs text-[var(--yh-text-secondary)]">
                 Pilih episode

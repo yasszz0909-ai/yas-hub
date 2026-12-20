@@ -54,6 +54,7 @@ export default function AnimeHubApp() {
       {currentView === "explore" && (
         <ExplorePage
           onSelectAnime={handleSelectAnime}
+          onWatch={handleWatch}
           onOpenSeason={handleOpenSeason}
         />
       )}

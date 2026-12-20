@@ -105,7 +105,7 @@ export function getVerifiedCatalogIds(): number[] {
 
 /** Label status streaming. */
 export const STREAMING_STATUS_LABELS: Record<AnimeStreamingStatus, string> = {
-  available: "Streaming Tersedia",
+  available: "Tersedia",
   pending: "Menunggu Verifikasi",
   unavailable: "Belum Tersedia untuk Streaming",
 };

@@ -7,6 +7,7 @@ import AnimeFilters from "../components/AnimeFilters";
 import AnimeSearch from "../components/AnimeSearch";
 import AnimeSkeleton from "../components/AnimeSkeleton";
 import PersonalRecommendations from "../components/PersonalRecommendations";
+import ReleaseSchedule from "../components/ReleaseSchedule";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useLibrary } from "../hooks/useLibrary";
 import {
@@ -18,12 +19,15 @@ import {
   searchAnime,
   type AnimeListResult,
 } from "../services/metadata-service";
-import { STREAMING_STATUS_LABELS } from "../catalog/playable-catalog";
+import { getPlayableEntry } from "../catalog/playable-catalog";
+import { fetchAnimeDetail } from "../services/metadata-service";
+import { loadResumeEntries } from "../services/resume-storage";
 import { searchArchiveAnime, type ArchiveAnime } from "../providers/streaming/internet-archive";
-import type { Anime, AnimeListFilters } from "../types";
+import type { Anime, AnimeDetail, AnimeListFilters, PlayableAnime } from "../types";
 
 interface ExplorePageProps {
   onSelectAnime: (anime: Anime) => void;
+  onWatch?: (anime: AnimeDetail, playable?: PlayableAnime) => void;
   onOpenSeason?: () => void;
 }
 
@@ -74,7 +78,7 @@ function SectionError({ message, onRetry }: { message: string; onRetry: () => vo
   );
 }
 
-export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePageProps) {
+export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: ExplorePageProps) {
   const [queryInput, setQueryInput] = useState("");
   const debouncedQuery = useDebouncedValue(queryInput, 450);
   const [filters, setFilters] = useState<AnimeListFilters>({ genre: "", status: "", year: "" });
@@ -221,9 +225,11 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
   }, [reloadToken]);
 
   const lib = useLibrary();
-  const continueWatching = lib.library.history
-    .filter((item) => item.positionSeconds && item.positionSeconds > 0)
-    .slice(0, 8);
+  const localResume = loadResumeEntries().filter((item) => item.positionSeconds > 0);
+  const continueWatching = (lib.user
+    ? lib.library.history.filter((item) => item.positionSeconds && item.positionSeconds > 0)
+    : localResume
+  ).slice(0, 8) as any[];
 
   const visibleItems = catalog.items;
   const isLoadingMore = loadingMore;
@@ -281,16 +287,28 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
                   key={`${item.provider}:${item.animeId}`}
                   type="button"
                   onClick={() => {
-                    const anime: Anime = {
-                      id: item.animeId,
-                      provider: item.provider,
-                      title: item.title,
-                      synonyms: [],
-                      coverImage: item.coverImage,
-                      genres: [],
-                      status: "unknown",
-                    };
-                    onSelectAnime(anime);
+                    void (async () => {
+                      try {
+                        const detail = await fetchAnimeDetail(item.provider as any, item.animeId);
+                        const playable = getPlayableEntry(item.provider, item.animeId);
+                        if (onWatch) {
+                          onWatch(detail, playable);
+                          return;
+                        }
+                      } catch {
+                        // Fall back to detail page.
+                      }
+                      const anime: Anime = {
+                        id: item.animeId,
+                        provider: item.provider as any,
+                        title: item.title,
+                        synonyms: [],
+                        coverImage: item.coverImage,
+                        genres: [],
+                        status: "unknown",
+                      };
+                      onSelectAnime(anime);
+                    })();
                   }}
                   className="flex flex-col gap-1.5 overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
                 >
@@ -333,6 +351,7 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
       )}
 
       <PersonalRecommendations onSelectAnime={onSelectAnime} limit={10} />
+      <ReleaseSchedule onSelectAnime={onSelectAnime} />
 
       {catalog.status === "loading" && (
         <section aria-label="Memuat katalog" className="space-y-4">
@@ -450,11 +469,8 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
             </div>
 
             <p className="text-xs text-[var(--yh-text-secondary)]">
-              Metadata dari AniList GraphQL API. Anime dengan badge{" "}
-              <span className="bg-emerald-600 text-white rounded px-1.5 py-0.5 text-[10px]">
-                Streaming Tersedia
-              </span>{" "}
-              dapat ditonton langsung di AnimeHub. Aktifkan
+              Metadata dari AniList GraphQL API. Badge warna pada kartu menunjukkan status tayang:
+              Coming Soon, On Going, atau Completed. Aktifkan
               &quot;Hanya streaming tersedia&quot; untuk menjelajah ribuan judul yang bisa ditonton.
             </p>
 
@@ -581,8 +597,8 @@ export default function ExplorePage({ onSelectAnime, onOpenSeason }: ExplorePage
 
       <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
         <Star className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Metadata berasal dari AniList GraphQL API. Streaming tersedia untuk judul yang ditandai
-        badge &quot;Streaming Tersedia&quot;.
+        Metadata berasal dari AniList GraphQL API. Status tayang ditandai dengan badge warna
+        pada setiap kartu.
       </p>
     </div>
   );

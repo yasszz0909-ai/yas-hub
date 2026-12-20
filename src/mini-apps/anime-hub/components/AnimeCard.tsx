@@ -1,8 +1,7 @@
 "use client";
 
-import { Play, Tv } from "lucide-react";
+import { Tv } from "lucide-react";
 import type { Anime } from "../types";
-import { getStreamingStatusForAnime } from "../catalog/playable-catalog";
 
 interface AnimeCardProps {
   anime: Anime;
@@ -10,8 +9,22 @@ interface AnimeCardProps {
 }
 
 export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
-  const streaming = getStreamingStatusForAnime(anime);
-  const available = anime.playable ?? streaming === "available";
+  const statusLabel =
+    anime.status === "upcoming"
+      ? "Coming Soon"
+      : anime.status === "ongoing"
+        ? "On Going"
+        : anime.status === "completed"
+          ? "Completed"
+          : null;
+  const statusColor =
+    anime.status === "upcoming"
+      ? "bg-blue-600"
+      : anime.status === "ongoing"
+        ? "bg-emerald-600"
+        : anime.status === "completed"
+          ? "bg-slate-600"
+          : "bg-slate-600";
 
   return (
     <button
@@ -37,10 +50,9 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
             <span className="text-xs">Poster tidak tersedia</span>
           </div>
         )}
-        {available && (
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">
-            <Play className="h-3 w-3" aria-hidden="true" />
-            Streaming Tersedia
+        {statusLabel && (
+          <span className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] ${statusColor} px-2 py-0.5 text-[10px] font-semibold text-white`}>
+            {statusLabel}
           </span>
         )}
       </div>
