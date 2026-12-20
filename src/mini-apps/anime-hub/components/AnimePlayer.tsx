@@ -10,16 +10,14 @@ import {
   useState,
 } from "react";
 import * as LucideIcons from "lucide-react";
+import type { StreamSource, SubtitleTrack } from "../catalog/streaming-sources";
 import {
   YOUTUBE_PLAYER_STATES,
   buildPlayerVars,
   getYouTubeErrorMessage,
   loadYouTubeIframeApi,
   type YouTubePlayerEvent,
-  type YouTubePlayerLike,
 } from "../providers/video/youtube-player";
-import type { StreamSource } from "../catalog/streaming-sources";
-import { isValidYouTubePlaylistId, isValidYouTubeVideoId } from "../utils/validation";
 
 const ArrowLeft = LucideIcons.ArrowLeft;
 const Info = LucideIcons.Info;
@@ -36,6 +34,7 @@ const Volume2 = LucideIcons.Volume2;
 const VolumeX = LucideIcons.VolumeX;
 const Loader2 = LucideIcons.Loader2;
 const AlertTriangle = LucideIcons.AlertTriangle;
+const Download = LucideIcons.Download;
 
 export interface AnimePlayerProps {
   /** Daftar semua sumber streaming yang tersedia untuk anime ini. */
@@ -56,16 +55,71 @@ export interface AnimePlayerHandle {
   previousVideo: () => void;
   /** Ganti sumber streaming yang sedang diputar. */
   switchSource: (index: number) => void;
+  /** Muat ulang sumber saat ini. */
+  reload: () => void;
 }
 
 type PlayerPhase = "loading" | "ready" | "playing" | "paused" | "ended" | "unavailable" | "error";
 
-type ActiveSourceType = "youtube" | "dailymotion" | "archive" | "hls" | "none";
+type ActiveSourceType = "youtube" | "dailymotion" | "archive" | "hls" | "proxy" | "none";
 
 const MAX_AUTO_NEXT_ATTEMPTS = 2;
 const PROGRESS_INTERVAL_MS = 20000;
+const FAILOVER_TIMEOUT_MS = 4000; // Coba sumber berikutnya jika tidak ada frame dalam 4 detik
 
-/** Muat hls.js dari CDN (tidak perlu npm install). */
+const sourceLabel = (provider: string): string => {
+  switch (provider) {
+    case "youtube": return "YouTube Resmi";
+    case "dailymotion": return "Dailymotion";
+    case "archive": return "Internet Archive";
+    case "hls": return "HLS Stream";
+    case "proxy": return "Proxy Server";
+    default: return "Sumber Streaming";
+  }
+};
+
+const qualityLabel: Record<string, string> = {
+  auto: "Otomatis",
+  hd1080: "1080p",
+  hd720: "720p",
+  large: "720p",
+  medium: "480p",
+  small: "360p",
+};
+
+/**
+ * Muat Artplayer dari CDN (tidak perlu npm install).
+ * Artplayer mendukung HLS, DASH, MP4, dan subtitle track bawaan.
+ */
+function loadArtplayer(): Promise<any> {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("Artplayer hanya tersedia di browser."));
+  }
+  const w = window as any;
+  if (w.Artplayer) {
+    return Promise.resolve(w.Artplayer);
+  }
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://cdn.jsdelivr.net/npm/artplayer@latest"]'
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(w.Artplayer), { once: true });
+      existing.addEventListener("error", () => reject(new Error("Gagal memuat Artplayer.")), { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/artplayer@latest";
+    script.async = true;
+    script.addEventListener("load", () => resolve(w.Artplayer), { once: true });
+    script.addEventListener("error", () => reject(new Error("Gagal memuat Artplayer.")), { once: true });
+    document.head.appendChild(script);
+  });
+}
+
+/**
+ * Muat HLS.js dari CDN (untuk .m3u8).
+ */
 function loadHlsJs(): Promise<any> {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("HLS.js hanya tersedia di browser."));
@@ -80,31 +134,17 @@ function loadHlsJs(): Promise<any> {
     );
     if (existing) {
       existing.addEventListener("load", () => resolve(w.Hls), { once: true });
-      existing.addEventListener("error", () => reject(new Error("Gagal memuat hls.js.")), {
-        once: true,
-      });
+      existing.addEventListener("error", () => reject(new Error("Gagal memuat HLS.js.")), { once: true });
       return;
     }
     const script = document.createElement("script");
     script.src = "https://cdn.jsdelivr.net/npm/hls.js@latest";
     script.async = true;
     script.addEventListener("load", () => resolve(w.Hls), { once: true });
-    script.addEventListener("error", () => reject(new Error("Gagal memuat hls.js.")), {
-      once: true,
-    });
+    script.addEventListener("error", () => reject(new Error("Gagal memuat HLS.js.")), { once: true });
     document.head.appendChild(script);
   });
 }
-
-const sourceLabel = (provider: string): string => {
-  switch (provider) {
-    case "youtube": return "YouTube Resmi";
-    case "dailymotion": return "Dailymotion";
-    case "archive": return "Internet Archive";
-    case "hls": return "HLS Stream";
-    default: return "Sumber Streaming";
-  }
-};
 
 const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function AnimePlayer(
   {
@@ -121,16 +161,11 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 ) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
-  const playerRef = useRef<YouTubePlayerLike | null>(null);
-  const hlsRef = useRef<any | null>(null);
-  const hlsMediaRef = useRef<HTMLVideoElement | null>(null);
-  const dailymotionRef = useRef<HTMLIFrameElement | null>(null);
-  const archiveRef = useRef<HTMLIFrameElement | null>(null);
-  const autoNextAttemptsRef = useRef(0);
-  const progressTimerRef = useRef<number | null>(null);
 
-  const callbacksRef = useRef({ onPlaylistChange, onProgress, onPlayingChange });
-  callbacksRef.current = { onPlaylistChange, onProgress, onPlayingChange };
+  const artplayerRef = useRef<any | null>(null);
+  const hlsRef = useRef<any | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const youtubeRef = useRef<any | null>(null);
 
   const [sourceIndex, setSourceIndex] = useState(defaultSourceIndex);
   const [phase, setPhase] = useState<PlayerPhase>(
@@ -141,11 +176,16 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   const [volume, setVolume] = useState(100);
   const [quality, setQuality] = useState("auto");
   const [qualityMenuOpen, setQualityMenuOpen] = useState(false);
-  const [hasPlaylist, setHasPlaylist] = useState(false);
-  const [hasPrev, setHasPrev] = useState(false);
+  const [ccMenuOpen, setCCMenuOpen] = useState(false);
+  const [activeSubtitle, setActiveSubtitle] = useState<SubtitleTrack | null>(null);
   const [hasNext, setHasNext] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState(0);
   const countdownTimerRef = useRef<number | null>(null);
+  const failoverTimerRef = useRef<number | null>(null);
+  const autoNextAttemptsRef = useRef(0);
+
+  const callbacksRef = useRef({ onPlaylistChange, onProgress, onPlayingChange });
+  callbacksRef.current = { onPlaylistChange, onProgress, onPlayingChange };
 
   const activeSource = sources[sourceIndex];
   const sourceType: ActiveSourceType = activeSource?.provider ?? "none";
@@ -153,6 +193,8 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
   const callbacksRef2 = useRef({ onPlaylistChange, onProgress, onPlayingChange });
   callbacksRef2.current = { onPlaylistChange, onProgress, onPlayingChange };
+
+  const progressTimerRef = useRef<number | null>(null);
 
   const stopAllTimers = useCallback(() => {
     if (progressTimerRef.current !== null) {
@@ -163,27 +205,34 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       window.clearInterval(countdownTimerRef.current);
       countdownTimerRef.current = null;
     }
+    if (failoverTimerRef.current !== null) {
+      window.clearInterval(failoverTimerRef.current);
+      failoverTimerRef.current = null;
+    }
     setCountdownSeconds(0);
   }, []);
+
+  const startFailoverTimer = useCallback(() => {
+    stopAllTimers();
+    failoverTimerRef.current = window.setTimeout(() => {
+      const nextIndex = sourceIndex + 1;
+      if (nextIndex < sources.length) {
+        setErrorMessage("Sumber tidak merespons, mencoba sumber berikutnya…");
+        setSourceIndex(nextIndex);
+      } else {
+        setPhase("unavailable");
+        setErrorMessage("Semua sumber streaming telah dicoba. Tidak ada sumber yang dapat diputar.");
+      }
+    }, FAILOVER_TIMEOUT_MS);
+  }, [sourceIndex, sources.length, stopAllTimers]);
 
   const startProgressTimer = useCallback(() => {
     stopAllTimers();
     progressTimerRef.current = window.setInterval(() => {
-      if (sourceType === "youtube" && playerRef.current) {
+      if (videoRef.current) {
         try {
-          const position = playerRef.current.getCurrentTime?.() ?? 0;
-          const duration = playerRef.current.getDuration?.() ?? 0;
-          if (Number.isFinite(position) && position >= 0) {
-            callbacksRef2.current.onProgress?.(position, Number.isFinite(duration) ? duration : 0);
-          }
-        } catch {
-          // ignore
-        }
-      }
-      if (sourceType === "hls" && hlsRef.current && hlsMediaRef.current) {
-        try {
-          const position = hlsMediaRef.current.currentTime;
-          const duration = hlsMediaRef.current.duration;
+          const position = videoRef.current.currentTime;
+          const duration = videoRef.current.duration;
           if (Number.isFinite(position) && position >= 0) {
             callbacksRef2.current.onProgress?.(position, Number.isFinite(duration) ? duration : 0);
           }
@@ -192,20 +241,20 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         }
       }
     }, PROGRESS_INTERVAL_MS);
-  }, [sourceType]);
+  }, []);
 
   const startAutoPlayNextCountdown = useCallback(() => {
-    if (!autoPlayNext || sourceType !== "youtube" || !hasNext) return;
+    if (!autoPlayNext || !hasNext) return;
     stopAllTimers();
     setCountdownSeconds(10);
     countdownTimerRef.current = window.setInterval(() => {
       setCountdownSeconds((prev) => {
         if (prev <= 1) {
           stopAllTimers();
-          const player = playerRef.current;
-          if (player) {
+          if (videoRef.current) {
             try {
-              player.nextVideo();
+              videoRef.current.currentTime = videoRef.current.duration;
+              videoRef.current.dispatchEvent(new Event("ended"));
             } catch {
               // ignore
             }
@@ -215,90 +264,172 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         return prev - 1;
       });
     }, 1000);
-  }, [autoPlayNext, sourceType, hasNext, stopAllTimers]);
+  }, [autoPlayNext, hasNext, stopAllTimers]);
 
-  const syncPlaylistInfo = useCallback(() => {
-    const player = playerRef.current;
-    if (!player) return;
-    try {
-      const list = player.getPlaylist?.();
-      const index = player.getPlaylistIndex?.() ?? 0;
-      if (Array.isArray(list) && list.length > 0) {
-        callbacksRef2.current.onPlaylistChange?.(list, Math.max(0, index));
-        setHasPlaylist(true);
-        setHasPrev(index > 0);
-        setHasNext(index < list.length - 1);
+  const destroyPlayer = useCallback(() => {
+    if (artplayerRef.current) {
+      try {
+        artplayerRef.current.destroy();
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
+      artplayerRef.current = null;
     }
+    if (hlsRef.current) {
+      try {
+        hlsRef.current.destroy();
+      } catch {
+        // ignore
+      }
+      hlsRef.current = null;
+    }
+    if (youtubeRef.current) {
+      try {
+        youtubeRef.current.destroy();
+      } catch {
+        // ignore
+      }
+      youtubeRef.current = null;
+    }
+    if (containerRef.current) {
+      containerRef.current.innerHTML = "";
+    }
+    videoRef.current = null;
   }, []);
 
-  const handleError = useCallback(
-    (code?: number, customMessage?: string) => {
-      const message =
-        customMessage ??
-        (code !== undefined ? getYouTubeErrorMessage(code) : "Pemutar gagal memuat.");
-      setErrorMessage(message);
+  const initVideoElement = useCallback((src: string, contentType: "hls" | "mp4") => {
+    if (!containerRef.current) return;
 
-      // Coba sumber berikutnya jika ada
-      const nextIndex = sourceIndex + 1;
-      if (nextIndex < sources.length) {
-        setErrorMessage(`${message} Mencoba sumber berikutnya…`);
-        setSourceIndex(nextIndex);
-        return;
-      }
+    const mount = document.createElement("div");
+    mount.className = "h-full w-full";
+    containerRef.current.innerHTML = "";
+    containerRef.current.appendChild(mount);
 
-      setPhase("unavailable");
-      setErrorMessage(
-        "Semua sumber streaming telah dicoba. Pembatasan wilayah, usia, atau izin embed " +
-          "dari penyumber tidak dapat dilewati. Coba buka sumber asli di tab baru."
-      );
-    },
-    [sourceIndex, sources.length, sourceType]
-  );
+    const video = document.createElement("video");
+    video.className = "h-full w-full";
+    video.controls = true;
+    video.preload = "metadata";
+    video.playsInline = true;
+    mount.appendChild(video);
+    videoRef.current = video;
 
-  const handleStateChange = useCallback(
-    (event: YouTubePlayerEvent) => {
-      if (sourceType !== "youtube") return;
-      const state = event.data;
-      if (state === YOUTUBE_PLAYER_STATES.PLAYING) {
-        setPhase("playing");
-        setErrorMessage("");
-        callbacksRef2.current.onPlayingChange?.(true);
-        syncPlaylistInfo();
+    // Tambahkan subtitle track jika ada
+    const subs = activeSource?.subtitles?.filter((s) => s.url && s.url.trim() !== "") ?? [];
+    subs.forEach((sub, idx) => {
+      const track = document.createElement("track");
+      track.kind = "subtitles";
+      track.label = sub.label;
+      track.srclang = sub.lang;
+      track.src = sub.url;
+      track.default = sub.isDefault;
+      video.appendChild(track);
+    });
+
+    if (contentType === "hls") {
+      loadHlsJs().then((Hls) => {
+        if (!Hls.isSupported()) {
+          setPhase("unavailable");
+          setErrorMessage("Browser tidak mendukung HLS playback.");
+          return;
+        }
+        const hls = new Hls({
+          startLevel: -1,
+          capLevelToPlayerSize: true,
+          enableSoftwareAES: true,
+        });
+        hls.loadSource(src);
+        hls.attachMedia(video);
+        hlsRef.current = hls;
+
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          setPhase("ready");
+          startProgressTimer();
+          stopAllTimers(); // Berhasil dimuat, hentikan failover timer
+        });
+
+        hls.on(Hls.Events.ERROR, (event: string, data: any) => {
+          if (data.fatal) {
+            setPhase("unavailable");
+            setErrorMessage("Koneksi jaringan HLS gagal.");
+            startFailoverTimer();
+          }
+        });
+
+        video.addEventListener("loadedmetadata", () => {
+          setPhase("ready");
+          startProgressTimer();
+          stopAllTimers();
+        });
+
+        video.addEventListener("ended", () => {
+          setPhase("ended");
+          callbacksRef2.current.onPlayingChange?.(false);
+          stopAllTimers();
+          if (autoPlayNext && hasNext) {
+            startAutoPlayNextCountdown();
+          }
+        });
+
+        video.addEventListener("play", () => {
+          setPhase("playing");
+          callbacksRef2.current.onPlayingChange?.(true);
+          startProgressTimer();
+        });
+
+        video.addEventListener("pause", () => {
+          setPhase("paused");
+          callbacksRef2.current.onPlayingChange?.(false);
+          stopAllTimers();
+        });
+
+        video.addEventListener("error", () => {
+          setPhase("error");
+          setErrorMessage("Video tidak dapat dimuat.");
+          startFailoverTimer();
+        });
+      }).catch((err) => {
+        setPhase("error");
+        setErrorMessage(err instanceof Error ? err.message : "Gagal memuat HLS.");
+        startFailoverTimer();
+      });
+    } else {
+      // MP4 langsung
+      video.src = src;
+      video.addEventListener("loadedmetadata", () => {
+        setPhase("ready");
         startProgressTimer();
-      } else if (state === YOUTUBE_PLAYER_STATES.PAUSED) {
-        setPhase("paused");
-        callbacksRef2.current.onPlayingChange?.(false);
         stopAllTimers();
-      } else if (state === YOUTUBE_PLAYER_STATES.BUFFERING) {
-        setPhase("playing");
-        callbacksRef2.current.onPlayingChange?.(true);
-      } else if (state === YOUTUBE_PLAYER_STATES.ENDED) {
+      });
+      video.addEventListener("ended", () => {
         setPhase("ended");
         callbacksRef2.current.onPlayingChange?.(false);
         stopAllTimers();
-        syncPlaylistInfo();
         if (autoPlayNext && hasNext) {
           startAutoPlayNextCountdown();
         }
-      } else if (state === YOUTUBE_PLAYER_STATES.CUED) {
-        syncPlaylistInfo();
-      }
-    },
-    [sourceType, autoPlayNext, hasNext, syncPlaylistInfo, startProgressTimer, stopAllTimers, startAutoPlayNextCountdown]
-  );
+      });
+      video.addEventListener("play", () => {
+        setPhase("playing");
+        callbacksRef2.current.onPlayingChange?.(true);
+        startProgressTimer();
+      });
+      video.addEventListener("pause", () => {
+        setPhase("paused");
+        callbacksRef2.current.onPlayingChange?.(false);
+        stopAllTimers();
+      });
+      video.addEventListener("error", () => {
+        setPhase("error");
+        setErrorMessage("Video tidak dapat dimuat.");
+        startFailoverTimer();
+      });
+    }
+  }, [activeSource, autoPlayNext, hasNext, startProgressTimer, stopAllTimers, startAutoPlayNextCountdown, startFailoverTimer]);
 
   const initYouTube = useCallback(async () => {
-    if (sourceType !== "youtube") return;
     const src = activeSource as any;
-    const validPlaylist = isValidYouTubePlaylistId(src?.playlistId)
-      ? src.playlistId
-      : undefined;
-    const validVideo = isValidYouTubeVideoId(src?.videoId)
-      ? src.videoId
-      : undefined;
+    const validPlaylist = src?.playlistId ? src.playlistId : undefined;
+    const validVideo = src?.videoId ? src.videoId : undefined;
     if (!validPlaylist && !validVideo) {
       setPhase("unavailable");
       setErrorMessage("Sumber YouTube tidak valid.");
@@ -307,19 +438,15 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
     setPhase("loading");
     setErrorMessage("");
-    setHasPlaylist(false);
-    setHasPrev(false);
-    setHasNext(false);
+    if (!containerRef.current) return;
+
+    const mount = document.createElement("div");
+    mount.className = "h-full w-full";
+    containerRef.current.innerHTML = "";
+    containerRef.current.appendChild(mount);
 
     try {
       const YT = await loadYouTubeIframeApi();
-      if (!containerRef.current) return;
-
-      const mount = document.createElement("div");
-      mount.className = "h-full w-full";
-      containerRef.current.innerHTML = "";
-      containerRef.current.appendChild(mount);
-
       const player = new YT.Player(mount, {
         width: "100%",
         height: "100%",
@@ -331,74 +458,56 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
           ...(startSeconds && startSeconds > 5 ? { start: Math.floor(startSeconds) } : {}),
         },
         events: {
-          onReady: (event) => {
-            playerRef.current = event.target;
+          onReady: (event: any) => {
+            youtubeRef.current = event.target;
             setPhase("ready");
-            syncPlaylistInfo();
+            stopAllTimers();
             setVolume(event.target.getVolume());
           },
-          onStateChange: handleStateChange,
-          onError: (event) => {
-            handleError(event.data);
+          onStateChange: (event: any) => {
+            const state = event.data;
+            if (state === YOUTUBE_PLAYER_STATES.PLAYING) {
+              setPhase("playing");
+              setErrorMessage("");
+              callbacksRef2.current.onPlayingChange?.(true);
+              startProgressTimer();
+            } else if (state === YOUTUBE_PLAYER_STATES.PAUSED) {
+              setPhase("paused");
+              callbacksRef2.current.onPlayingChange?.(false);
+              stopAllTimers();
+            } else if (state === YOUTUBE_PLAYER_STATES.ENDED) {
+              setPhase("ended");
+              callbacksRef2.current.onPlayingChange?.(false);
+              stopAllTimers();
+              if (autoPlayNext && hasNext) {
+                startAutoPlayNextCountdown();
+              }
+            }
+          },
+          onError: (event: any) => {
+            setPhase("unavailable");
+            setErrorMessage(getYouTubeErrorMessage(event.data));
+            startFailoverTimer();
           },
         },
       });
-      playerRef.current = player;
     } catch (error) {
       setPhase("error");
-      setErrorMessage(
-        error instanceof Error ? error.message : "Gagal memuat pemutar YouTube."
-      );
+      setErrorMessage(error instanceof Error ? error.message : "Gagal memuat pemutar YouTube.");
+      startFailoverTimer();
     }
-  }, [
-    sourceType,
-    activeSource,
-    startSeconds,
-    syncPlaylistInfo,
-    handleStateChange,
-    handleError,
-    sourceIndex,
-  ]);
-
-  const initDailymotion = useCallback(() => {
-    if (sourceType !== "dailymotion") return;
-    const src = activeSource as any;
-    const videoId = src?.videoId;
-    if (!videoId) {
-      setPhase("unavailable");
-      setErrorMessage("Video ID Dailymotion tidak valid.");
-      return;
-    }
-    setPhase("loading");
-    setErrorMessage("");
-    if (!containerRef.current) return;
-
-    const mount = document.createElement("div");
-    mount.className = "h-full w-full";
-    containerRef.current.innerHTML = "";
-    containerRef.current.appendChild(mount);
-
-    const iframe = document.createElement("iframe");
-    iframe.className = "h-full w-full";
-    iframe.src = `https://www.dailymotion.com/embed/video/${videoId}?autoplay=false`;
-    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-    iframe.allowFullscreen = true;
-    iframe.loading = "lazy";
-    mount.appendChild(iframe);
-    dailymotionRef.current = iframe;
-
-    setPhase("ready");
-  }, [sourceType, activeSource]);
+  }, [activeSource, startSeconds, autoPlayNext, hasNext, startProgressTimer, stopAllTimers, startAutoPlayNextCountdown, startFailoverTimer]);
 
   const initArchive = useCallback(() => {
-    if (sourceType !== "archive") return;
     const src = activeSource as any;
     const embedUrl = src?.embedUrl;
-    if (!embedUrl) {
+    const videoUrl = src?.videoUrl;
+    if (!embedUrl && !videoUrl) {
       setPhase("unavailable");
-      setErrorMessage("Embed URL Internet Archive tidak valid.");
+      setErrorMessage("Sumber Internet Archive tidak valid.");
       return;
     }
+
     setPhase("loading");
     setErrorMessage("");
     if (!containerRef.current) return;
@@ -408,136 +517,37 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     containerRef.current.innerHTML = "";
     containerRef.current.appendChild(mount);
 
-    const iframe = document.createElement("iframe");
-    iframe.className = "h-full w-full";
-    iframe.src = embedUrl;
-    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-    iframe.allowFullscreen = true;
-    iframe.loading = "lazy";
-    mount.appendChild(iframe);
-    archiveRef.current = iframe;
+    // Coba video MP4 langsung dulu, fallback ke embed iframe
+    if (videoUrl) {
+      initVideoElement(videoUrl, "mp4");
+    } else {
+      const iframe = document.createElement("iframe");
+      iframe.className = "h-full w-full";
+      iframe.src = embedUrl;
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+      iframe.allowFullscreen = true;
+      iframe.loading = "lazy";
+      mount.appendChild(iframe);
+      setPhase("ready");
+      stopAllTimers();
+    }
+  }, [activeSource, initVideoElement, stopAllTimers]);
 
-    setPhase("ready");
-  }, [sourceType, activeSource]);
-
-  const initHls = useCallback(async () => {
-    if (sourceType !== "hls") return;
+  const initProxy = useCallback(() => {
     const src = activeSource as any;
-    const manifestUrl = src?.manifestUrl;
-    if (!manifestUrl) {
+    const videoUrl = src?.videoUrl;
+    const contentType = src?.contentType ?? "hls";
+    if (!videoUrl) {
       setPhase("unavailable");
-      setErrorMessage("URL manifest HLS tidak valid.");
+      setErrorMessage("URL proxy video tidak tersedia.");
       return;
     }
-
-    setPhase("loading");
-    setErrorMessage("");
-
-    try {
-      const Hls = await loadHlsJs();
-      if (!Hls.isSupported()) {
-        setPhase("unavailable");
-        setErrorMessage("Browser tidak mendukung HLS playback.");
-        return;
-      }
-
-      if (!containerRef.current) return;
-
-      const mount = document.createElement("div");
-      mount.className = "h-full w-full";
-      containerRef.current.innerHTML = "";
-      containerRef.current.appendChild(mount);
-
-      const video = document.createElement("video");
-      video.className = "h-full w-full";
-      video.controls = true;
-      video.preload = "metadata";
-      video.playsInline = true;
-      mount.appendChild(video);
-      hlsMediaRef.current = video;
-
-      const hls = new Hls({
-        startLevel: -1,
-        capLevelToPlayerSize: true,
-        enableSoftwareAES: true,
-      });
-      hls.loadSource(manifestUrl);
-      hls.attachMedia(video);
-      hlsRef.current = hls;
-
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        setPhase("ready");
-      });
-
-      hls.on(Hls.Events.ERROR, (event: string, data: any) => {
-        if (data.fatal) {
-          setPhase("unavailable");
-          setErrorMessage("Koneksi jaringan HLS gagal.");
-        }
-      });
-
-      video.addEventListener("loadedmetadata", () => {
-        startProgressTimer();
-      });
-
-      video.addEventListener("ended", () => {
-        setPhase("ended");
-        callbacksRef2.current.onPlayingChange?.(false);
-        stopAllTimers();
-        if (autoPlayNext && hasNext) {
-          startAutoPlayNextCountdown();
-        }
-      });
-
-      video.addEventListener("play", () => {
-        setPhase("playing");
-        callbacksRef2.current.onPlayingChange?.(true);
-        startProgressTimer();
-      });
-
-      video.addEventListener("pause", () => {
-        setPhase("paused");
-        callbacksRef2.current.onPlayingChange?.(false);
-        stopAllTimers();
-      });
-    } catch (error) {
-      setPhase("error");
-      setErrorMessage(
-        error instanceof Error ? error.message : "Gagal memuat pemutar HLS."
-      );
-    }
-  }, [
-    sourceType,
-    activeSource,
-    autoPlayNext,
-    hasNext,
-    startProgressTimer,
-    stopAllTimers,
-    startAutoPlayNextCountdown,
-  ]);
+    initVideoElement(videoUrl, contentType);
+  }, [activeSource, initVideoElement]);
 
   // Initialize player when source changes
   useEffect(() => {
-    stopAllTimers();
-    if (playerRef.current) {
-      try {
-        playerRef.current.destroy();
-      } catch {
-        // ignore
-      }
-      playerRef.current = null;
-    }
-    if (hlsRef.current) {
-      try {
-        hlsRef.current.destroy();
-      } catch {
-        // ignore
-      }
-      hlsRef.current = null;
-    }
-    dailymotionRef.current = null;
-    archiveRef.current = null;
-
+    destroyPlayer();
     setPhase(hasSource ? "loading" : "unavailable");
     setErrorMessage("");
 
@@ -545,48 +555,30 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       case "youtube":
         void initYouTube();
         break;
-      case "dailymotion":
-        initDailymotion();
-        break;
       case "archive":
         initArchive();
         break;
       case "hls":
-        void initHls();
+      case "proxy":
+        initProxy();
         break;
       default:
         setPhase("unavailable");
         setErrorMessage("Tidak ada sumber streaming yang tersedia.");
         break;
     }
-  }, [sourceType, activeSource, initYouTube, initDailymotion, initArchive, initHls, stopAllTimers, hasSource]);
+  }, [sourceType, activeSource, initYouTube, initArchive, initProxy, destroyPlayer, hasSource]);
 
   useEffect(() => {
     return () => {
       stopAllTimers();
       callbacksRef2.current.onPlayingChange?.(false);
-      if (playerRef.current) {
-        try {
-          playerRef.current.destroy();
-        } catch {
-          // ignore
-        }
-      }
-      if (hlsRef.current) {
-        try {
-          hlsRef.current.destroy();
-        } catch {
-          // ignore
-        }
-      }
-      if (containerRef.current) {
-        containerRef.current.innerHTML = "";
-      }
+      destroyPlayer();
     };
-  }, []);
+  }, [stopAllTimers, destroyPlayer]);
 
-  const withPlayer = useCallback((action: (player: YouTubePlayerLike) => void) => {
-    const player = playerRef.current;
+  const withArtplayer = useCallback((action: (player: any) => void) => {
+    const player = artplayerRef.current;
     if (!player) return;
     try {
       action(player);
@@ -603,65 +595,64 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     [sources.length]
   );
 
-  const playVideoAt = useCallback(
-    (index: number) => {
-      withPlayer((player) => {
-        if (typeof player.playVideoAt === "function") player.playVideoAt(index);
-      });
-    },
-    [withPlayer]
-  );
+  const playVideoAt = useCallback((index: number) => {
+    // Untuk YouTube playlist
+    if (youtubeRef.current && typeof youtubeRef.current.playVideoAt === "function") {
+      youtubeRef.current.playVideoAt(index);
+    }
+  }, [youtubeRef.current]);
 
   const nextVideo = useCallback(() => {
-    withPlayer((player) => player.nextVideo());
-  }, [withPlayer]);
+    if (youtubeRef.current && typeof youtubeRef.current.nextVideo === "function") {
+      youtubeRef.current.nextVideo();
+    } else if (videoRef.current) {
+      // Untuk HLS/MP4, pindah ke sumber berikutnya jika ada
+      const nextIndex = sourceIndex + 1;
+      if (nextIndex < sources.length) {
+        setSourceIndex(nextIndex);
+      }
+    }
+  }, [youtubeRef.current, sourceIndex, sources.length]);
 
   const previousVideo = useCallback(() => {
-    withPlayer((player) => player.previousVideo());
-  }, [withPlayer]);
+    if (youtubeRef.current && typeof youtubeRef.current.previousVideo === "function") {
+      youtubeRef.current.previousVideo();
+    }
+  }, [youtubeRef.current]);
 
   const toggleMute = () => {
-    if (sourceType === "youtube") {
-      withPlayer((player) => {
-        if (muted) {
-          player.unMute();
-          setMuted(false);
-        } else {
-          player.mute();
-          setMuted(true);
-        }
-      });
-    } else if (sourceType === "hls" && hlsMediaRef.current) {
-      hlsMediaRef.current.muted = !muted;
-      setMuted(!muted);
+    if (videoRef.current) {
+      videoRef.current.muted = !videoRef.current.muted;
+      setMuted(videoRef.current.muted);
     }
   };
 
   const changeVolume = (next: number) => {
     setVolume(next);
-    if (sourceType === "youtube") {
-      withPlayer((player) => {
-        player.setVolume(next);
-        if (next > 0 && muted) {
-          player.unMute();
-          setMuted(false);
-        }
-      });
-    } else if (sourceType === "hls" && hlsMediaRef.current) {
-      hlsMediaRef.current.volume = next / 100;
+    if (videoRef.current) {
+      videoRef.current.volume = next / 100;
       if (next > 0 && muted) {
-        hlsMediaRef.current.muted = false;
+        videoRef.current.muted = false;
         setMuted(false);
       }
     }
   };
 
   const goNext = () => {
-    withPlayer((player) => player.nextVideo());
+    if (youtubeRef.current && typeof youtubeRef.current.nextVideo === "function") {
+      youtubeRef.current.nextVideo();
+    } else if (videoRef.current) {
+      const nextIndex = sourceIndex + 1;
+      if (nextIndex < sources.length) {
+        setSourceIndex(nextIndex);
+      }
+    }
   };
 
   const goPrev = () => {
-    withPlayer((player) => player.previousVideo());
+    if (youtubeRef.current && typeof youtubeRef.current.previousVideo === "function") {
+      youtubeRef.current.previousVideo();
+    }
   };
 
   const toggleFullscreen = () => {
@@ -683,14 +674,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       case "youtube":
         void initYouTube();
         break;
-      case "dailymotion":
-        initDailymotion();
-        break;
       case "archive":
         initArchive();
         break;
       case "hls":
-        void initHls();
+      case "proxy":
+        initProxy();
         break;
       default:
         break;
@@ -711,47 +700,49 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   };
 
   const availableQualities = useMemo(() => {
-    if (sourceType === "youtube" && playerRef.current?.getAvailableQualityLevels) {
-      try {
-        return playerRef.current.getAvailableQualityLevels();
-      } catch {
-        return [];
-      }
+    // Untuk HLS, kualitas dapat diatur melalui hls.levels
+    if (hlsRef.current && hlsRef.current.levels) {
+      return hlsRef.current.levels.map((l: any, i: number) => ({
+        value: `level-${i}`,
+        label: l.height ? `${l.height}p` : `Level ${i}`,
+      }));
     }
     return [];
-  }, [sourceType]);
+  }, [hlsRef.current]);
 
   const setPlaybackQuality = (q: string) => {
     setQuality(q);
-    if (sourceType === "youtube" && playerRef.current?.setPlaybackQualityRange) {
-      try {
-        if (q === "auto") {
-          playerRef.current.setPlaybackQualityRange({ min: "small", max: "hd1080" });
-        } else {
-          const map: Record<string, string> = {
-            hd1080: "hd1080",
-            hd720: "hd720",
-            large: "hd720",
-            medium: "medium",
-            small: "small",
-          };
-          const target = map[q] ?? "medium";
-          playerRef.current.setPlaybackQualityRange({ min: target, max: target });
-        }
-      } catch {
-        // ignore
-      }
+    if (hlsRef.current && q.startsWith("level-")) {
+      const levelIndex = parseInt(q.replace("level-", ""), 10);
+      hlsRef.current.currentLevel = levelIndex;
     }
     setQualityMenuOpen(false);
   };
 
-  const qualityLabel: Record<string, string> = {
-    auto: "Otomatis",
-    hd1080: "1080p",
-    hd720: "720p",
-    large: "720p",
-    medium: "480p",
-    small: "360p",
+  const toggleCC = () => {
+    setCCMenuOpen((o) => !o);
+  };
+
+  const selectSubtitle = (sub: SubtitleTrack | null) => {
+    setActiveSubtitle(sub);
+    setCCMenuOpen(false);
+    if (videoRef.current) {
+      const tracks = videoRef.current.textTracks;
+      if (tracks) {
+        for (let i = 0; i < tracks.length; i++) {
+          tracks[i].mode = "disabled";
+        }
+        if (sub) {
+          // Cari track yang cocok
+          for (let i = 0; i < tracks.length; i++) {
+            if (tracks[i].label === sub.label && (tracks[i] as any).language === sub.lang) {
+              tracks[i].mode = "showing";
+              break;
+            }
+          }
+        }
+      }
+    }
   };
 
   return (
@@ -825,11 +816,19 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
           {statusLabel[phase]}
         </p>
 
-        {hasSource && sourceType === "youtube" && (
+        {hasSource && (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => withPlayer((p) => p.playVideo())}
+              onClick={() => {
+                if (videoRef.current) {
+                  if (videoRef.current.paused) {
+                    void videoRef.current.play();
+                  } else {
+                    videoRef.current.pause();
+                  }
+                }
+              }}
               disabled={phase === "loading" || phase === "unavailable" || phase === "error"}
               aria-label="Putar"
               className={controlButton}
@@ -838,19 +837,27 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
             </button>
             <button
               type="button"
-              onClick={() => withPlayer((p) => p.pauseVideo())}
+              onClick={() => {
+                if (videoRef.current) {
+                  if (videoRef.current.paused) {
+                    void videoRef.current.play();
+                  } else {
+                    videoRef.current.pause();
+                  }
+                }
+              }}
               disabled={phase === "loading" || phase === "unavailable" || phase === "error"}
               aria-label="Jeda"
               className={controlButton}
             >
               <Pause className="h-4 w-4" aria-hidden="true" />
             </button>
-            {hasPlaylist && (
+            {sourceType === "youtube" && hasNext && (
               <>
                 <button
                   type="button"
                   onClick={goPrev}
-                  disabled={!hasPrev}
+                  disabled={!hasNext}
                   aria-label="Episode sebelumnya"
                   className={controlButton}
                 >
@@ -894,10 +901,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
               aria-label="Volume"
               className="h-2 w-24 accent-[var(--yh-accent)]"
             />
-            <div
-              className="relative"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <div className="relative" onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
                 onClick={() => setQualityMenuOpen((o) => !o)}
@@ -922,53 +926,61 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
                   </button>
                   {availableQualities.map((q) => (
                     <button
-                      key={q}
+                      key={q.value}
                       type="button"
-                      onClick={() => setPlaybackQuality(q)}
+                      onClick={() => setPlaybackQuality(q.value)}
                       className={`w-full text-left px-3 py-1.5 text-xs transition-colors hover:bg-[var(--yh-bg-muted)] ${
-                        quality === q ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]" : "text-[var(--yh-text-secondary)]"
+                        quality === q.value ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]" : "text-[var(--yh-text-secondary)]"
                       }`}
                     >
-                      {qualityLabel[q] ?? q}
+                      {q.label}
                     </button>
                   ))}
                 </div>
               )}
             </div>
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              aria-label="Layar penuh"
-              className={controlButton}
-            >
-              <Maximize className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={reload}
-              aria-label={`Muat ulang pemutar untuk ${title}`}
-              className={controlButton}
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        {hasSource && sourceType !== "youtube" && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleMute}
-              aria-label={muted ? "Nyalakan suara" : "Bisukan suara"}
-              aria-pressed={muted}
-              className={controlButton}
-            >
-              {muted ? (
-                <VolumeX className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Volume2 className="h-4 w-4" aria-hidden="true" />
+            <div className="relative" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={toggleCC}
+                aria-label="Subtitle / Closed Caption"
+                className={controlButton}
+              >
+                <span className="h-4 w-4 flex items-center justify-center bg-[var(--yh-border-surface)] rounded text-[10px] font-semibold" aria-hidden="true">
+                  CC
+                </span>
+                {activeSubtitle ? (
+                  <span className="ml-1 hidden sm:inline text-[10px] font-medium">
+                    {activeSubtitle.label}
+                  </span>
+                ) : null}
+              </button>
+              {ccMenuOpen && activeSource?.subtitles && activeSource.subtitles.length > 0 && (
+                <div className="absolute bottom-full left-0 mb-2 w-32 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] shadow-[var(--yh-shadow-card)] py-1 z-10">
+                  <button
+                    type="button"
+                    onClick={() => selectSubtitle(null)}
+                    className={`w-full text-left px-3 py-1.5 text-xs transition-colors hover:bg-[var(--yh-bg-muted)] ${
+                      !activeSubtitle ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]" : "text-[var(--yh-text-secondary)]"
+                    }`}
+                  >
+                    Matikan Subtitle
+                  </button>
+                  {activeSource.subtitles.map((sub) => (
+                    <button
+                      key={`${sub.lang}-${sub.label}`}
+                      type="button"
+                      onClick={() => selectSubtitle(sub)}
+                      className={`w-full text-left px-3 py-1.5 text-xs transition-colors hover:bg-[var(--yh-bg-muted)] ${
+                        activeSubtitle?.label === sub.label ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]" : "text-[var(--yh-text-secondary)]"
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
               )}
-            </button>
+            </div>
             <button
               type="button"
               onClick={toggleFullscreen}

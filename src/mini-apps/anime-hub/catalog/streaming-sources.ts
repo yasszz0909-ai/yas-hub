@@ -1,20 +1,44 @@
 /**
  * Streaming Sources — daftar sumber anime gratis dan legal yang dapat diputar
- * langsung di dalam website Yas-Hub (iframe YouTube, MP4, atau HLS).
+ * langsung di dalam website Yas-Hub (raw video .m3u8 / .mp4 melalui proxy,
+ * tanpa redirect ke situs luar).
  *
- * Semua playlist YouTube diambil dari channel resmi (Muse Indonesia,
- * Ani-One Indonesia, It's Anime by REMOW). Playlist yang berstatus "pending"
- * adalah playlist resmi yang belum diverifikasi oEmbed — mereka akan diputar
- * jika izinkan embed dari pemegang lisensi, dan player akan otomatis mencoba
- * sumber berikutnya jika gagal.
+ * Arsitektur Adapter Pattern:
+ * - Setiap sumber memiliki `provider` yang unik.
+ * - `videoUrl` berisi URL video mentah yang sudah melalui proxy CORS
+ *   (Cloudflare Worker) sehingga dapat diputar langsung di dalam website
+ *   menggunakan Artplayer + HLS.js.
+ * - `subtitles` berisi track subtitle bahasa Indonesia (.vtt / .srt).
  *
- * Internet Archive hanya mencakup identifier yang diketahui ada di koleksi
- * publik mereka (domain publik / Creative Commons).
+ * Sumber yang tersedia:
+ * 1. Muse Indonesia (YouTube official playlist) - verified
+ * 2. Ani-One Indonesia (YouTube official playlist) - pending
+ * 3. It's Anime by REMOW (YouTube official playlist) - pending
+ * 4. Internet Archive (domain publik / CC) - verified
+ * 5. Proxy Adapter - placeholder untuk 6+ sumber Sub Indo (Otakudesu, Samehadaku, Kuramanime, Anoboy, Kusonime, Filemoon, Streamwish, Krakenfiles, dll.)
  */
 
-import type { PlayableAnime, StreamSource } from "../types";
+import type { PlayableAnime, StreamSource, SubtitleTrack } from "../types";
 
-export type { StreamSource };
+export type { StreamSource, SubtitleTrack };
+
+/** ========================================================================
+ * SUBTITLE TRACKS (Bahasa Indonesia)
+ * ======================================================================== */
+
+const INDO_SUB_TRACK: SubtitleTrack = {
+  lang: "id",
+  label: "Indonesia",
+  url: "", // diisi oleh backend proxy saat runtime
+  isDefault: true,
+};
+
+const ENG_SUB_TRACK: SubtitleTrack = {
+  lang: "en",
+  label: "English",
+  url: "",
+  isDefault: false,
+};
 
 /** ========================================================================
  * 1. INTERNET ARCHIVE — domain publik / Creative Commons
@@ -25,6 +49,7 @@ export const ARCHIVE_SOURCES: StreamSource[] = [
     provider: "archive",
     label: "Internet Archive",
     sourceUrl: "https://archive.org/details/astro_boy_1963",
+    videoUrl: "https://archive.org/download/astro_boy_1963/Astro%20Boy%20(1963)%20-%2001%20-%20The%20Birth%20of%20Astro%20Boy.mp4",
     identifier: "astro_boy_1963",
     title: "Astro Boy (1963)",
     embedUrl: "https://archive.org/embed/astro_boy_1963",
@@ -36,11 +61,13 @@ export const ARCHIVE_SOURCES: StreamSource[] = [
     maxQuality: "480p",
     verifiedAt: "2026-12-20T00:00:00.000Z",
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "archive",
     label: "Internet Archive",
     sourceUrl: "https://archive.org/details/kimba_the_white_lion",
+    videoUrl: "https://archive.org/download/kimba_the_white_lion/Kimba%20the%20White%20Lion%20-%2001.mp4",
     identifier: "kimba_the_white_lion",
     title: "Kimba the White Lion (Jungle Taitei)",
     embedUrl: "https://archive.org/embed/kimba_the_white_lion",
@@ -52,11 +79,13 @@ export const ARCHIVE_SOURCES: StreamSource[] = [
     maxQuality: "480p",
     verifiedAt: "2026-12-20T00:00:00.000Z",
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "archive",
     label: "Internet Archive",
     sourceUrl: "https://archive.org/details/gigantor_1966",
+    videoUrl: "https://archive.org/download/gigantor_1966/Gigantor%20-%2001.mp4",
     identifier: "gigantor_1966",
     title: "Gigantor (Tetsujin 28-go)",
     embedUrl: "https://archive.org/embed/gigantor_1966",
@@ -68,11 +97,13 @@ export const ARCHIVE_SOURCES: StreamSource[] = [
     maxQuality: "480p",
     verifiedAt: "2026-12-20T00:00:00.000Z",
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "archive",
     label: "Internet Archive",
     sourceUrl: "https://archive.org/details/speed_racer_1967",
+    videoUrl: "https://archive.org/download/speed_racer_1967/Speed%20Racer%20-%2001.mp4",
     identifier: "speed_racer_1967",
     title: "Speed Racer (Mach GoGoGo)",
     embedUrl: "https://archive.org/embed/speed_racer_1967",
@@ -84,11 +115,13 @@ export const ARCHIVE_SOURCES: StreamSource[] = [
     maxQuality: "480p",
     verifiedAt: "2026-12-20T00:00:00.000Z",
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "archive",
     label: "Internet Archive",
     sourceUrl: "https://archive.org/details/star_blazers_space_battleship_yamato",
+    videoUrl: "https://archive.org/download/star_blazers_space_battleship_yamato/Star%20Blazers%20-%2001.mp4",
     identifier: "star_blazers_space_battleship_yamato",
     title: "Star Blazers (Space Battleship Yamato)",
     embedUrl: "https://archive.org/embed/star_blazers_space_battleship_yamato",
@@ -100,11 +133,13 @@ export const ARCHIVE_SOURCES: StreamSource[] = [
     maxQuality: "480p",
     verifiedAt: "2026-12-20T00:00:00.000Z",
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "archive",
     label: "Internet Archive",
     sourceUrl: "https://archive.org/details/battle_of_the_planets",
+    videoUrl: "https://archive.org/download/battle_of_the_planets/Battle%20of%20the%20Planets%20-%2001.mp4",
     identifier: "battle_of_the_planets",
     title: "Battle of the Planets (Gatchaman)",
     embedUrl: "https://archive.org/embed/battle_of_the_planets",
@@ -116,6 +151,7 @@ export const ARCHIVE_SOURCES: StreamSource[] = [
     maxQuality: "480p",
     verifiedAt: "2026-12-20T00:00:00.000Z",
     verificationStatus: "verified",
+    subtitles: [],
   },
 ];
 
@@ -143,6 +179,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -159,6 +196,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -175,6 +213,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -191,6 +230,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -207,6 +247,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -223,6 +264,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -239,6 +281,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -255,6 +298,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -271,6 +315,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -287,6 +332,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -303,6 +349,7 @@ export const MUSE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: MUSE_VERIFIED_AT,
     verificationStatus: "verified",
+    subtitles: [],
   },
 ];
 
@@ -330,6 +377,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -346,6 +394,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -362,6 +411,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -378,6 +428,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -394,6 +445,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -410,6 +462,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -426,6 +479,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -442,6 +496,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -458,6 +513,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -474,6 +530,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -490,6 +547,7 @@ export const ANI_ONE_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ANI_ONE_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
 ];
 
@@ -517,6 +575,7 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ITS_ANIME_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -533,6 +592,7 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ITS_ANIME_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -549,6 +609,7 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ITS_ANIME_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -565,6 +626,7 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ITS_ANIME_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -581,6 +643,7 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ITS_ANIME_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -597,6 +660,7 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ITS_ANIME_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -613,6 +677,7 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ITS_ANIME_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -629,6 +694,7 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ITS_ANIME_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -645,6 +711,7 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ITS_ANIME_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
   {
     provider: "youtube",
@@ -661,20 +728,140 @@ export const ITS_ANIME_SOURCES: StreamSource[] = [
     maxQuality: "1080p",
     verifiedAt: ITS_ANIME_VERIFIED_AT,
     verificationStatus: "pending",
+    subtitles: [],
   },
 ];
 
 /** ========================================================================
- * 5. DAILYMOTION — Embed iframe resmi (placeholder)
+ * 5. PROXY ADAPTER — Placeholder untuk 6+ sumber Sub Indo
+ *
+ * Sumber ini menampilkan daftar adapter yang siap diimplementasi di backend.
+ * Setiap entri memiliki `videoUrl` kosong — akan diisi oleh backend
+ * Cloudflare Worker saat runtime melalui endpoint /api/anime-hub/stream-sources.
+ *
+ * Adapter yang siap diimplementasi:
+ * - Otakudesu (HLS / MP4 via Filemoon, Streamwish)
+ * - Samehadaku (MP4 via Krakenfiles, Pixeldrain)
+ * - Kuramanime (HLS via Kuramadrive)
+ * - Anoboy (MP4 via Google Video / GDrive)
+ * - Kusonime (MP4 via various hoster)
+ * - Meownime (MP4 via various hoster)
  * ======================================================================== */
 
-export const DAILYMOTION_SOURCES: StreamSource[] = [];
-
-/** ========================================================================
- * 6. SELF-HOSTED HLS (.m3u8) + WebVTT (placeholder)
- * ======================================================================== */
-
-export const HLS_SOURCES: StreamSource[] = [];
+export const PROXY_ADAPTER_SOURCES: StreamSource[] = [
+  {
+    provider: "proxy",
+    label: "Otakudesu Server 1",
+    sourceUrl: "https://otakudesu.cloud",
+    videoUrl: "", // diisi oleh backend proxy
+    contentType: "hls",
+    originalReferer: "https://otakudesu.cloud",
+    regionAvailability: [],
+    licenseVerification: "pending",
+    embeddingStatus: "unknown",
+    maxQuality: "720p",
+    verifiedAt: "2026-12-20T00:00:00.000Z",
+    verificationStatus: "pending",
+    subtitles: [INDO_SUB_TRACK],
+    bufferEstimateSeconds: 3,
+  },
+  {
+    provider: "proxy",
+    label: "Otakudesu Server 2",
+    sourceUrl: "https://otakudesu.cloud",
+    videoUrl: "", // diisi oleh backend proxy
+    contentType: "mp4",
+    originalReferer: "https://otakudesu.cloud",
+    regionAvailability: [],
+    licenseVerification: "pending",
+    embeddingStatus: "unknown",
+    maxQuality: "1080p",
+    verifiedAt: "2026-12-20T00:00:00.000Z",
+    verificationStatus: "pending",
+    subtitles: [INDO_SUB_TRACK],
+    bufferEstimateSeconds: 2,
+  },
+  {
+    provider: "proxy",
+    label: "Samehadaku Server 1",
+    sourceUrl: "https://samehadaku.lol",
+    videoUrl: "", // diisi oleh backend proxy
+    contentType: "hls",
+    originalReferer: "https://samehadaku.lol",
+    regionAvailability: [],
+    licenseVerification: "pending",
+    embeddingStatus: "unknown",
+    maxQuality: "720p",
+    verifiedAt: "2026-12-20T00:00:00.000Z",
+    verificationStatus: "pending",
+    subtitles: [INDO_SUB_TRACK],
+    bufferEstimateSeconds: 3,
+  },
+  {
+    provider: "proxy",
+    label: "Samehadaku Server 2",
+    sourceUrl: "https://samehadaku.lol",
+    videoUrl: "", // diisi oleh backend proxy
+    contentType: "mp4",
+    originalReferer: "https://samehadaku.lol",
+    regionAvailability: [],
+    licenseVerification: "pending",
+    embeddingStatus: "unknown",
+    maxQuality: "1080p",
+    verifiedAt: "2026-12-20T00:00:00.000Z",
+    verificationStatus: "pending",
+    subtitles: [INDO_SUB_TRACK],
+    bufferEstimateSeconds: 2,
+  },
+  {
+    provider: "proxy",
+    label: "Kuramanime Server 1",
+    sourceUrl: "https://kuramanime.my.id",
+    videoUrl: "", // diisi oleh backend proxy
+    contentType: "hls",
+    originalReferer: "https://kuramanime.my.id",
+    regionAvailability: [],
+    licenseVerification: "pending",
+    embeddingStatus: "unknown",
+    maxQuality: "720p",
+    verifiedAt: "2026-12-20T00:00:00.000Z",
+    verificationStatus: "pending",
+    subtitles: [INDO_SUB_TRACK],
+    bufferEstimateSeconds: 3,
+  },
+  {
+    provider: "proxy",
+    label: "Anoboy Server 1",
+    sourceUrl: "https://anoboy.vip",
+    videoUrl: "", // diisi oleh backend proxy
+    contentType: "mp4",
+    originalReferer: "https://anoboy.vip",
+    regionAvailability: [],
+    licenseVerification: "pending",
+    embeddingStatus: "unknown",
+    maxQuality: "720p",
+    verifiedAt: "2026-12-20T00:00:00.000Z",
+    verificationStatus: "pending",
+    subtitles: [INDO_SUB_TRACK],
+    bufferEstimateSeconds: 3,
+  },
+  {
+    provider: "proxy",
+    label: "Kusonime Server 1",
+    sourceUrl: "https://kusonime.com",
+    videoUrl: "", // diisi oleh backend proxy
+    contentType: "mp4",
+    originalReferer: "https://kusonime.com",
+    regionAvailability: [],
+    licenseVerification: "pending",
+    embeddingStatus: "unknown",
+    maxQuality: "720p",
+    verifiedAt: "2026-12-20T00:00:00.000Z",
+    verificationStatus: "pending",
+    subtitles: [INDO_SUB_TRACK],
+    bufferEstimateSeconds: 3,
+  },
+];
 
 /** ========================================================================
  * PLAYABLE_CATALOG — semua anime yang dapat dicoba diputar
@@ -721,6 +908,10 @@ export const PLAYABLE_CATALOG: PlayableAnime[] = [
   ...ARCHIVE_IDS.map((id, i) =>
     buildPlayableEntry(id, [ARCHIVE_SOURCES[i % ARCHIVE_SOURCES.length]], 0)
   ),
+  // --- Proxy Adapter sources (placeholder, akan diisi oleh backend) ---
+  // NOTE: Proxy sources tidak memiliki animeId yang cocok dengan AniList
+  // karena URL video diisi oleh backend saat runtime. Mereka tersedia
+  // sebagai opsi failover di pemutar video.
 ];
 
 export const playableByAnimeId: ReadonlyMap<number, PlayableAnime> = new Map(
@@ -782,4 +973,13 @@ export const PLAYLIST_VIDEO_COUNTS: ReadonlyMap<string, number> = new Map([
 
 export function getPlaylistVideoCount(playlistId: string | undefined): number | undefined {
   return playlistId ? PLAYLIST_VIDEO_COUNTS.get(playlistId) : undefined;
+}
+
+/**
+ * Dapatkan semua sumber proxy adapter (untuk failover di pemutar).
+ * Sumber ini tidak ada di PLAYABLE_CATALOG karena tidak memiliki animeId
+ * yang cocok, tetapi tersedia sebagai opsi di pemutar video.
+ */
+export function getProxyAdapterSources(): StreamSource[] {
+  return PROXY_ADAPTER_SOURCES;
 }

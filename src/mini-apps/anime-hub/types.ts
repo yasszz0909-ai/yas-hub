@@ -56,14 +56,27 @@ export interface AnimeListResult {
   source: MetadataProvider;
 }
 
-export type StreamingProvider = "youtube" | "dailymotion" | "archive" | "hls";
+export type StreamingProvider = "youtube" | "dailymotion" | "archive" | "hls" | "proxy";
+
+export interface SubtitleTrack {
+  /** Bahasa subtitle (mis. "id", "en", "ja") */
+  lang: string;
+  /** Label untuk ditampilkan ke pengguna (mis. "Indonesia", "English") */
+  label: string;
+  /** URL file subtitle (.vtt atau .srt) - harus melalui proxy CORS jika cross-origin */
+  url: string;
+  /** Default subtitle yang aktif saat player dimuat */
+  isDefault: boolean;
+}
 
 export interface AnimeStreamingSource {
   provider: StreamingProvider;
-  /** Label untuk ditampilkan ke pengguna (mis. "Muse Indonesia", "Dailymotion", "Internet Archive") */
+  /** Label untuk ditampilkan ke pengguna (mis. "Muse Indonesia", "Otakudesu Server 1", "Internet Archive") */
   label: string;
-  /** URL sumber asli (untuk referensi / buka di tab baru) */
+  /** URL sumber asli (untuk referensi) */
   sourceUrl?: string;
+  /** URL video mentah yang dapat diputar langsung (.m3u8, .mp4) - sudah melalui proxy CORS jika diperlukan */
+  videoUrl?: string;
   /** Ketersediaan wilayah (ISO 3166-1 alpha-2, kosong = tidak terbatas) */
   regionAvailability?: string[];
   licenseVerification: "verified" | "unverified" | "pending";
@@ -75,6 +88,10 @@ export interface AnimeStreamingSource {
   verifiedAt?: string;
   /** Status verifikasi overall */
   verificationStatus: "verified" | "pending" | "unavailable";
+  /** Track subtitle yang tersedia untuk sumber ini */
+  subtitles?: SubtitleTrack[];
+  /** Estimasi buffering detik (opsional, untuk UI) */
+  bufferEstimateSeconds?: number;
 }
 
 /** Spesifik untuk YouTube playlist/video */
@@ -112,7 +129,18 @@ export interface HlsStreamSource extends AnimeStreamingSource {
   subtitleLang?: string;
 }
 
-export type StreamSource = YouTubeStreamSource | DailymotionStreamSource | ArchiveStreamSource | HlsStreamSource;
+/** Spesifik untuk Proxy Video (.m3u8 / .mp4 melalui Cloudflare Worker) */
+export interface ProxyStreamSource extends AnimeStreamingSource {
+  provider: "proxy";
+  /** URL proxy yang mengembalikan .m3u8 atau .mp4 mentah */
+  videoUrl: string;
+  /** Tipe konten: "hls" untuk .m3u8, "mp4" untuk .mp4 */
+  contentType: "hls" | "mp4";
+  /** URL referer asli (untuk logging / debugging) */
+  originalReferer?: string;
+}
+
+export type StreamSource = YouTubeStreamSource | DailymotionStreamSource | ArchiveStreamSource | HlsStreamSource | ProxyStreamSource;
 
 export interface PlayableAnime {
   animeId: number;
