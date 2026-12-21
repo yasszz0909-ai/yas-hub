@@ -480,7 +480,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
                 {visibleItems.map((anime) => (
                   <AnimeCard
                     key={`${anime.provider}:${anime.id}`}
@@ -551,7 +551,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
           </div>
         )}
         {freeWatch.status === "ready" && freeWatch.items.length > 0 && (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {freeWatch.items.map((item) => (
               <a
                 key={item.identifier}

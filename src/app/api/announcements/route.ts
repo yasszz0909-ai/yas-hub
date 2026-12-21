@@ -1,149 +1,153 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkAdminStatus } from "@/lib/admin-auth";
+import { getNeonSql, isNeonConfigured } from "@/lib/neon/server";
 
 interface Announcement {
   id: string;
   title: string;
-  body: string;
-  level: "info" | "warning" | "critical";
-  starts_at: string;
+  content: string;
+  content_format: string;
+  severity: "info" | "warning" | "success" | "critical";
+  category:
+    | "system"
+    | "maintenance"
+    | "update"
+    | "feature"
+    | "important"
+    | "security";
+  target_role: "all" | "authenticated" | "admin" | "developer";
+  is_published: boolean;
+  is_pinned: boolean;
+  starts_at: string | null;
   ends_at: string | null;
-  is_active: boolean;
+  archived_at: string | null;
   created_by: string | null;
   created_at: string;
+  updated_at: string;
 }
 
-const MEMORY_KEY = "yas:announcements";
-let memoryStore: Announcement[] = [];
+async function ensureTables(sql: any): Promise<void> {
+  await sql`
+    CREATE TABLE IF NOT EXISTS announcements (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      content_format TEXT DEFAULT 'plain',
+      severity TEXT DEFAULT 'info',
+      category TEXT DEFAULT 'system',
+      target_role TEXT DEFAULT 'all',
+      is_published BOOLEAN DEFAULT false,
+      is_pinned BOOLEAN DEFAULT false,
+      starts_at TIMESTAMPTZ,
+      ends_at TIMESTAMPTZ,
+      archived_at TIMESTAMPTZ,
+      created_by TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `;
 
-const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+  await sql`
+    CREATE TABLE IF NOT EXISTS announcement_reads (
+      announcement_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      read_at TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (announcement_id, user_id)
+    );
+  `;
 
-function pruneExpired(list: Announcement[]): { kept: Announcement[]; changed: boolean } {
-  const kept = list.filter((item) => {
-    if (!item.ends_at) return true;
-    const end = new Date(item.ends_at).getTime();
-    if (Number.isNaN(end)) return true;
-    return Date.now() <= end + RETENTION_MS;
-  });
-  return { kept, changed: kept.length !== list.length };
+  await sql`
+    CREATE TABLE IF NOT EXISTS announcement_dismisses (
+      announcement_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      dismissed_at TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (announcement_id, user_id)
+    );
+  `;
 }
 
-function upstashConfig() {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  return { url: url.replace(/\/$/, ""), token };
-}
-
-async function readAnnouncements(): Promise<Announcement[]> {
-  const cfg = upstashConfig();
-  let list: Announcement[] = [];
-  if (!cfg) {
-    list = memoryStore;
-  } else {
-    try {
-      const res = await fetch(`${cfg.url}/get/${MEMORY_KEY}`, {
-        headers: { Authorization: `Bearer ${cfg.token}` },
-        cache: "no-store",
-      });
-      if (!res.ok) return memoryStore;
-      const payload = (await res.json()) as { result?: string | null };
-      if (!payload.result) return [];
-      list = JSON.parse(payload.result) as Announcement[];
-    } catch {
-      return memoryStore;
-    }
+export async function GET(request: NextRequest) {
+  if (!isNeonConfigured()) {
+    return NextResponse.json({ data: [] });
   }
 
-  const { kept, changed } = pruneExpired(list);
-  if (changed) {
-    if (!cfg) {
-      memoryStore = kept;
-    } else {
-      try {
-        await fetch(`${cfg.url}/set/${MEMORY_KEY}`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${cfg.token}` },
-          body: JSON.stringify(kept),
-        });
-      } catch {
-        memoryStore = kept;
-      }
-    }
-  }
-  return kept;
-}
-
-async function writeAnnouncements(list: Announcement[]): Promise<void> {
-  const cfg = upstashConfig();
-  if (!cfg) {
-    memoryStore = list;
-    return;
-  }
   try {
-    await fetch(`${cfg.url}/set/${MEMORY_KEY}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${cfg.token}` },
-      body: JSON.stringify(list),
-    });
-  } catch {
-    memoryStore = list;
-  }
-}
+    const sql = getNeonSql();
+    await ensureTables(sql);
 
-export async function GET() {
-  const now = Date.now();
-  const list = await readAnnouncements();
-  const active = list.filter((item) => {
-    if (!item.is_active) return false;
-    const start = new Date(item.starts_at).getTime();
-    const end = item.ends_at ? new Date(item.ends_at).getTime() : null;
-    if (Number.isNaN(start) || start > now) return false;
-    if (end !== null && (Number.isNaN(end) || end < now)) return false;
-    return true;
-  });
-  return NextResponse.json({ data: active });
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get("user_id") || null;
+
+    const now = new Date().toISOString();
+
+    // Fetch active announcements
+    const rows = await sql`
+      SELECT * FROM announcements
+      WHERE is_published = true
+        AND archived_at IS NULL
+        AND starts_at <= ${now}
+        AND (ends_at IS NULL OR ends_at > ${now})
+      ORDER BY is_pinned DESC, created_at DESC
+    `;
+
+    // Fetch dismissed announcement IDs for this user
+    let dismissedIds: string[] = [];
+    if (userId) {
+      const dismissed = await sql`
+        SELECT announcement_id FROM announcement_dismisses WHERE user_id = ${userId}
+      `;
+      dismissedIds = dismissed.map((r: any) => r.announcement_id);
+    }
+
+    // Filter out dismissed
+    const active = rows.filter((item: Announcement) => !dismissedIds.includes(item.id));
+
+    return NextResponse.json({ data: active });
+  } catch {
+    return NextResponse.json({ data: [] });
+  }
 }
 
 export async function POST(request: NextRequest) {
-  const admin = await checkAdminStatus();
-  if (!admin.isAdmin) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!isNeonConfigured()) {
+    return NextResponse.json(
+      { error: "Database tidak dikonfigurasi" },
+      { status: 503 }
+    );
   }
 
-  const body = (await request.json().catch(() => ({}))) as Partial<Announcement>;
-  if (!body.title || !body.body) {
-    return NextResponse.json({ error: "title dan body wajib" }, { status: 400 });
+  try {
+    const sql = getNeonSql();
+    await ensureTables(sql);
+
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+    const action = searchParams.get("action"); // "read" | "dismiss"
+    const userId = searchParams.get("user_id");
+
+    if (!id || !action || !userId) {
+      return NextResponse.json({ error: "Parameter tidak lengkap" }, { status: 400 });
+    }
+
+    if (action === "read") {
+      await sql`
+        INSERT INTO announcement_reads (announcement_id, user_id, read_at)
+        VALUES (${id}, ${userId}, NOW())
+        ON CONFLICT (announcement_id, user_id) DO NOTHING
+      `;
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "dismiss") {
+      await sql`
+        INSERT INTO announcement_dismisses (announcement_id, user_id, dismissed_at)
+        VALUES (${id}, ${userId}, NOW())
+        ON CONFLICT (announcement_id, user_id) DO NOTHING
+      `;
+      return NextResponse.json({ success: true });
+    }
+
+    return NextResponse.json({ error: "Aksi tidak valid" }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: "Kesalahan server internal" }, { status: 500 });
   }
-
-  const now = new Date().toISOString();
-  const item: Announcement = {
-    id: crypto.randomUUID(),
-    title: String(body.title).slice(0, 200),
-    body: String(body.body).slice(0, 2000),
-    level: body.level === "warning" || body.level === "critical" ? body.level : "info",
-    starts_at: body.starts_at || now,
-    ends_at: body.ends_at || null,
-    is_active: body.is_active !== false,
-    created_by: admin.userId,
-    created_at: now,
-  };
-
-  const list = await readAnnouncements();
-  list.unshift(item);
-  await writeAnnouncements(list);
-  return NextResponse.json({ data: item }, { status: 201 });
-}
-
-export async function DELETE(request: NextRequest) {
-  const admin = await checkAdminStatus();
-  if (!admin.isAdmin) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-  const id = new URL(request.url).searchParams.get("id");
-  if (!id) return NextResponse.json({ error: "id wajib" }, { status: 400 });
-  const list = await readAnnouncements();
-  const next = list.filter((item) => item.id !== id);
-  await writeAnnouncements(next);
-  return NextResponse.json({ ok: true });
 }

@@ -10,7 +10,7 @@ import {
   Star,
   Tv,
 } from "lucide-react";
-import { getPlayableEntry, getStreamingStatusForAnime } from "../catalog/playable-catalog";
+import { getPlayableEntry } from "../catalog/playable-catalog";
 import { AnimeDetailSkeleton } from "../components/AnimeSkeleton";
 import PersonalRecommendations from "../components/PersonalRecommendations";
 import { useLibrary } from "../hooks/useLibrary";
@@ -56,15 +56,6 @@ export default function AnimeDetailPage({
   const current = detail ?? anime;
   const playable = getPlayableEntry(current.provider, current.id);
   const canWatch = current.status !== "upcoming";
-  const streamingStatus = getStreamingStatusForAnime(current);
-  const streamStatusLabel =
-    streamingStatus === "available"
-      ? "Terverifikasi"
-      : streamingStatus === "matched"
-        ? "Cocok (Belum Diverifikasi)"
-        : streamingStatus === "pending"
-          ? "Menunggu Verifikasi"
-          : null;
 
   const inWatchlist = lib.isSaved("watchlist", current.id, current.provider);
 
@@ -151,15 +142,7 @@ export default function AnimeDetailPage({
                 {Math.round(current.score)}/100
               </span>
             ) : null}
-            {streamStatusLabel && (
-              <span
-                className={`rounded-[var(--yh-radius-pill)] px-2.5 py-1 font-medium text-white ${
-                  streamingStatus === "available" ? "bg-emerald-600" : "bg-amber-600"
-                }`}
-              >
-                {streamStatusLabel}
-              </span>
-            )}
+
           </div>
 
           {current.genres.length > 0 && (
@@ -231,27 +214,16 @@ export default function AnimeDetailPage({
           <p className="text-sm text-[var(--yh-text-secondary)]">
             Anime ini belum dirilis, jadi belum ada episode yang bisa ditonton.
           </p>
-        ) : streamingStatus === "unavailable" ? (
-          <p className="text-sm text-[var(--yh-text-secondary)]">
-            Belum tersedia untuk streaming.
-          </p>
         ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => detail && onWatch(detail, playable)}
-              disabled={!detail}
-              className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
-            >
-              <Play className="h-4 w-4" aria-hidden="true" />
-              {streamingStatus === "available" ? "Tonton Sekarang" : "Coba Tonton"}
-            </button>
-            {streamingStatus !== "available" && (
-              <p className="mt-2 text-xs text-[var(--yh-text-muted)]">
-                Stream belum diverifikasi. Pemutar akan mencoba mencari episode yang tersedia.
-              </p>
-            )}
-          </>
+          <button
+            type="button"
+            onClick={() => detail && onWatch(detail, playable)}
+            disabled={!detail}
+            className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
+          >
+            <Play className="h-4 w-4" aria-hidden="true" />
+            Tonton Sekarang
+          </button>
         )}
       </section>
 

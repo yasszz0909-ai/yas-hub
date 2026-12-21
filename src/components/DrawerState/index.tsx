@@ -20,6 +20,8 @@ import {
   OfflineIndicator,
   ServiceWorkerRegistrar,
 } from "@/components/pwa/PWAControls"
+import { FloatingNav } from "@/components/navigation/FloatingNav"
+import Mascot from "@/components/mascot/Mascot"
 
 const AUTH_ROUTES = ["/login", "/signup", "/verifikasi-email"]
 
@@ -114,12 +116,12 @@ export default function DrawerState({
             </>
           )}
           <main
-            className={`flex-1 transition-[padding] duration-[var(--yh-duration)] ${
+            className={`flex-1 transition-[padding] duration-[var(--yh-duration)] max-w-[90vw] mx-auto ${
               isAuthRoute
                 ? ""
                 : isDesktopSidebarOpen
-                  ? "lg:pl-60 xl:pl-64"
-                  : "lg:pl-[72px]"
+                  ? "lg:pl-4 xl:pl-6"
+                  : "lg:pl-4"
             }`}
             inert={isDrawerOpen}
           >
@@ -139,6 +141,8 @@ export default function DrawerState({
             />
           )}
         </div>
+        {!isAuthRoute && <FloatingNav userRole={null} />}
+        {!isAuthRoute && <Mascot />}
       </AuthProvider>
     </Providers>
   </SkinProvider>

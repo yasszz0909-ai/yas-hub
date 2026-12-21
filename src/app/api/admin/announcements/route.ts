@@ -1,17 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkAdminStatus } from "@/lib/admin-auth";
-import { recordAdminAuditLog } from "@/lib/admin-audit";
-import { createClient } from "@/lib/supabase/server";
-import {
-  enforceRateLimit,
-  isSupabaseSchemaMissingError,
-  readSafeJsonBody,
-} from "@/lib/api-utils";
-import { ADMIN_RATE_LIMIT } from "@/lib/rate-limit";
+import { getNeonSql, isNeonConfigured } from "@/lib/neon/server";
 
 const VALID_SEVERITIES = ["info", "warning", "success", "critical"] as const;
-const VALID_ROLES = ["all", "authenticated", "admin"] as const;
-const VALID_CATEGORIES = ["system", "maintenance", "update", "feature", "important"] as const;
+const VALID_ROLES = ["all", "authenticated", "admin", "developer"] as const;
+const VALID_CATEGORIES = ["system", "maintenance", "update", "feature", "important", "security"] as const;
 
 function parseOptionalIsoDate(value: unknown): string | null | "invalid" {
   if (value === null || value === undefined || value === "") return null;
@@ -21,82 +13,91 @@ function parseOptionalIsoDate(value: unknown): string | null | "invalid" {
   return parsed.toISOString();
 }
 
+async function ensureTables(sql: any): Promise<void> {
+  await sql`
+    CREATE TABLE IF NOT EXISTS announcements (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      content_format TEXT DEFAULT 'plain',
+      severity TEXT DEFAULT 'info',
+      category TEXT DEFAULT 'system',
+      target_role TEXT DEFAULT 'all',
+      is_published BOOLEAN DEFAULT false,
+      is_pinned BOOLEAN DEFAULT false,
+      starts_at TIMESTAMPTZ,
+      ends_at TIMESTAMPTZ,
+      archived_at TIMESTAMPTZ,
+      created_by TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS announcement_reads (
+      announcement_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      read_at TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (announcement_id, user_id)
+    );
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS announcement_dismisses (
+      announcement_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      dismissed_at TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (announcement_id, user_id)
+    );
+  `;
+}
+
 export async function GET(request: NextRequest) {
-  const adminCheck = await checkAdminStatus();
-  if (!adminCheck.isAdmin) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  if (!isNeonConfigured()) {
+    return NextResponse.json(
+      { data: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } },
+      { status: 503 }
+    );
   }
 
-  const rateLimited = await enforceRateLimit(
-    request,
-    ADMIN_RATE_LIMIT,
-    adminCheck.userId
-  );
-  if (rateLimited) return rateLimited;
-
   try {
-    const supabase = await createClient();
-    // Auto-delete announcements older than ends_at + 30 days.
-    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    await supabase
-      .from("announcements")
-      .delete()
-      .not("ends_at", "is", null)
-      .lt("ends_at", cutoff);
-    const { searchParams } = new URL(request.url);
+    const sql = getNeonSql();
+    await ensureTables(sql);
 
+    const { searchParams } = new URL(request.url);
     const parsedPage = parseInt(searchParams.get("page") || "1", 10);
     const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
     const parsedLimit = parseInt(searchParams.get("limit") || "20", 10);
-    const limit =
-      Number.isFinite(parsedLimit) && parsedLimit >= 1
-        ? Math.min(100, parsedLimit)
-        : 20;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit >= 1 ? Math.min(100, parsedLimit) : 20;
     const search = (searchParams.get("search") || "").trim();
     const status = searchParams.get("status") || "";
     const severity = searchParams.get("severity") || "";
 
-    let query = supabase
-      .from("announcements")
-      .select("*", { count: "exact" })
-      .order("created_at", { ascending: false });
+    const allRows = await sql`SELECT * FROM announcements ORDER BY is_pinned DESC, created_at DESC`;
+
+    let filtered = allRows as any[];
 
     if (search) {
-      const safeSearch = search.replace(/[%_,()]/g, "");
-      if (safeSearch) {
-        query = query.or(`title.ilike.%${safeSearch}%,content.ilike.%${safeSearch}%`);
-      }
-    }
-
-    if (status === "published") query = query.eq("is_published", true);
-    if (status === "draft") query = query.eq("is_published", false);
-    if ((VALID_SEVERITIES as readonly string[]).includes(severity)) {
-      query = query.eq("severity", severity);
-    }
-
-    const from = (page - 1) * limit;
-    const { data, count, error } = await query.range(from, from + limit - 1);
-
-    if (error) {
-      if (isSupabaseSchemaMissingError(error)) {
-        return NextResponse.json({
-          data: [],
-          pagination: { page, limit, total: 0, totalPages: 0 },
-          schemaReady: false,
-          message:
-            "Tabel announcements belum tersedia. Tinjau lalu jalankan supabase/migrations/20261218_001_announcements.sql.",
-        });
-      }
-      return NextResponse.json(
-        { error: "Gagal memuat pengumuman" },
-        { status: 500 }
+      const s = search.toLowerCase();
+      filtered = filtered.filter(
+        (r) =>
+          r.title?.toLowerCase().includes(s) ||
+          r.content?.toLowerCase().includes(s)
       );
     }
+    if (status === "published") filtered = filtered.filter((r) => r.is_published);
+    if (status === "draft") filtered = filtered.filter((r) => !r.is_published);
+    if (VALID_SEVERITIES.includes(severity as any)) {
+      filtered = filtered.filter((r) => r.severity === severity);
+    }
 
-    const total = count ?? 0;
+    const total = filtered.length;
+    const from = (page - 1) * limit;
+    const paginated = filtered.slice(from, from + limit);
+
     return NextResponse.json({
-      data: data ?? [],
-      schemaReady: true,
+      data: paginated,
       pagination: {
         page,
         limit,
@@ -106,132 +107,136 @@ export async function GET(request: NextRequest) {
     });
   } catch {
     return NextResponse.json(
-      { error: "Kesalahan server internal" },
+      { error: "Gagal memuat pengumuman" },
       { status: 500 }
     );
   }
 }
 
 export async function POST(request: NextRequest) {
-  const adminCheck = await checkAdminStatus();
-  if (!adminCheck.isAdmin || !adminCheck.userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-  }
-
-  const rateLimited = await enforceRateLimit(
-    request,
-    ADMIN_RATE_LIMIT,
-    adminCheck.userId
-  );
-  if (rateLimited) return rateLimited;
-
-  const parsed = await readSafeJsonBody<{
-    title?: unknown;
-    content?: unknown;
-    severity?: unknown;
-    category?: unknown;
-    isPinned?: unknown;
-    archivedAt?: unknown;
-    targetRole?: unknown;
-    isPublished?: unknown;
-    startsAt?: unknown;
-    endsAt?: unknown;
-  }>(request);
-  if (!parsed.ok) return parsed.response;
-
-  const title = typeof parsed.data.title === "string" ? parsed.data.title.trim() : "";
-  const content =
-    typeof parsed.data.content === "string" ? parsed.data.content.trim() : "";
-  const severity =
-    typeof parsed.data.severity === "string" ? parsed.data.severity : "info";
-  const category =
-    typeof parsed.data.category === "string" ? parsed.data.category : "system";
-  const isPinned = Boolean(parsed.data.isPinned);
-  const archivedAt = parseOptionalIsoDate(parsed.data.archivedAt);
-  const targetRole =
-    typeof parsed.data.targetRole === "string" ? parsed.data.targetRole : "all";
-  const isPublished = Boolean(parsed.data.isPublished);
-  const startsAt = parseOptionalIsoDate(parsed.data.startsAt);
-  const endsAt = parseOptionalIsoDate(parsed.data.endsAt);
-
-  if (title.length < 1 || title.length > 160) {
+  if (!isNeonConfigured()) {
     return NextResponse.json(
-      { error: "Judul harus berisi 1–160 karakter" },
-      { status: 400 }
-    );
-  }
-  if (content.length < 1 || content.length > 4000) {
-    return NextResponse.json(
-      { error: "Isi pengumuman harus berisi 1–4000 karakter" },
-      { status: 400 }
-    );
-  }
-  if (!(VALID_SEVERITIES as readonly string[]).includes(severity)) {
-    return NextResponse.json({ error: "Severity tidak valid" }, { status: 400 });
-  }
-  if (!(VALID_CATEGORIES as readonly string[]).includes(category)) {
-    return NextResponse.json({ error: "Kategori pengumuman tidak valid" }, { status: 400 });
-  }
-  if (!(VALID_ROLES as readonly string[]).includes(targetRole)) {
-    return NextResponse.json({ error: "Target role tidak valid" }, { status: 400 });
-  }
-  if (startsAt === "invalid" || endsAt === "invalid" || archivedAt === "invalid") {
-    return NextResponse.json({ error: "Format tanggal tidak valid" }, { status: 400 });
-  }
-  if (startsAt && endsAt && new Date(endsAt) < new Date(startsAt)) {
-    return NextResponse.json(
-      { error: "Tanggal selesai harus setelah tanggal mulai" },
-      { status: 400 }
+      { error: "Database tidak dikonfigurasi" },
+      { status: 503 }
     );
   }
 
   try {
-    const supabase = await createClient();
-    const insertPayload: Record<string, unknown> = {
+    const sql = getNeonSql();
+    await ensureTables(sql);
+
+    const body = await request.json();
+    const {
       title,
       content,
       severity,
-      target_role: targetRole,
-      is_published: isPublished,
-      starts_at: startsAt,
-      ends_at: endsAt,
-      created_by: adminCheck.userId,
       category,
-      is_pinned: isPinned,
-      archived_at: archivedAt,
-    };
-    const { data, error } = await supabase
-      .from("announcements")
-      .insert(insertPayload)
-      .select("*")
-      .single();
+      isPinned,
+      isPublished,
+      startsAt,
+      endsAt,
+    } = body;
 
-    if (error) {
-      if (isSupabaseSchemaMissingError(error)) {
-        return NextResponse.json(
-          { error: "Tabel announcements belum tersedia di Supabase" },
-          { status: 503 }
-        );
-      }
-      return NextResponse.json(
-        { error: "Gagal membuat pengumuman" },
-        { status: 500 }
-      );
+    if (!title || !content) {
+      return NextResponse.json({ error: "Judul dan konten wajib diisi" }, { status: 400 });
     }
 
-    await recordAdminAuditLog(supabase, {
-      adminUserId: adminCheck.userId,
-      action: "CREATE",
-      resourceType: "announcement",
-      resourceId: String(data.id),
-      afterData: data as Record<string, unknown>,
-    });
+    const now = new Date().toISOString();
+    const id = crypto.randomUUID();
 
-    return NextResponse.json({ data }, { status: 201 });
+    const severityVal = VALID_SEVERITIES.includes(severity as any) ? severity : "info";
+    const categoryVal = VALID_CATEGORIES.includes(category as any) ? category : "system";
+
+    await sql`
+      INSERT INTO announcements (
+        id, title, content, content_format, severity, category,
+        target_role, is_published, is_pinned, starts_at, ends_at,
+        created_by, created_at, updated_at
+      ) VALUES (
+        ${id}, ${title}, ${content}, 'plain', ${severityVal}, ${categoryVal},
+        'all', ${Boolean(isPublished)}, ${Boolean(isPinned)},
+        ${startsAt || null}, ${endsAt || null}, null, ${now}, ${now}
+      )
+    `;
+
+    return NextResponse.json({ success: true, id }, { status: 201 });
   } catch {
-    return NextResponse.json(
-      { error: "Kesalahan server internal" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Gagal membuat pengumuman" }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!isNeonConfigured()) {
+    return NextResponse.json({ error: "Database tidak dikonfigurasi" }, { status: 503 });
+  }
+
+  try {
+    const sql = getNeonSql();
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json({ error: "ID wajib" }, { status: 400 });
+    }
+
+    const body = await request.json();
+
+    const updatePromises: Promise<any>[] = [];
+
+    if (body.title !== undefined) {
+      updatePromises.push(sql`UPDATE announcements SET title = ${body.title}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.content !== undefined) {
+      updatePromises.push(sql`UPDATE announcements SET content = ${body.content}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.severity !== undefined && VALID_SEVERITIES.includes(body.severity as any)) {
+      updatePromises.push(sql`UPDATE announcements SET severity = ${body.severity}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.category !== undefined && VALID_CATEGORIES.includes(body.category as any)) {
+      updatePromises.push(sql`UPDATE announcements SET category = ${body.category}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.isPublished !== undefined) {
+      updatePromises.push(sql`UPDATE announcements SET is_published = ${Boolean(body.isPublished)}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.isPinned !== undefined) {
+      updatePromises.push(sql`UPDATE announcements SET is_pinned = ${Boolean(body.isPinned)}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.startsAt !== undefined) {
+      updatePromises.push(sql`UPDATE announcements SET starts_at = ${body.startsAt || null}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.endsAt !== undefined) {
+      updatePromises.push(sql`UPDATE announcements SET ends_at = ${body.endsAt || null}, updated_at = NOW() WHERE id = ${id}`);
+    }
+
+    if (updatePromises.length === 0) {
+      return NextResponse.json({ error: "Tidak ada field yang diupdate" }, { status: 400 });
+    }
+
+    await Promise.all(updatePromises);
+
+    return NextResponse.json({ success: true });
+  } catch {
+    return NextResponse.json({ error: "Gagal update pengumuman" }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  if (!isNeonConfigured()) {
+    return NextResponse.json({ error: "Database tidak dikonfigurasi" }, { status: 503 });
+  }
+
+  try {
+    const sql = getNeonSql();
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json({ error: "ID wajib" }, { status: 400 });
+    }
+
+    await sql`DELETE FROM announcements WHERE id = ${id}`;
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: "Gagal menghapus pengumuman" }, { status: 500 });
   }
 }
