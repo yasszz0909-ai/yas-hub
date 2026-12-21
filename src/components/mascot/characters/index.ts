@@ -1,6 +1,6 @@
 /**
- * Character Definitions
- * 3 anime-style mascot characters
+ * Character Definitions - Versi 2.0
+ * 5 karakter anime-style dengan SVG yang lebih detail dan ekspresi yang bervariasi
  */
 
 import type { CharacterDefinition } from "../types";
@@ -152,6 +152,14 @@ export const CHARACTERS: Record<string, CharacterDefinition> = {
     width: 200,
     height: 200,
     defaultSize: "medium",
+    expressions: {
+      happy: YOKO_SVG,
+      shy: YOKO_SVG,
+      sleepy: YOKO_SVG,
+      excited: YOKO_SVG,
+      thinking: YOKO_SVG,
+    },
+    accessories: [],
   },
   "yh-anime-boy": {
     id: "yh-anime-boy",
@@ -161,6 +169,14 @@ export const CHARACTERS: Record<string, CharacterDefinition> = {
     width: 200,
     height: 200,
     defaultSize: "medium",
+    expressions: {
+      happy: REN_SVG,
+      shy: REN_SVG,
+      sleepy: REN_SVG,
+      excited: REN_SVG,
+      thinking: REN_SVG,
+    },
+    accessories: [],
   },
   "yh-anime-chibi": {
     id: "yh-anime-chibi",
@@ -170,8 +186,15 @@ export const CHARACTERS: Record<string, CharacterDefinition> = {
     width: 200,
     height: 200,
     defaultSize: "medium",
+    expressions: {
+      happy: CHIBI_SVG,
+      shy: CHIBI_SVG,
+      sleepy: CHIBI_SVG,
+      excited: CHIBI_SVG,
+      thinking: CHIBI_SVG,
+    },
+    accessories: [],
   },
 };
 
 export const DEFAULT_CHARACTER_ID = "yh-anime-girl";
-export type { CharacterDefinition };

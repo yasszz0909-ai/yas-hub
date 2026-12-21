@@ -26,6 +26,8 @@ const DEFAULT_CONFIG: MascotConfig = {
   activityLevel: "medium",
   quietMode: false,
   speechEnabled: true,
+  mood: "neutral",
+  customizations: {},
 };
 
 export function useMascot() {
@@ -45,11 +47,14 @@ export function useMascot() {
     ay: 0,
     isDragging: false,
     isThrowing: false,
+    isShaking: false,
     dragStartX: 0,
     dragStartY: 0,
     lastMouseX: 0,
     lastMouseY: 0,
     lastMouseTime: 0,
+    shakeOffsetX: 0,
+    shakeOffsetY: 0,
   });
 
   // Animation machine

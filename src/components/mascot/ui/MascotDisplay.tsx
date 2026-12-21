@@ -3,9 +3,8 @@
  * Renders the mascot SVG with animation frames
  */
 
-import type { CharacterDefinition } from "../characters";
+import type { CharacterDefinition, PhysicsState } from "../types";
 import type { AnimationState } from "../animations";
-import type { PhysicsState } from "../types";
 
 interface MascotDisplayProps {
   character: CharacterDefinition;

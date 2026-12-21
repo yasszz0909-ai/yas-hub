@@ -1,20 +1,30 @@
 /**
- * Spring Drag Physics Engine
- * Implements spring-based dragging, throw physics, wall collision, and gravity.
- * Inspired by zhibai-desktop-pet spring drag physics.
+ * Spring Drag Physics Engine - Versi 2.0
+ * Fitur:
+ * - Spring-based dragging dengan damping yang dapat disesuaikan
+ * - Throw physics dengan momentum yang realistis
+ * - Wall collision dengan bounce yang dapat dikonfigurasi
+ * - Gravity yang dapat dikonfigurasi
+ * - Shake detection (deteksi goyangan)
+ * - Parallax mouse following
+ * - Velocity tracking untuk animasi yang halus
  */
 
-export type { PhysicsState };
-import type { PhysicsState, MascotConfig } from "./types";
+import type { PhysicsState } from "./types";
 
-// Physics constants
-const SPRING_STIFFNESS = 0.15;
-const SPRING_DAMPING = 0.88;
-const GRAVITY = 0.5;
-const FRICTION = 0.97;
-const WALL_BOUNCE = 0.6;
-const GROUND_BOUNCE = 0.5;
-const MIN_VELOCITY = 0.1;
+// Physics constants - dapat dikonfigurasi per karakter
+const DEFAULT_PHYSICS_CONFIG = {
+  stiffness: 0.15,
+  damping: 0.88,
+  gravity: 0.5,
+  friction: 0.97,
+  wallBounce: 0.6,
+  groundBounce: 0.5,
+  minVelocity: 0.1,
+  shakeThreshold: 15, // piksel per detik untuk deteksi goyangan
+  shakeTimeWindow: 500, // ms window untuk deteksi goyangan
+  maxShakeCount: 3, // jumlah goyang minimum untuk dianggap shake
+};
 
 export class SpringPhysics {
   private stiffness: number;
@@ -22,23 +32,37 @@ export class SpringPhysics {
   private gravity: number;
   private friction: number;
   private wallBounce: number;
+  private shakeThreshold: number;
+  private shakeTimeWindow: number;
+  private maxShakeCount: number;
+
+  // Shake detection state
+  private shakePositions: Array<{ x: number; y: number; time: number }> = [];
+  private shakeCount = 0;
+  private lastShakeTime = 0;
 
   constructor(
-    stiffness: number = SPRING_STIFFNESS,
-    damping: number = SPRING_DAMPING,
-    gravity: number = GRAVITY,
-    friction: number = FRICTION,
-    wallBounce: number = WALL_BOUNCE
+    stiffness: number = DEFAULT_PHYSICS_CONFIG.stiffness,
+    damping: number = DEFAULT_PHYSICS_CONFIG.damping,
+    gravity: number = DEFAULT_PHYSICS_CONFIG.gravity,
+    friction: number = DEFAULT_PHYSICS_CONFIG.friction,
+    wallBounce: number = DEFAULT_PHYSICS_CONFIG.wallBounce,
+    shakeThreshold: number = DEFAULT_PHYSICS_CONFIG.shakeThreshold,
+    shakeTimeWindow: number = DEFAULT_PHYSICS_CONFIG.shakeTimeWindow,
+    maxShakeCount: number = DEFAULT_PHYSICS_CONFIG.maxShakeCount
   ) {
     this.stiffness = stiffness;
     this.damping = damping;
     this.gravity = gravity;
     this.friction = friction;
     this.wallBounce = wallBounce;
+    this.shakeThreshold = shakeThreshold;
+    this.shakeTimeWindow = shakeTimeWindow;
+    this.maxShakeCount = maxShakeCount;
   }
 
   /**
-   * Spring drag: character follows target with spring effect
+   * Spring drag: karakter mengikuti target dengan efek spring yang halus
    */
   updateSpring(state: PhysicsState, targetX: number, targetY: number): PhysicsState {
     state.ax = (targetX - state.x) * this.stiffness;
@@ -53,7 +77,7 @@ export class SpringPhysics {
   }
 
   /**
-   * Throw physics: character moves with momentum after being released
+   * Throw physics: karakter bergerak dengan momentum setelah dilepaskan
    */
   updateThrow(state: PhysicsState): PhysicsState {
     state.vy += this.gravity;
@@ -65,7 +89,7 @@ export class SpringPhysics {
   }
 
   /**
-   * Wall collision detection and bounce
+   * Wall collision detection dengan bounce yang dapat dikonfigurasi
    */
   checkWallCollision(
     state: PhysicsState,
@@ -96,20 +120,20 @@ export class SpringPhysics {
     // Bottom wall
     if (state.y > bounds.height - offsetY) {
       state.y = bounds.height - offsetY;
-      state.vy = -state.vy * GROUND_BOUNCE;
-      state.vx *= 0.9; // Friction on ground contact
+      state.vy = -state.vy * DEFAULT_PHYSICS_CONFIG.groundBounce;
+      state.vx *= 0.9; // Friction pada kontak tanah
       bounced = true;
     }
 
-    // Stop tiny movements
-    if (Math.abs(state.vx) < MIN_VELOCITY) state.vx = 0;
-    if (Math.abs(state.vy) < MIN_VELOCITY) state.vy = 0;
+    // Stop gerakan yang terlalu kecil
+    if (Math.abs(state.vx) < DEFAULT_PHYSICS_CONFIG.minVelocity) state.vx = 0;
+    if (Math.abs(state.vy) < DEFAULT_PHYSICS_CONFIG.minVelocity) state.vy = 0;
 
     return state;
   }
 
   /**
-   * Start dragging
+   * Start dragging karakter
    */
   startDrag(state: PhysicsState, mouseX: number, mouseY: number): PhysicsState {
     return {
@@ -124,14 +148,14 @@ export class SpringPhysics {
   }
 
   /**
-   * Update during drag
+   * Update selama dragging
    */
   updateDrag(state: PhysicsState, mouseX: number, mouseY: number): PhysicsState {
-    // Calculate velocity from mouse movement
     const dx = mouseX - state.lastMouseX;
     const dy = mouseY - state.lastMouseY;
     const dt = Date.now() - state.lastMouseTime;
 
+    // Hitung kecepatan gerakan mouse
     state.vx = dx / Math.max(dt, 1);
     state.vy = dy / Math.max(dt, 1);
 
@@ -146,7 +170,7 @@ export class SpringPhysics {
   }
 
   /**
-   * End drag and start throw
+   * Akhir drag dan mulai throw
    */
   endDrag(state: PhysicsState): PhysicsState {
     return {
@@ -157,7 +181,7 @@ export class SpringPhysics {
   }
 
   /**
-   * Calculate throw velocity from drag
+   * Hitung kecepatan throw dari drag
    */
   getThrowVelocity(state: PhysicsState): { vx: number; vy: number } {
     return { vx: state.vx, vy: state.vy };
@@ -175,6 +199,93 @@ export class SpringPhysics {
       ay: 0,
       isDragging: false,
       isThrowing: false,
+      isShaking: false,
+      shakeOffsetX: 0,
+      shakeOffsetY: 0,
+    };
+  }
+
+  /**
+   * Deteksi goyangan (shake) karakter
+   */
+  detectShake(state: PhysicsState, mouseX: number, mouseY: number): {
+    isShaking: boolean;
+    shakeCount: number;
+  } {
+    const now = Date.now();
+
+    // Tambahkan posisi saat ini
+    this.shakePositions.push({ x: mouseX, y: mouseY, time: now });
+
+    // Hapus posisi yang di luar time window
+    this.shakePositions = this.shakePositions.filter(
+      (p) => now - p.time < this.shakeTimeWindow
+    );
+
+    // Hitung perubahan posisi total
+    if (this.shakePositions.length >= 2) {
+      const first = this.shakePositions[0];
+      const last = this.shakePositions[this.shakePositions.length - 1];
+      const dx = Math.abs(last.x - first.x);
+      const dy = Math.abs(last.y - first.y);
+      const totalMovement = dx + dy;
+
+      if (totalMovement > this.shakeThreshold) {
+        this.shakeCount++;
+
+        if (this.shakeCount >= this.maxShakeCount) {
+          this.shakeCount = 0;
+          this.lastShakeTime = now;
+          this.shakePositions = [];
+          return { isShaking: true, shakeCount: this.shakeCount };
+        }
+      }
+    }
+
+    return { isShaking: false, shakeCount: this.shakeCount };
+  }
+
+  /**
+   * Reset shake state
+   */
+  resetShake(state: PhysicsState): PhysicsState {
+    return {
+      ...state,
+      isShaking: false,
+      shakeOffsetX: 0,
+      shakeOffsetY: 0,
+    };
+  }
+
+  /**
+   * Hitung offset shake untuk animasi
+   */
+  getShakeOffset(state: PhysicsState, time: number): { x: number; y: number } {
+    if (!state.isShaking) return { x: 0, y: 0 };
+
+    const shakeIntensity = 5;
+    const shakeFrequency = 20;
+    const x = Math.sin(time * shakeFrequency) * shakeIntensity;
+    const y = Math.cos(time * shakeFrequency * 0.7) * shakeIntensity;
+
+    return { x, y };
+  }
+
+  /**
+   * Reset physics state lengkap
+   */
+  resetAll(state: PhysicsState): PhysicsState {
+    return {
+      ...state,
+      vx: 0,
+      vy: 0,
+      ax: 0,
+      ay: 0,
+      isDragging: false,
+      isThrowing: false,
+      isShaking: false,
+      shakeOffsetX: 0,
+      shakeOffsetY: 0,
     };
   }
 }

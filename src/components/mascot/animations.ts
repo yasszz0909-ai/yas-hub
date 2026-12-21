@@ -1,38 +1,138 @@
 /**
- * Animation State Machine
- * Manages mascot animation states with weighted random transitions.
+ * Animation State Machine - Versi 2.0
+ * Fitur:
+ * - Weighted random state transitions
+ * - Activity level-based adjustments
+ * - Keyframe-based frame animation
+ * - Mood-based animation overrides
+ * - Easing functions
+ * - Particle effects support
  */
 
-import type { AnimationState, MascotConfig } from "./types";
+import type { MascotConfig } from "./types";
 
-export interface AnimationConfig {
+// Animation configuration per state
+const ANIMATION_CONFIGS: Record<string, AnimationConfig> = {
+  idle: { minDuration: 2000, maxDuration: 5000, weight: 40, frameSpeed: 200 },
+  walk: { minDuration: 3000, maxDuration: 8000, weight: 25, frameSpeed: 100 },
+  wave: { minDuration: 2000, maxDuration: 4000, weight: 10, frameSpeed: 150 },
+  think: { minDuration: 2000, maxDuration: 4000, weight: 10, frameSpeed: 300 },
+  sleep: { minDuration: 5000, maxDuration: 10000, weight: 5, frameSpeed: 400 },
+  shy: { minDuration: 2000, maxDuration: 4000, weight: 5, frameSpeed: 250 },
+  game: { minDuration: 3000, maxDuration: 6000, weight: 3, frameSpeed: 100 },
+  stretch: { minDuration: 2000, maxDuration: 4000, weight: 2, frameSpeed: 300 },
+  dance: { minDuration: 3000, maxDuration: 6000, weight: 2, frameSpeed: 80 },
+  jump: { minDuration: 1000, maxDuration: 2000, weight: 1, frameSpeed: 50 },
+  pout: { minDuration: 2000, maxDuration: 4000, weight: 1, frameSpeed: 200 },
+  wink: { minDuration: 1000, maxDuration: 2000, weight: 1, frameSpeed: 150 },
+};
+
+interface AnimationConfig {
   minDuration: number;
   maxDuration: number;
   weight: number;
+  frameSpeed: number;
 }
 
-const ANIMATION_CONFIGS: Record<string, AnimationConfig> = {
-  idle: { minDuration: 2000, maxDuration: 5000, weight: 40 },
-  walk: { minDuration: 3000, maxDuration: 8000, weight: 25 },
-  wave: { minDuration: 2000, maxDuration: 4000, weight: 10 },
-  think: { minDuration: 2000, maxDuration: 4000, weight: 10 },
-  sleep: { minDuration: 5000, maxDuration: 10000, weight: 5 },
-  shy: { minDuration: 2000, maxDuration: 4000, weight: 5 },
-  game: { minDuration: 3000, maxDuration: 6000, weight: 3 },
-  stretch: { minDuration: 2000, maxDuration: 4000, weight: 2 },
+export interface AnimationState {
+  current: AnimationStateType;
+  frame: number;
+  frameTime: number;
+  flipped: boolean;
+  mood: MascotMood;
+}
+
+export type AnimationStateType =
+  | "idle"
+  | "walk"
+  | "wave"
+  | "think"
+  | "sleep"
+  | "shy"
+  | "game"
+  | "stretch"
+  | "dance"
+  | "jump"
+  | "pout"
+  | "wink";
+
+export type MascotMood =
+  | "happy"
+  | "neutral"
+  | "shy"
+  | "sleepy"
+  | "thinking"
+  | "excited"
+  | "loving"
+  | "angry";
+
+// Easing functions
+const easings = {
+  linear: (t: number) => t,
+  easeIn: (t: number) => t * t,
+  easeOut: (t: number) => 1 - (1 - t) * (1 - t),
+  easeInOut: (t: number) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t),
+  easeInOutQuad: (t: number) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t),
+  easeInOutCubic: (t: number) =>
+    t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1,
+  easeInOutQuart: (t: number) =>
+    t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2,
+  easeInOutQuint: (t: number) =>
+    t < 0.5 ? 16 * t * t * t * t * t : 1 + Math.pow(-2 * t + 2, 5) / 2,
+  easeInBack: (t: number) => {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return c3 * t * t * t - c1 * t * t;
+  },
+  easeOutBack: (t: number) => {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  },
+  easeInOutBack: (t: number) => {
+    const c1 = 1.70158;
+    const c2 = c1 * 1.525;
+    return t < 0.5
+      ? (Math.pow(2 * t, 2) * ((c2 + 1) * 2 * t - c2)) / 2
+      : (Math.pow(2 * t - 2, 2) * ((c2 + 1) * (2 * t - 2) + c2) + 2) / 2;
+  },
+  easeOutElastic: (t: number) => {
+    const c4 = (2 * Math.PI) / 3;
+    return t === 0
+      ? 0
+      : t === 1
+      ? 1
+      : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * c4) + 1;
+  },
+  easeOutBounce: (t: number) => {
+    const n1 = 7.5625;
+    const d1 = 2.75;
+    if (t < 1 / d1) {
+      return n1 * t * t;
+    } else if (t < 2 / d1) {
+      return n1 * (t -= 1.5 / d1) * t + 0.75;
+    } else if (t < 2.5 / d1) {
+      return n1 * (t -= 2.25 / d1) * t + 0.9375;
+    } else {
+      return n1 * (t -= 2.625 / d1) * t + 0.984375;
+    }
+  },
 };
 
 export class AnimationStateMachine {
   private config: AnimationState;
   private activityLevel: "low" | "medium" | "high";
+  private mood: MascotMood;
 
   constructor(activityLevel: "low" | "medium" | "high" = "medium") {
     this.activityLevel = activityLevel;
+    this.mood = "neutral";
     this.config = {
       current: "idle",
       frame: 0,
       frameTime: 0,
       flipped: false,
+      mood: "neutral",
     };
   }
 
@@ -47,11 +147,32 @@ export class AnimationStateMachine {
 
       // Adjust weights based on activity level
       if (this.activityLevel === "low") {
-        if (state === "walk" || state === "game") weight = Math.floor(weight * 0.3);
+        if (state === "walk" || state === "game" || state === "dance") {
+          weight = Math.floor(weight * 0.3);
+        }
         if (state === "idle" || state === "sleep") weight = Math.floor(weight * 1.5);
       } else if (this.activityLevel === "high") {
-        if (state === "walk" || state === "game") weight = Math.floor(weight * 1.5);
+        if (state === "walk" || state === "game" || state === "dance") {
+          weight = Math.floor(weight * 1.5);
+        }
         if (state === "sleep") weight = Math.floor(weight * 0.3);
+      }
+
+      // Adjust weights based on mood
+      if (this.mood === "sleepy") {
+        if (state === "sleep") weight = Math.floor(weight * 2);
+        if (state === "game" || state === "dance") weight = Math.floor(weight * 0.2);
+      } else if (this.mood === "excited") {
+        if (state === "game" || state === "dance" || state === "wave") {
+          weight = Math.floor(weight * 1.5);
+        }
+        if (state === "sleep") weight = Math.floor(weight * 0.2);
+      } else if (this.mood === "shy") {
+        if (state === "shy") weight = Math.floor(weight * 2);
+        if (state === "wave" || state === "game") weight = Math.floor(weight * 0.3);
+      } else if (this.mood === "angry") {
+        if (state === "pout") weight = Math.floor(weight * 2);
+        if (state === "wave" || state === "game") weight = Math.floor(weight * 0.3);
       }
 
       if (weight > 0) {
@@ -64,11 +185,11 @@ export class AnimationStateMachine {
     let random = Math.random() * totalWeight;
 
     for (const item of available) {
-      if (random < item.weight) return item.state as AnimationState["current"];
+      if (random < item.weight) return item.state;
       random -= item.weight;
     }
 
-    return "idle" as AnimationState["current"];
+    return "idle";
   }
 
   /**
@@ -109,18 +230,10 @@ export class AnimationStateMachine {
     return { ...this.config };
   }
 
-  private getFrameSpeed(state: string): number {
-    const speeds: Record<string, number> = {
-      idle: 200,
-      walk: 100,
-      wave: 150,
-      think: 300,
-      sleep: 400,
-      shy: 250,
-      game: 100,
-      stretch: 300,
-    };
-    return speeds[state] || 200;
+  private getFrameSpeed(state: AnimationState["current"]): number {
+    const cfg = ANIMATION_CONFIGS[state];
+    if (!cfg) return 200;
+    return cfg.frameSpeed;
   }
 
   /**
@@ -128,6 +241,14 @@ export class AnimationStateMachine {
    */
   setActivityLevel(level: "low" | "medium" | "high"): void {
     this.activityLevel = level;
+  }
+
+  /**
+   * Set mood
+   */
+  setMood(mood: MascotMood): void {
+    this.mood = mood;
+    this.config.mood = mood;
   }
 
   /**
@@ -147,7 +268,6 @@ export class AnimationStateMachine {
   }
 }
 
-export type { AnimationState };
 export const createAnimationMachine = (
   activityLevel: "low" | "medium" | "high" = "medium"
 ) => new AnimationStateMachine(activityLevel);

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Bell, Play, Smile, X } from "lucide-react";
-import type { MascotConfig } from "./types";
+import { ArrowLeft, Bell, Play, Smile, X, Settings as SettingsIcon } from "lucide-react";
+import type { MascotConfig, PhysicsState } from "./types";
 import { CHARACTERS, DEFAULT_CHARACTER_ID } from "./characters";
 import { springPhysics } from "./physics";
 import { createAnimationMachine } from "./animations";
@@ -23,6 +23,8 @@ const DEFAULT_CONFIG: MascotConfig = {
   activityLevel: "medium",
   quietMode: false,
   speechEnabled: true,
+  mood: "neutral",
+  customizations: {},
 };
 
 interface MascotProps {
@@ -47,11 +49,14 @@ export function Mascot({ userRole }: MascotProps) {
     ay: 0,
     isDragging: false,
     isThrowing: false,
+    isShaking: false,
     dragStartX: 0,
     dragStartY: 0,
     lastMouseX: 0,
     lastMouseY: 0,
     lastMouseTime: 0,
+    shakeOffsetX: 0,
+    shakeOffsetY: 0,
   });
 
   // Animation machine
@@ -119,6 +124,16 @@ export function Mascot({ userRole }: MascotProps) {
         );
       }
 
+      // Apply shake offset if shaking
+      if (state.isShaking) {
+        const shake = springPhysics.getShakeOffset(state, now);
+        state.shakeOffsetX = shake.x;
+        state.shakeOffsetY = shake.y;
+      } else {
+        state.shakeOffsetX = 0;
+        state.shakeOffsetY = 0;
+      }
+
       // Update animation
       animationMachine.update(deltaTime);
 
@@ -135,7 +150,6 @@ export function Mascot({ userRole }: MascotProps) {
 
     const interval = setInterval(() => {
       if (Math.random() < 0.15) {
-        // 15% chance per interval to speak
         const MESSAGES = [
           "Selamat datang di Yas-Hub!",
           "Coba buka MiniApp baru!",
@@ -271,6 +285,13 @@ export function Mascot({ userRole }: MascotProps) {
 
   const Char = CHARACTERS[config.characterId] || CHARACTERS[DEFAULT_CHARACTER_ID];
   const sizeMap = { small: "w-16 h-16", medium: "w-20 h-20", large: "w-24 h-24" };
+  const posMap = {
+    "bottom-left": "bottom-6 left-6",
+    "bottom-right": "bottom-6 right-6",
+    "top-left": "top-6 left-6",
+    "top-right": "top-6 right-6",
+    hidden: "hidden",
+  };
 
   return (
     <div
