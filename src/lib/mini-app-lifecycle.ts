@@ -143,7 +143,7 @@ export function isSafeHttpOrRelativeUrl(value: string, allowRelative = false): b
 export const ALLOWED_STORY_MEDIA_TYPES = ["text", "image", "video"] as const;
 export type StoryMediaType = (typeof ALLOWED_STORY_MEDIA_TYPES)[number];
 export const STORY_MAX_TEXT_LENGTH = 500;
-export const STORY_MAX_MEDIA_BYTES = 10 * 1024 * 1024; // 10 MB
+export const STORY_MAX_MEDIA_BYTES = 100 * 1024 * 1024; // 100 MB (selaras dengan batas unggah)
 export const STORY_MAX_VIDEO_SECONDS = 60;
 export const STORY_TTL_HOURS = 24;
 

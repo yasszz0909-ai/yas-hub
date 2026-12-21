@@ -121,7 +121,7 @@ test("Profile API blocks role/admin/developer privilege escalation fields", () =
 
 test("Proxy protects authenticated routes and About remains inside /akun", () => {
   const proxy = read("src/proxy.ts");
-  for (const route of ["/akun", "/admin", "/developer", "/notifikasi", "/stories", "/chat"]) {
+  for (const route of ["/akun", "/admin", "/developer", "/notifikasi", "/stories"]) {
     assert.match(proxy, new RegExp(`"${route}"`), `Proxy missing ${route}`);
   }
   assert.equal(exists("src/app/about/page.tsx"), false, "Separate /about route must NOT exist");
@@ -216,19 +216,6 @@ test("Stories use circular ring avatars/skeletons and StoryViewerModal integrate
   assert.match(strip, /StoryViewerModal/);
 
   const viewer = read("src/components/stories/StoryViewerModal.tsx");
-  assert.match(viewer, /\/api\/chat\/conversations/);
-  assert.match(viewer, /\/api\/chat\/conversations\/.*\/messages/);
-});
-
-test("Chat user directory never leaks emails or roles and conversations enrich peer metadata safely", () => {
-  const usersRoute = read("src/app/api/chat/users/route.ts");
-  assert.doesNotMatch(usersRoute, /email/i);
-  assert.match(usersRoute, /displayName/);
-  assert.match(usersRoute, /avatarUrl/);
-
-  const convRoute = read("src/app/api/chat/conversations/route.ts");
-  assert.match(convRoute, /peerDisplayName/);
-  assert.match(convRoute, /lastMessagePreview/);
-  assert.match(convRoute, /unreadCount/);
+  assert.doesNotMatch(viewer, /\/api\/chat\/conversations/);
 });
 

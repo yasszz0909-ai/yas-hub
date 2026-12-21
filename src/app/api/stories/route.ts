@@ -43,7 +43,7 @@ export async function GET() {
     const { data, error } = await supabase
       .from("yas_stories")
       .select(
-        "id, user_id, media_type, text_content, media_url, media_size_bytes, video_duration_sec, expires_at, created_at"
+        "id, user_id, media_type, text_content, media_url, music_url, media_size_bytes, video_duration_sec, expires_at, created_at, reactions"
       )
       .gt("expires_at", nowIso)
       .order("created_at", { ascending: false })
@@ -105,6 +105,7 @@ export async function POST(request: NextRequest) {
       mediaType?: unknown;
       textContent?: unknown;
       mediaUrl?: unknown;
+      musicUrl?: unknown;
       mediaSizeBytes?: unknown;
       videoDurationSec?: unknown;
       cloudinaryPublicId?: unknown;
@@ -126,6 +127,7 @@ export async function POST(request: NextRequest) {
     }
 
     let mediaUrl: string | null = null;
+    let musicUrl: string | null = null;
     let mediaSizeBytes: number | null = null;
     let videoDurationSec: number | null = null;
     let cloudinaryPublicId: string | null = null;
@@ -147,7 +149,7 @@ export async function POST(request: NextRequest) {
       if (typeof body.mediaSizeBytes === "number") {
         if (body.mediaSizeBytes <= 0 || body.mediaSizeBytes > STORY_MAX_MEDIA_BYTES) {
           return NextResponse.json(
-            { error: "Ukuran media maksimal 10 MB." },
+            { error: `Ukuran media maksimal ${Math.round(STORY_MAX_MEDIA_BYTES / (1024 * 1024))} MB.` },
             { status: 400 }
           );
         }
@@ -170,6 +172,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const rawMusicUrl = typeof body.musicUrl === "string" ? body.musicUrl.trim() : "";
+    if (rawMusicUrl) {
+      if (!isSafeHttpOrRelativeUrl(rawMusicUrl, false)) {
+        return NextResponse.json(
+          { error: "URL musik harus menggunakan HTTPS yang valid." },
+          { status: 400 }
+        );
+      }
+      musicUrl = rawMusicUrl;
+    }
+
     const expiresAt = new Date(Date.now() + STORY_TTL_HOURS * 60 * 60 * 1000).toISOString();
 
     const { data, error } = await supabase
@@ -179,13 +192,14 @@ export async function POST(request: NextRequest) {
         media_type: mediaType,
         text_content: textContent,
         media_url: mediaUrl,
+        music_url: musicUrl,
         media_size_bytes: mediaSizeBytes,
         video_duration_sec: videoDurationSec,
         cloudinary_public_id: cloudinaryPublicId,
         expires_at: expiresAt,
       })
       .select(
-        "id, user_id, media_type, text_content, media_url, media_size_bytes, video_duration_sec, expires_at, created_at"
+        "id, user_id, media_type, text_content, media_url, music_url, media_size_bytes, video_duration_sec, expires_at, created_at, reactions"
       )
       .single();
 

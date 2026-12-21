@@ -10,7 +10,6 @@ const NOTIFICATION_TYPES = [
   { id: "mini_app", label: "MiniApp" },
   { id: "security", label: "Keamanan" },
   { id: "story", label: "Story" },
-  { id: "chat", label: "Chat" },
   { id: "announcement", label: "Pengumuman" },
 ] as const;
 
@@ -29,7 +28,6 @@ interface NotificationPrefs {
   mini_app_enabled: boolean;
   security_enabled: boolean;
   story_enabled: boolean;
-  chat_enabled: boolean;
   announcement_enabled: boolean;
 }
 
@@ -42,7 +40,6 @@ export default function NotifikasiPage() {
     mini_app_enabled: true,
     security_enabled: true,
     story_enabled: true,
-    chat_enabled: true,
     announcement_enabled: true,
   });
   const [schemaReady, setSchemaReady] = useState(true);
@@ -121,7 +118,7 @@ export default function NotifikasiPage() {
               Pusat Notifikasi
             </h1>
             <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-              Pembaruan sistem, MiniApp, keamanan, story, chat, dan pengumuman.
+              Pembaruan sistem, MiniApp, keamanan, story, dan pengumuman.
             </p>
           </div>
           <div className="flex gap-2">
@@ -265,7 +262,6 @@ export default function NotifikasiPage() {
                 ["mini_app_enabled", "MiniApp & Status Pengajuan"],
                 ["security_enabled", "Keamanan Akun"],
                 ["story_enabled", "Stories"],
-                ["chat_enabled", "Pesan Chat Pribadi"],
                 ["announcement_enabled", "Pengumuman Admin"],
               ] as const
             ).map(([key, label]) => (

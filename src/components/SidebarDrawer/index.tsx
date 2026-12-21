@@ -18,7 +18,6 @@ import {
   Heart,
   Home,
   LogOut,
-  MessageSquare,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -53,7 +52,6 @@ const PRIMARY_ITEMS: readonly NavItem[] = [
 
 const SOCIAL_ITEMS: readonly NavItem[] = [
   { title: "Stories", href: "/stories", icon: Sparkles, group: "social" },
-  { title: "Chat Pribadi", href: "/chat", icon: MessageSquare, group: "social" },
   { title: "Notifikasi", href: "/notifikasi", icon: Bell, group: "social" },
 ]
 

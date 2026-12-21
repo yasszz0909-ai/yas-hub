@@ -109,6 +109,14 @@ export async function PATCH(request: NextRequest) {
       const rawUrl = body.avatarUrl;
       if (rawUrl === null || rawUrl === "") {
         metadataUpdates.avatar_url = null;
+      } else if (typeof rawUrl === "string" && /^data:image\/[a-zA-Z0-9.+-]+;base64,/i.test(rawUrl)) {
+        if (rawUrl.length > 200000) {
+          return NextResponse.json(
+            { error: "Ukuran avatar terlalu besar (maksimal ~150 KB)." },
+            { status: 400 }
+          );
+        }
+        metadataUpdates.avatar_url = rawUrl.trim();
       } else if (typeof rawUrl === "string" && isSafeHttpOrRelativeUrl(rawUrl, false)) {
         if (rawUrl.length > 500) {
           return NextResponse.json(

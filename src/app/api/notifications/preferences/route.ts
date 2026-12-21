@@ -13,7 +13,6 @@ const DEFAULT_PREFS = {
   mini_app_enabled: true,
   security_enabled: true,
   story_enabled: true,
-  chat_enabled: true,
   announcement_enabled: true,
 };
 
@@ -71,7 +70,6 @@ export async function PATCH(request: NextRequest) {
       mini_app_enabled: body.mini_app_enabled !== false,
       security_enabled: body.security_enabled !== false,
       story_enabled: body.story_enabled !== false,
-      chat_enabled: body.chat_enabled !== false,
       announcement_enabled: body.announcement_enabled !== false,
       updated_at: new Date().toISOString(),
     };

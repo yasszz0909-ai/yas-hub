@@ -4,6 +4,8 @@ export interface StoryItem {
   media_type: "text" | "image" | "video";
   text_content: string;
   media_url: string | null;
+  music_url?: string | null;
+  reactions?: Record<string, number> | null;
   video_duration_sec: number | null;
   expires_at: string;
   created_at: string;

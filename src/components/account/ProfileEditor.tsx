@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react"
 import { Save } from "lucide-react"
+import AvatarCropper from "@/components/account/AvatarCropper"
 
 export default function ProfileEditor({
   initialDisplayName,
@@ -88,6 +89,8 @@ export default function ProfileEditor({
           Peran Admin dan Developer hanya dikelola oleh server dan tidak dapat diubah di sini.
         </p>
       </div>
+
+      <AvatarCropper onCropped={(dataUrl) => setAvatarUrl(dataUrl)} />
 
       <div className="flex flex-wrap items-center gap-3">
         <button

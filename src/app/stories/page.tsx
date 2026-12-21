@@ -21,6 +21,7 @@ import {
   StoryCircleSkeleton,
 } from "@/components/stories/CircularStoryRing";
 import StoryViewerModal from "@/components/stories/StoryViewerModal";
+import { useToast } from "@/components/Common/Toast";
 import {
   formatRelativeStoryTime,
   getExpiryLabel,
@@ -34,6 +35,7 @@ import {
 type StoryFilter = "all" | "mine" | "media" | "text";
 
 export default function StoriesPage() {
+  const toast = useToast();
   const [stories, setStories] = useState<StoryItem[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [schemaReady, setSchemaReady] = useState(true);
@@ -50,8 +52,11 @@ export default function StoriesPage() {
   const [mediaType, setMediaType] = useState<"text" | "image" | "video">("text");
   const [textContent, setTextContent] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
+  const [musicUrl, setMusicUrl] = useState("");
   const [videoDurationSec, setVideoDurationSec] = useState("15");
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
 
   useEffect(() => {
     const t = window.setTimeout(() => setSeenIds(getSeenStoryIds()), 0);
@@ -83,6 +88,13 @@ export default function StoriesPage() {
     return () => window.clearTimeout(t);
   }, [load]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
   const groups = useMemo(
     () => groupStoriesByAuthor(stories, currentUserId, seenIds),
     [stories, currentUserId, seenIds]
@@ -104,6 +116,36 @@ export default function StoriesPage() {
     });
   }, []);
 
+  const handleFileSelect = async (file: File | null) => {
+    if (!file) return;
+    setUploading(true);
+    setUploadError("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/stories/upload", { method: "POST", body: form });
+      const payload = (await res.json().catch(() => ({}))) as {
+        url?: string;
+        mediaType?: "image" | "video";
+        error?: string;
+      };
+      if (!res.ok || !payload.url) {
+        setUploadError(payload.error || "Gagal mengunggah file.");
+        toast.show(payload.error || "Gagal mengunggah file.", "error");
+        return;
+      }
+      toast.show("File berhasil diunggah.", "success");
+      setMediaUrl(payload.url);
+      if (payload.mediaType === "image" || payload.mediaType === "video") {
+        setMediaType(payload.mediaType);
+      }
+    } catch {
+      setUploadError("Tidak dapat terhubung ke server saat mengunggah.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     if (saving) return;
@@ -117,6 +159,7 @@ export default function StoriesPage() {
           mediaType,
           textContent: textContent.trim(),
           mediaUrl: mediaType === "text" ? undefined : mediaUrl.trim(),
+          musicUrl: musicUrl.trim() || undefined,
           videoDurationSec:
             mediaType === "video" ? Number(videoDurationSec) : undefined,
         }),
@@ -124,11 +167,14 @@ export default function StoriesPage() {
       const payload = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setMessage(payload.error || "Gagal memublikasikan story.");
+        toast.show(payload.error || "Gagal memublikasikan story.", "error");
         return;
       }
       setTextContent("");
       setMediaUrl("");
+      setMusicUrl("");
       setMessage("Story diterbitkan dan otomatis disembunyikan setelah 24 jam.");
+      toast.show("Story diterbitkan.", "success");
       await load();
     } finally {
       setSaving(false);
@@ -139,6 +185,7 @@ export default function StoriesPage() {
     const res = await fetch(`/api/stories/${id}`, { method: "DELETE" });
     if (res.ok) {
       setMessage("Story dihapus.");
+      toast.show("Story dihapus.", "success");
       await load();
     }
   };
@@ -163,7 +210,7 @@ export default function StoriesPage() {
               Yas-Hub Stories
             </h1>
             <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-              Ketuk lingkaran story untuk menonton penuh dan membalas langsung ke Chat Pribadi.
+              Ketuk lingkaran story untuk menonton penuh.
             </p>
           </div>
           <span className="text-xs font-medium text-[var(--yh-text-muted)] tabular-nums">
@@ -206,11 +253,9 @@ export default function StoriesPage() {
           )}
         </section>
 
-        {!cloudinaryConfigured && (
-          <p className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-3 text-xs text-[var(--yh-text-secondary)]">
-            Catatan media: penyimpanan Cloudinary opsional. Story teks, tautan gambar HTTPS, dan video HTTPS (maks {STORY_MAX_VIDEO_SECONDS} detik) divalidasi langsung di server.
-          </p>
-        )}
+        <p className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-3 text-xs text-[var(--yh-text-secondary)]">
+          Catatan media: file yang diunggah disimpan di 0x0.st (hosting gratis, maks 100 MB per file). Story teks, tautan gambar HTTPS, dan video HTTPS (maks {STORY_MAX_VIDEO_SECONDS} detik) divalidasi langsung di server.
+        </p>
 
         {/* Composer + Live Preview */}
         <div id="story-composer" className="grid gap-5 lg:grid-cols-12">
@@ -255,26 +300,65 @@ export default function StoriesPage() {
             </p>
 
             {mediaType !== "text" && (
-              <div className="grid gap-3 sm:grid-cols-3">
-                <input
-                  type="url"
-                  required
-                  value={mediaUrl}
-                  onChange={(e) => setMediaUrl(e.target.value)}
-                  placeholder="URL media HTTPS (https://...)"
-                  className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3.5 py-2 text-sm text-[var(--yh-text-primary)] sm:col-span-2"
-                />
-                {mediaType === "video" && (
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-3">
                   <input
-                    type="number"
-                    min={1}
-                    max={STORY_MAX_VIDEO_SECONDS}
-                    value={videoDurationSec}
-                    onChange={(e) => setVideoDurationSec(e.target.value)}
-                    placeholder="Durasi (detik)"
-                    className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3.5 py-2 text-sm text-[var(--yh-text-primary)]"
+                    type="url"
+                    required
+                    value={mediaUrl}
+                    onChange={(e) => setMediaUrl(e.target.value)}
+                    placeholder="URL media HTTPS (https://...)"
+                    className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3.5 py-2 text-sm text-[var(--yh-text-primary)] sm:col-span-2"
                   />
-                )}
+                  {mediaType === "video" && (
+                    <input
+                      type="number"
+                      min={1}
+                      max={STORY_MAX_VIDEO_SECONDS}
+                      value={videoDurationSec}
+                      onChange={(e) => setVideoDurationSec(e.target.value)}
+                      placeholder="Durasi (detik)"
+                      className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3.5 py-2 text-sm text-[var(--yh-text-primary)]"
+                    />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]">
+                    <input
+                      type="file"
+                      accept={mediaType === "image" ? "image/*" : "video/*"}
+                      className="hidden"
+                      disabled={uploading}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] ?? null;
+                        void handleFileSelect(f);
+                        e.target.value = "";
+                      }}
+                    />
+                    {uploading ? "Mengunggah..." : "Upload file"}
+                  </label>
+                  {uploading && (
+                    <span className="text-xs text-[var(--yh-text-muted)]">Mengunggah ke 0x0.st...</span>
+                  )}
+                  {uploadError && (
+                    <span className="text-xs text-red-500">{uploadError}</span>
+                  )}
+                  {mediaUrl && !uploading && (
+                    <span className="text-xs text-emerald-600">File/URL siap digunakan</span>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--yh-text-secondary)]">
+                    URL Musik (opsional, HTTPS)
+                  </label>
+                  <input
+                    type="url"
+                    value={musicUrl}
+                    onChange={(e) => setMusicUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3.5 py-2 text-sm text-[var(--yh-text-primary)]"
+                  />
+                </div>
               </div>
             )}
 

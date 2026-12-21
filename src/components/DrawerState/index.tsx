@@ -7,12 +7,13 @@ import {
   Bell,
   Grid2x2,
   Home,
-  MessageSquare,
   User,
 } from "lucide-react"
 import HeaderFull from "@/components/HeaderFull"
 import SidebarDrawer from "@/components/SidebarDrawer"
 import ScrollToTop from "@/components/ScrollToTop"
+import ErrorBoundary from "@/components/Common/ErrorBoundary"
+import { ToastProvider } from "@/components/Common/Toast"
 import { Providers, AuthProvider } from "@/app/providers"
 import { SkinProvider } from "@/components/skins/SkinProvider"
 import {
@@ -25,7 +26,6 @@ const AUTH_ROUTES = ["/login", "/signup", "/verifikasi-email"]
 const MOBILE_TABS = [
   { href: "/", label: "Beranda", icon: Home, exact: true },
   { href: "/apps", label: "Apps", icon: Grid2x2, exact: false },
-  { href: "/chat", label: "Chat", icon: MessageSquare, exact: false },
   { href: "/notifikasi", label: "Notif", icon: Bell, exact: false },
   { href: "/akun", label: "Akun", icon: User, exact: false },
 ] as const
@@ -123,7 +123,9 @@ export default function DrawerState({
             }`}
             inert={isDrawerOpen}
           >
-            {children}
+            <ErrorBoundary>
+              <ToastProvider>{children}</ToastProvider>
+            </ErrorBoundary>
           </main>
           <ServiceWorkerRegistrar />
           {!isAuthRoute && <MobileBottomNav />}

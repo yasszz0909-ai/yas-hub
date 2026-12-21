@@ -1577,7 +1577,9 @@ create table if not exists public.yas_stories (
   media_type text not null default 'text' check (media_type in ('text', 'image', 'video')),
   text_content text not null default '' check (char_length(text_content) <= 500),
   media_url text check (media_url is null or media_url ~ '^https://'),
+  music_url text check (music_url is null or music_url ~ '^https://'),
   cloudinary_public_id text check (cloudinary_public_id is null or char_length(cloudinary_public_id) <= 255),
+  reactions jsonb not null default '{}'::jsonb,
   media_size_bytes integer check (media_size_bytes is null or (media_size_bytes > 0 and media_size_bytes <= 10485760)),
   video_duration_sec integer check (video_duration_sec is null or (video_duration_sec > 0 and video_duration_sec <= 60)),
   expires_at timestamp with time zone default (timezone('utc'::text, now()) + interval '24 hours') not null,
@@ -2026,3 +2028,118 @@ notify pgrst, 'reload schema';
 -- from pg_tables
 -- where schemaname = 'public'
 -- order by tablename;
+
+-- Reaksi emoji pada story (low-burden: JSONB pada baris story)
+create or replace function public.increment_story_reaction(p_story_id uuid, p_emoji text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  new_reactions jsonb;
+begin
+  if p_emoji is null or char_length(p_emoji) > 8 then
+    raise exception 'Emoji tidak valid';
+  end if;
+
+  update public.yas_stories
+  set reactions = coalesce(reactions, '{}'::jsonb) || jsonb_build_object(
+        p_emoji,
+        coalesce((reactions ->> p_emoji)::int, 0) + 1
+      )
+  where id = p_story_id
+    and expires_at > timezone('utc'::text, now())
+  returning reactions into new_reactions;
+
+  if new_reactions is null then
+    raise exception 'Story tidak ditemukan atau sudah kedaluwarsa';
+  end if;
+
+  return new_reactions;
+end;
+$$;
+
+revoke all on function public.increment_story_reaction(uuid, text) from public;
+grant execute on function public.increment_story_reaction(uuid, text) to authenticated;
+
+-- Migration 20261219_014: Feedback, Bug Reports, Story Reports
+-- STATIC MIGRATION FILE: tinjau lalu jalankan manual.
+
+create table if not exists public.yas_feedback (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) on delete set null,
+  name text check (name is null or char_length(name) <= 120),
+  email text check (email is null or char_length(email) <= 255),
+  message text not null check (char_length(message) >= 5 and char_length(message) <= 4000),
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+create table if not exists public.yas_bug_reports (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) on delete set null,
+  title text not null check (char_length(title) >= 3 and char_length(title) <= 200),
+  description text not null check (char_length(description) >= 10 and char_length(description) <= 4000),
+  steps text check (steps is null or char_length(steps) <= 4000),
+  url text check (url is null or url ~ '^https?://'),
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+create table if not exists public.yas_story_reports (
+  id uuid default gen_random_uuid() primary key,
+  story_id uuid references public.yas_stories(id) on delete cascade not null,
+  reporter_id uuid references auth.users(id) on delete set null,
+  reason text not null check (char_length(reason) >= 3 and char_length(reason) <= 500),
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.yas_feedback enable row level security;
+alter table public.yas_feedback force row level security;
+alter table public.yas_bug_reports enable row level security;
+alter table public.yas_bug_reports force row level security;
+alter table public.yas_story_reports enable row level security;
+alter table public.yas_story_reports force row level security;
+
+revoke all on table public.yas_feedback from public, anon, authenticated;
+revoke all on table public.yas_bug_reports from public, anon, authenticated;
+revoke all on table public.yas_story_reports from public, anon, authenticated;
+
+grant insert on table public.yas_feedback to anon, authenticated;
+grant insert on table public.yas_bug_reports to anon, authenticated;
+grant insert on table public.yas_story_reports to authenticated;
+
+drop policy if exists "Anyone can submit feedback" on public.yas_feedback;
+create policy "Anyone can submit feedback"
+  on public.yas_feedback for insert
+  to anon, authenticated
+  with check (true);
+
+drop policy if exists "Anyone can submit bug report" on public.yas_bug_reports;
+create policy "Anyone can submit bug report"
+  on public.yas_bug_reports for insert
+  to anon, authenticated
+  with check (true);
+
+drop policy if exists "Authenticated users can report stories" on public.yas_story_reports;
+create policy "Authenticated users can report stories"
+  on public.yas_story_reports for insert
+  to authenticated
+  with check (auth.uid() = reporter_id or reporter_id is null);
+
+drop policy if exists "Admins can read feedback" on public.yas_feedback;
+create policy "Admins can read feedback"
+  on public.yas_feedback for select
+  to authenticated
+  using (public.is_admin());
+
+drop policy if exists "Admins can read bug reports" on public.yas_bug_reports;
+create policy "Admins can read bug reports"
+  on public.yas_bug_reports for select
+  to authenticated
+  using (public.is_admin());
+
+drop policy if exists "Admins can read story reports" on public.yas_story_reports;
+create policy "Admins can read story reports"
+  on public.yas_story_reports for select
+  to authenticated
+  using (public.is_admin());

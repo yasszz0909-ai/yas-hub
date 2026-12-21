@@ -52,11 +52,6 @@ export default function manifest(): MetadataRoute.Manifest {
         short_name: "Stories",
         url: "/stories",
       },
-      {
-        name: "Chat Pribadi",
-        short_name: "Chat",
-        url: "/chat",
-      },
     ],
   };
 }

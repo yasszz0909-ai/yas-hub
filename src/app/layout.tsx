@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import DrawerState from "@/components/DrawerState"
+import MaintenancePage from "@/app/maintenance/page"
 import Script from "next/script"
 import {
   Geist,
@@ -174,6 +175,16 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  if (process.env.NEXT_PUBLIC_MAINTENANCE_MODE === "true") {
+    return (
+      <html lang="id">
+        <body className="min-h-screen antialiased">
+          <MaintenancePage />
+        </body>
+      </html>
+    );
+  }
+
   return (
     <html
       suppressHydrationWarning

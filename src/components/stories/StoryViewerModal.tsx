@@ -6,18 +6,16 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
 } from "react";
 import Link from "next/link";
 import {
-  Check,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Flag,
   ImageOff,
   Pause,
   Play,
-  Send,
   Trash2,
   Volume2,
   VolumeX,
@@ -29,8 +27,6 @@ import {
   getStoryBackdrop,
   type StoryUserGroup,
 } from "./story-types";
-
-const QUICK_REACTIONS = ["❤️", "🔥", "👏", "😂", "😮"] as const;
 
 interface StoryViewerModalProps {
   groups: StoryUserGroup[];
@@ -63,19 +59,17 @@ export default function StoryViewerModal({
   const [holding, setHolding] = useState(false);
   const [muted, setMuted] = useState(true);
   const [imgFailed, setImgFailed] = useState(false);
-  const [replyText, setReplyText] = useState("");
-  const [sendingReply, setSendingReply] = useState(false);
-  const [replyFeedback, setReplyFeedback] = useState<{
-    message: string;
-    conversationId?: string;
-    isError?: boolean;
-  } | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const inputFocusedRef = useRef(false);
+  const [reactions, setReactions] = useState<Record<string, number>>({});
+  const [reacting, setReacting] = useState(false);
 
   const activeGroup = groups[groupIndex] ?? null;
   const activeStory = activeGroup?.stories[storyIndex] ?? null;
   const activeStoryId = activeStory?.id ?? null;
+
+  useEffect(() => {
+    setReactions(activeStory?.reactions ?? {});
+  }, [activeStoryId]);
 
   const durationMs = useMemo(() => {
     if (!activeStory) return 6000;
@@ -97,7 +91,6 @@ export default function StoryViewerModal({
       return;
     }
     setImgFailed(false);
-    setReplyFeedback(null);
     if (storyIndex + 1 < activeGroup.stories.length) {
       setStoryIndex((prev) => prev + 1);
       setProgress(0);
@@ -112,7 +105,6 @@ export default function StoryViewerModal({
 
   const goPrev = useCallback(() => {
     setImgFailed(false);
-    setReplyFeedback(null);
     if (storyIndex > 0) {
       setStoryIndex((prev) => prev - 1);
       setProgress(0);
@@ -133,7 +125,7 @@ export default function StoryViewerModal({
     const step = (intervalMs / durationMs) * 100;
 
     const timer = window.setInterval(() => {
-      if (paused || holding || inputFocusedRef.current || sendingReply || deleting) {
+      if (paused || holding || deleting) {
         return;
       }
       setProgress((prev) => {
@@ -147,7 +139,7 @@ export default function StoryViewerModal({
     }, intervalMs);
 
     return () => window.clearInterval(timer);
-  }, [activeStoryId, deleting, durationMs, goNext, holding, paused, sendingReply]);
+  }, [activeStoryId, deleting, durationMs, goNext, holding, paused]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -157,7 +149,7 @@ export default function StoryViewerModal({
         onClose();
         return;
       }
-      if (inputFocusedRef.current) return;
+
       if (e.key === "ArrowRight") {
         e.preventDefault();
         goNext();
@@ -174,80 +166,6 @@ export default function StoryViewerModal({
     return () => window.removeEventListener("keydown", handleKey);
   }, [goNext, goPrev, onClose]);
 
-  const sendReplyToChat = async (rawMessage: string) => {
-    if (!activeStory || !currentUserId || activeStory.user_id === currentUserId || sendingReply) {
-      return;
-    }
-    const clean = rawMessage.trim();
-    if (!clean) return;
-
-    setSendingReply(true);
-    setReplyFeedback(null);
-    try {
-      const convRes = await fetch("/api/chat/conversations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ peerUserId: activeStory.user_id }),
-      });
-      const convPayload = (await convRes.json().catch(() => ({}))) as {
-        data?: { id?: string };
-        error?: string;
-      };
-      if (!convRes.ok || !convPayload.data?.id) {
-        setReplyFeedback({
-          message: convPayload.error || "Gagal membuka chat pribadi.",
-          isError: true,
-        });
-        return;
-      }
-
-      const snippet = activeStory.text_content
-        ? activeStory.text_content.slice(0, 60)
-        : activeStory.media_type === "video"
-          ? "Story Video"
-          : "Story Foto";
-
-      const formattedBody = `[Balas Story: "${snippet}"]\n${clean}`.slice(0, 2000);
-      const msgRes = await fetch(
-        `/api/chat/conversations/${convPayload.data.id}/messages`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ body: formattedBody }),
-        }
-      );
-      const msgPayload = (await msgRes.json().catch(() => ({}))) as {
-        error?: string;
-      };
-
-      if (!msgRes.ok) {
-        setReplyFeedback({
-          message: msgPayload.error || "Gagal mengirim balasan ke chat.",
-          isError: true,
-        });
-        return;
-      }
-
-      setReplyText("");
-      setReplyFeedback({
-        message: "Terkirim ke Chat Pribadi",
-        conversationId: convPayload.data.id,
-      });
-    } catch {
-      setReplyFeedback({
-        message: "Tidak dapat terhubung ke server saat membalas.",
-        isError: true,
-      });
-    } finally {
-      setSendingReply(false);
-    }
-  };
-
-  const handleSubmitReply = (e: FormEvent) => {
-    e.preventDefault();
-    void sendReplyToChat(replyText);
-  };
-
   const handleDeleteCurrent = async () => {
     if (!activeStory || !onDeleteStory || deleting) return;
     setDeleting(true);
@@ -256,6 +174,41 @@ export default function StoryViewerModal({
       onClose();
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleReact = async (emoji: string) => {
+    if (!activeStory || reacting) return;
+    setReacting(true);
+    try {
+      const res = await fetch(`/api/stories/${activeStory.id}/react`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emoji }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        reactions?: Record<string, number>;
+      };
+      if (res.ok && payload.reactions) {
+        setReactions(payload.reactions);
+      }
+    } finally {
+      setReacting(false);
+    }
+  };
+
+  const handleReport = async () => {
+    if (!activeStory) return;
+    const reason = window.prompt("Alasan laporan:");
+    if (!reason) return;
+    try {
+      await fetch(`/api/stories/${activeStory.id}/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+    } catch {
+      // ignore
     }
   };
 
@@ -385,6 +338,17 @@ export default function StoryViewerModal({
                   className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-red-300 transition hover:bg-red-500/25 disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+
+              {!isOwnStory && (
+                <button
+                  type="button"
+                  onClick={() => void handleReport()}
+                  aria-label="Laporkan story"
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-amber-300 transition hover:bg-amber-500/25"
+                >
+                  <Flag className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
 
@@ -543,33 +507,31 @@ export default function StoryViewerModal({
           })()}
         </div>
 
-        {/* Bottom Reply Dock */}
+        {/* Bottom Info Dock */}
         <div className="relative z-20 bg-gradient-to-t from-black/85 via-black/60 to-transparent px-4 pb-4 pt-5">
-          {replyFeedback && (
-            <div
-              role="status"
-              className={`mb-2.5 flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs ${
-                replyFeedback.isError
-                  ? "bg-red-500/25 text-red-100"
-                  : "bg-teal-500/25 text-teal-100"
-              }`}
-            >
-              <span className="flex items-center gap-1.5">
-                {!replyFeedback.isError && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                {replyFeedback.message}
-              </span>
-              {replyFeedback.conversationId && (
-                <Link
-                  href={`/chat?c=${replyFeedback.conversationId}`}
-                  onClick={onClose}
-                  className="font-semibold underline underline-offset-2"
-                >
-                  Buka Chat →
-                </Link>
-              )}
-            </div>
+          {activeStory.music_url && (
+            <audio
+              src={activeStory.music_url}
+              controls
+              autoPlay
+              loop
+              className="mb-2 w-full max-w-xs"
+            />
           )}
-
+          <div className="mb-2.5 flex flex-wrap items-center justify-center gap-1.5">
+            {["❤️", "🔥", "👏", "😂", "😮", "👍"].map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                disabled={reacting}
+                onClick={() => void handleReact(emoji)}
+                className="flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs text-white transition hover:bg-white/20 disabled:opacity-50"
+              >
+                <span>{emoji}</span>
+                <span className="tabular-nums">{reactions[emoji] ?? 0}</span>
+              </button>
+            ))}
+          </div>
           {isOwnStory ? (
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs text-white/85 backdrop-blur-md">
               <span>Story Anda aktif selama 24 jam</span>
@@ -582,46 +544,8 @@ export default function StoryViewerModal({
               </Link>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-center gap-2">
-                {QUICK_REACTIONS.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    disabled={sendingReply}
-                    onClick={() => void sendReplyToChat(emoji)}
-                    aria-label={`Kirim reaksi ${emoji}`}
-                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/10 text-lg transition hover:scale-110 hover:bg-white/20 disabled:opacity-50"
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-
-              <form onSubmit={handleSubmitReply} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  maxLength={500}
-                  value={replyText}
-                  onFocus={() => {
-                    inputFocusedRef.current = true;
-                  }}
-                  onBlur={() => {
-                    inputFocusedRef.current = false;
-                  }}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  placeholder={`Balas ${activeGroup.authorName} ke Chat Pribadi...`}
-                  className="min-h-[44px] flex-1 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm text-white placeholder:text-white/60 backdrop-blur-md focus:border-teal-400 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={sendingReply || !replyText.trim()}
-                  aria-label="Kirim balasan ke chat pribadi"
-                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-teal-500 text-slate-950 transition hover:bg-teal-400 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <Send className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </form>
+            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-center text-xs text-white/75 backdrop-blur-md">
+              Story dari {activeGroup.authorName}
             </div>
           )}
         </div>

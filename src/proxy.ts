@@ -41,7 +41,6 @@ export async function proxy(request: NextRequest) {
     "/developer",
     "/notifikasi",
     "/stories",
-    "/chat",
   ]
   const isProtectedRoute = protectedRoutes.some((route) =>
     pathname === route || pathname.startsWith(`${route}/`)
@@ -80,7 +79,6 @@ export const config = {
     "/developer/:path*",
     "/notifikasi/:path*",
     "/stories/:path*",
-    "/chat/:path*",
     "/login",
     "/signup",
     "/verifikasi-email",

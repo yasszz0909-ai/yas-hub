@@ -7,7 +7,9 @@ create table if not exists public.yas_stories (
   media_type text not null default 'text' check (media_type in ('text', 'image', 'video')),
   text_content text not null default '' check (char_length(text_content) <= 1000),
   media_url text check (media_url is null or media_url ~ '^https://'),
+  music_url text check (music_url is null or music_url ~ '^https://'),
   cloudinary_public_id text,
+  reactions jsonb not null default '{}'::jsonb,
   media_size_bytes integer,
   video_duration_sec integer,
   expires_at timestamp with time zone default (timezone('utc'::text, now()) + interval '24 hours') not null,
@@ -82,3 +84,37 @@ $$;
 
 revoke all on function public.queue_expired_stories_cleanup() from public;
 grant execute on function public.queue_expired_stories_cleanup() to authenticated;
+
+-- Reaksi emoji pada story (low-burden: JSONB pada baris story)
+create or replace function public.increment_story_reaction(p_story_id uuid, p_emoji text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  new_reactions jsonb;
+begin
+  if p_emoji is null or char_length(p_emoji) > 8 then
+    raise exception 'Emoji tidak valid';
+  end if;
+
+  update public.yas_stories
+  set reactions = coalesce(reactions, '{}'::jsonb) || jsonb_build_object(
+        p_emoji,
+        coalesce((reactions ->> p_emoji)::int, 0) + 1
+      )
+  where id = p_story_id
+    and expires_at > timezone('utc'::text, now())
+  returning reactions into new_reactions;
+
+  if new_reactions is null then
+    raise exception 'Story tidak ditemukan atau sudah kedaluwarsa';
+  end if;
+
+  return new_reactions;
+end;
+$$;
+
+revoke all on function public.increment_story_reaction(uuid, text) from public;
+grant execute on function public.increment_story_reaction(uuid, text) to authenticated;
