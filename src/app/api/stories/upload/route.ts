@@ -6,6 +6,12 @@ import { USER_MUTATION_RATE_LIMIT } from "@/lib/rate-limit";
 
 const MAX_BYTES = 100 * 1024 * 1024; // 100 MB
 
+// Retention per provider (best-effort; host may delete earlier):
+// - catbox.moe: anonymous ~2 years without access; account uploads are permanent (set CATBOX_USERHASH).
+// - 0x0.st: size-based, 30 days (512 MiB) to ~1 year (<1 MiB); expires=0 requests max retention.
+// - sto.care: 1-7 days selectable via Max-Days header (we request 7, the maximum).
+// URLs are not permanent; clients should re-upload if a story media link expires.
+
 interface UploadResult {
   url: string;
   provider: string;
@@ -14,6 +20,8 @@ interface UploadResult {
 async function uploadToZeroX(file: File): Promise<string> {
   const form = new FormData();
   form.append("file", file);
+  // Request the maximum retention (size-based, up to ~1 year).
+  form.append("expires", "0");
   const res = await fetch("https://0x0.st", { method: "POST", body: form });
   const text = (await res.text()).trim();
   if (!res.ok || !/^https?:\/\//i.test(text)) throw new Error(text || "0x0.st gagal");
@@ -36,7 +44,11 @@ async function uploadToStoCare(file: File): Promise<string> {
   const res = await fetch(`https://ul.sto.care/${encodeURIComponent(file.name || "file")}`, {
     method: "PUT",
     body: file,
-    headers: { "Content-Type": file.type || "application/octet-stream" },
+    headers: {
+      "Content-Type": file.type || "application/octet-stream",
+      // sto.care supports 1-7 days; request the maximum (7).
+      "Max-Days": "7",
+    },
   });
   const text = (await res.text()).trim();
   if (!res.ok) throw new Error(text || "sto.care gagal");
@@ -49,11 +61,19 @@ async function uploadToStoCare(file: File): Promise<string> {
   throw new Error("sto.care: URL tidak valid");
 }
 
-const PROVIDERS: { name: string; fn: (f: File) => Promise<string> }[] = [
-  { name: "0x0.st", fn: uploadToZeroX },
-  { name: "catbox.moe", fn: uploadToCatbox },
-  { name: "sto.care", fn: uploadToStoCare },
-];
+// Prefer the provider with the longest retention when credentials are available.
+const PROVIDERS: { name: string; fn: (f: File) => Promise<string> }[] =
+  process.env.CATBOX_USERHASH
+    ? [
+        { name: "catbox.moe", fn: uploadToCatbox },
+        { name: "0x0.st", fn: uploadToZeroX },
+        { name: "sto.care", fn: uploadToStoCare },
+      ]
+    : [
+        { name: "0x0.st", fn: uploadToZeroX },
+        { name: "catbox.moe", fn: uploadToCatbox },
+        { name: "sto.care", fn: uploadToStoCare },
+      ];
 
 export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured()) {

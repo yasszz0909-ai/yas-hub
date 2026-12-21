@@ -17,6 +17,7 @@ Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [K
 - **Audit Log & Analytics Foundations**: Filter `resourceId`, `dateFrom`, `dateTo`, ekspor CSV (aman formula-injection) & JSON, redaksi field sensitif, helper retensi 1 tahun `20261218_005_audit_log_retention.sql`, serta `mini_app_events` privacy-first (`20261218_006_analytics_events.sql`) tanpa PII/file/chat.
 - **Rate Limiting & API Safety Utilities**: `src/lib/rate-limit.ts` (Upstash Redis REST opsional + bounded in-memory fallback), `src/lib/api-utils.ts`, dan `src/lib/monitoring/error-tracker.ts` (Sentry-compatible no-op opsional).
 - **Unit Tests**: Suite `tests/core.test.mjs` untuk logika inti (formatter, regex, versioning, dependencies, migrasi UI style, CSV escaping, redaksi sensitif).
+- **Story upload retention**: upload Story kini meminta retensi maksimum yang didukung tiap host (0x0.st `expires=0`, catbox akun permanen bila `CATBOX_USERHASH` disetel, sto.care `Max-Days: 7`); urutan provider memprioritaskan host dengan retensi terpanjang. Retensi per host didokumentasikan di `src/app/api/stories/upload/route.ts`.
 
 ### Changed
 - **Appearance Studio** diselaraskan menjadi tepat **5 gaya UI**: `modern`, `glass`, `minimal`, `bento`, dan `gradient`, lengkap dengan migrasi otomatis preferensi lama (`aurora` → `gradient`, `solid` → `modern`) di `config.ts` maupun skrip bootstrap inline di `src/app/layout.tsx`.

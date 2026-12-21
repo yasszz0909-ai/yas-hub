@@ -88,13 +88,6 @@ export default function StoriesPage() {
     return () => window.clearTimeout(t);
   }, [load]);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, [load]);
-
   const groups = useMemo(
     () => groupStoriesByAuthor(stories, currentUserId, seenIds),
     [stories, currentUserId, seenIds]
@@ -254,7 +247,7 @@ export default function StoriesPage() {
         </section>
 
         <p className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-3 text-xs text-[var(--yh-text-secondary)]">
-          Catatan media: file yang diunggah disimpan di 0x0.st (hosting gratis, maks 100 MB per file). Story teks, tautan gambar HTTPS, dan video HTTPS (maks {STORY_MAX_VIDEO_SECONDS} detik) divalidasi langsung di server.
+          Catatan media: file diunggah ke penyedia hosting gratis dengan retensi berbeda. Tautan media tidak permanen (maks 7 hari sampai 1 tahun, atau lebih lama/permanen dengan akun). Maks 100 MB per file. Story teks, tautan gambar HTTPS, dan video HTTPS (maks {STORY_MAX_VIDEO_SECONDS} detik) divalidasi langsung di server.
         </p>
 
         {/* Composer + Live Preview */}
@@ -338,7 +331,7 @@ export default function StoriesPage() {
                     {uploading ? "Mengunggah..." : "Upload file"}
                   </label>
                   {uploading && (
-                    <span className="text-xs text-[var(--yh-text-muted)]">Mengunggah ke 0x0.st...</span>
+                    <span className="text-xs text-[var(--yh-text-muted)]">Mengunggah file...</span>
                   )}
                   {uploadError && (
                     <span className="text-xs text-red-500">{uploadError}</span>
