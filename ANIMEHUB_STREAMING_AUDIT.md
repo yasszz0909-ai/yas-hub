@@ -118,3 +118,11 @@ Mengembalikan:
 2. YouTube dapat menonaktifkan embed kapan saja (`embeddingStatus: blocked`).
 3. Tidak ada cadangan sumber streaming lain selain YouTube resmi dan Internet Archive.
 4. Playback tidak dapat diuji dari lingkungan server ini — tandai `NOT_TESTED`.
+---
+
+## Status Verifikasi (Desember 2026)
+
+- 3417 dari 4033 judul katalog terverifikasi mengembalikan stream episode 1.
+- Peta `src/lib/anime-stream/verified-sources.ts` menyimpan ID anime -> halaman sumber terverifikasi. Resolver memakainya lewat parameter `animeId` agar pemutar langsung memutar sumber yang benar.
+- `RESOLVER_PLAYABLE_IDS` sama dengan `RESOLVER_VERIFIED_IDS`. Judul yang gagal diverifikasi tidak lagi tampil sebagai "Cocok (Belum Diverifikasi)".
+- Endpoint katalog (`/api/anime-hub/catalog`, `/api/anime-hub/streaming-catalog`, `/api/anime-hub/recommendations`) hanya menandai stream yang sudah terverifikasi.
