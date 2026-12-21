@@ -53,7 +53,7 @@ export default function StoriesPage() {
   const [textContent, setTextContent] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
   const [musicUrl, setMusicUrl] = useState("");
-  const [videoDurationSec, setVideoDurationSec] = useState("15");
+  const [videoDurationSec, setVideoDurationSec] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -132,6 +132,35 @@ export default function StoriesPage() {
       if (payload.mediaType === "image" || payload.mediaType === "video") {
         setMediaType(payload.mediaType);
       }
+      if (file.type.startsWith("video/")) {
+        try {
+          const objectUrl = URL.createObjectURL(file);
+          const duration = await new Promise<number | null>((resolve) => {
+            const video = document.createElement("video");
+            video.preload = "metadata";
+            video.onloadedmetadata = () => {
+              const d = Number.isFinite(video.duration) ? video.duration : null;
+              URL.revokeObjectURL(objectUrl);
+              resolve(d);
+            };
+            video.onerror = () => {
+              URL.revokeObjectURL(objectUrl);
+              resolve(null);
+            };
+            video.src = objectUrl;
+          });
+          if (duration && duration > 0) {
+            const clamped = Math.min(Math.max(Math.round(duration), 1), STORY_MAX_VIDEO_SECONDS);
+            setVideoDurationSec(String(clamped));
+          } else {
+            setVideoDurationSec("");
+          }
+        } catch {
+          setVideoDurationSec("");
+        }
+      } else {
+        setVideoDurationSec("");
+      }
     } catch {
       setUploadError("Tidak dapat terhubung ke server saat mengunggah.");
     } finally {
@@ -154,7 +183,9 @@ export default function StoriesPage() {
           mediaUrl: mediaType === "text" ? undefined : mediaUrl.trim(),
           musicUrl: musicUrl.trim() || undefined,
           videoDurationSec:
-            mediaType === "video" ? Number(videoDurationSec) : undefined,
+            mediaType === "video" && videoDurationSec
+              ? Number(videoDurationSec)
+              : undefined,
         }),
       });
       const payload = (await res.json().catch(() => ({}))) as { error?: string };
@@ -166,6 +197,7 @@ export default function StoriesPage() {
       setTextContent("");
       setMediaUrl("");
       setMusicUrl("");
+      setVideoDurationSec("");
       setMessage("Story diterbitkan dan otomatis disembunyikan setelah 24 jam.");
       toast.show("Story diterbitkan.", "success");
       await load();
@@ -373,7 +405,7 @@ export default function StoriesPage() {
                 <div className="space-y-1.5">
                   <Video className="mx-auto h-7 w-7 text-white/90" aria-hidden="true" />
                   <p className="text-xs text-white/85">
-                    Pratinjau Video ({videoDurationSec || 15}s)
+                    Pratinjau Video{videoDurationSec ? ` (${videoDurationSec}s)` : ""}
                   </p>
                   {textContent && (
                     <p className="text-sm font-medium text-white">{textContent}</p>

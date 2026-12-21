@@ -36,6 +36,13 @@ export async function GET(request: NextRequest) {
 
   try {
     const supabase = await createClient();
+    // Auto-delete announcements older than ends_at + 30 days.
+    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    await supabase
+      .from("announcements")
+      .delete()
+      .not("ends_at", "is", null)
+      .lt("ends_at", cutoff);
     const { searchParams } = new URL(request.url);
 
     const parsedPage = parseInt(searchParams.get("page") || "1", 10);

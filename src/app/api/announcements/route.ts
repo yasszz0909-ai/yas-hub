@@ -16,6 +16,18 @@ interface Announcement {
 const MEMORY_KEY = "yas:announcements";
 let memoryStore: Announcement[] = [];
 
+const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+function pruneExpired(list: Announcement[]): { kept: Announcement[]; changed: boolean } {
+  const kept = list.filter((item) => {
+    if (!item.ends_at) return true;
+    const end = new Date(item.ends_at).getTime();
+    if (Number.isNaN(end)) return true;
+    return Date.now() <= end + RETENTION_MS;
+  });
+  return { kept, changed: kept.length !== list.length };
+}
+
 function upstashConfig() {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -25,19 +37,41 @@ function upstashConfig() {
 
 async function readAnnouncements(): Promise<Announcement[]> {
   const cfg = upstashConfig();
-  if (!cfg) return memoryStore;
-  try {
-    const res = await fetch(`${cfg.url}/get/${MEMORY_KEY}`, {
-      headers: { Authorization: `Bearer ${cfg.token}` },
-      cache: "no-store",
-    });
-    if (!res.ok) return memoryStore;
-    const payload = (await res.json()) as { result?: string | null };
-    if (!payload.result) return [];
-    return JSON.parse(payload.result) as Announcement[];
-  } catch {
-    return memoryStore;
+  let list: Announcement[] = [];
+  if (!cfg) {
+    list = memoryStore;
+  } else {
+    try {
+      const res = await fetch(`${cfg.url}/get/${MEMORY_KEY}`, {
+        headers: { Authorization: `Bearer ${cfg.token}` },
+        cache: "no-store",
+      });
+      if (!res.ok) return memoryStore;
+      const payload = (await res.json()) as { result?: string | null };
+      if (!payload.result) return [];
+      list = JSON.parse(payload.result) as Announcement[];
+    } catch {
+      return memoryStore;
+    }
   }
+
+  const { kept, changed } = pruneExpired(list);
+  if (changed) {
+    if (!cfg) {
+      memoryStore = kept;
+    } else {
+      try {
+        await fetch(`${cfg.url}/set/${MEMORY_KEY}`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${cfg.token}` },
+          body: JSON.stringify(kept),
+        });
+      } catch {
+        memoryStore = kept;
+      }
+    }
+  }
+  return kept;
 }
 
 async function writeAnnouncements(list: Announcement[]): Promise<void> {

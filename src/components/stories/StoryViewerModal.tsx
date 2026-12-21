@@ -58,6 +58,7 @@ export default function StoryViewerModal({
   const [holding, setHolding] = useState(false);
   const [muted, setMuted] = useState(true);
   const [imgFailed, setImgFailed] = useState(false);
+  const [actualDurationSec, setActualDurationSec] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [reacting, setReacting] = useState(false);
 
@@ -69,13 +70,26 @@ export default function StoryViewerModal({
     () => activeStory?.reactions ?? {}
   );
 
+  useEffect(() => {
+    setActualDurationSec(
+      activeStory?.media_type === "video" && typeof activeStory.video_duration_sec === "number"
+        ? activeStory.video_duration_sec
+        : null
+    );
+    setImgFailed(false);
+  }, [activeStory?.id]);
+
   const durationMs = useMemo(() => {
     if (!activeStory) return 6000;
     if (activeStory.media_type === "video") {
-      return Math.min(Math.max(activeStory.video_duration_sec ?? 15, 3), 60) * 1000;
+      const sec = actualDurationSec ?? activeStory.video_duration_sec;
+      if (typeof sec === "number" && Number.isFinite(sec) && sec > 0) {
+        return Math.min(Math.max(sec, 3), 60) * 1000;
+      }
+      return 6000;
     }
     return 6000;
-  }, [activeStory]);
+  }, [activeStory, actualDurationSec]);
 
   useEffect(() => {
     if (activeStoryId && onMarkSeen) {
@@ -436,6 +450,12 @@ export default function StoryViewerModal({
                       controls
                       muted={muted}
                       onEnded={goNext}
+                      onLoadedMetadata={(e) => {
+                        const d = e.currentTarget.duration;
+                        if (Number.isFinite(d) && d > 0) {
+                          setActualDurationSec(Math.min(Math.max(d, 3), 60));
+                        }
+                      }}
                       onError={() => setImgFailed(true)}
                       className="max-h-[65vh] w-full rounded-xl object-contain shadow-lg"
                     />
