@@ -1,118 +1,114 @@
-"use client"
+"use client";
 
-import { useEffect, useState } from "react"
-import { AlertTriangle, CheckCircle2, Info, Megaphone, ShieldAlert, X } from "lucide-react"
-import { useAuth } from "@/app/providers"
+import { useEffect, useState } from "react";
+import { Megaphone, X } from "lucide-react";
 
 interface Announcement {
-  id: string
-  title: string
-  content: string
-  severity: "info" | "warning" | "success" | "critical"
-  created_at: string
-  isRead: boolean
+  id: string;
+  title: string;
+  body: string;
+  level: "info" | "warning" | "critical";
 }
 
-const SEVERITY_STYLES: Record<
-  Announcement["severity"],
-  { wrapper: string; icon: React.ReactNode }
-> = {
-  info: {
-    wrapper:
-      "border-blue-500/30 bg-blue-500/10 text-blue-900 dark:text-blue-100",
-    icon: <Info className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />,
-  },
-  success: {
-    wrapper:
-      "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100",
-    icon: <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />,
-  },
-  warning: {
-    wrapper:
-      "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-100",
-    icon: <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />,
-  },
-  critical: {
-    wrapper:
-      "border-red-500/30 bg-red-500/10 text-red-900 dark:text-red-100",
-    icon: <ShieldAlert className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />,
-  },
+const DISMISS_KEY = "yh-dismissed-announcements";
+
+function getDismissed(): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(DISMISS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((x): x is string => typeof x === "string"));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveDismissed(ids: Set<string>) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(DISMISS_KEY, JSON.stringify(Array.from(ids).slice(-100)));
+  } catch {
+    // ignore
+  }
 }
 
 export default function AnnouncementBanner() {
-  const { user } = useAuth()
-  const [announcements, setAnnouncements] = useState<Announcement[]>([])
-  const [dismissedIds, setDismissedIds] = useState<string[]>([])
-
-  const userId = user?.id ?? null
+  const [items, setItems] = useState<Announcement[]>([]);
+  const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
-    let active = true
-    fetch("/api/announcements")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((payload: { data?: Announcement[] } | null) => {
-        if (!active || !payload?.data) return
-        setAnnouncements(payload.data)
-      })
-      .catch(() => {})
+    const t = window.setTimeout(() => setDismissed(getDismissed()), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/announcements", { cache: "no-store" });
+        if (!res.ok) return;
+        const payload = (await res.json()) as { data?: Announcement[] };
+        if (active) setItems(payload.data ?? []);
+      } catch {
+        // ignore
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 60000);
+    const handleVisibility = () => {
+      if (document.hidden) return;
+      void load();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
     return () => {
-      active = false
-    }
-  }, [userId])
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
 
-  const visible = announcements.filter(
-    (item) => !dismissedIds.includes(item.id) && !(user && item.isRead)
-  )
-
-  if (visible.length === 0) return null
-
-  const handleDismiss = async (id: string) => {
-    setDismissedIds((prev) => [...prev, id])
-    if (user) {
-      fetch(`/api/announcements/${encodeURIComponent(id)}/read`, {
-        method: "POST",
-      }).catch(() => {})
-    }
-  }
+  const visible = items.filter((item) => !dismissed.has(item.id));
+  if (visible.length === 0) return null;
 
   return (
-    <section aria-label="Pengumuman platform" className="mb-6 space-y-3">
+    <div className="space-y-2">
       {visible.map((item) => {
-        const style = SEVERITY_STYLES[item.severity] ?? SEVERITY_STYLES.info
+        const tone =
+          item.level === "critical"
+            ? "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300"
+            : item.level === "warning"
+              ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+              : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-primary)]";
         return (
           <div
             key={item.id}
-            role="status"
-            className={`flex items-start gap-3 rounded-[var(--yh-radius-card)] border px-4 py-3.5 shadow-sm backdrop-blur-[var(--yh-blur)] ${style.wrapper}`}
+            className={`flex items-start justify-between gap-3 rounded-[var(--yh-radius-control)] border px-4 py-3 text-sm ${tone}`}
           >
-            {style.icon}
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 text-sm font-semibold">
-                  <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
-                  {item.title}
-                </span>
-                {!item.isRead && (
-                  <span className="rounded-full bg-[var(--yh-accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--yh-accent-fg)]">
-                    Baru
-                  </span>
-                )}
+            <div className="flex min-w-0 items-start gap-2">
+              <Megaphone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="font-semibold">{item.title}</p>
+                <p className="mt-0.5 text-xs opacity-90">{item.body}</p>
               </div>
-              <p className="mt-1 whitespace-pre-line text-sm opacity-90">
-                {item.content}
-              </p>
             </div>
             <button
               type="button"
-              onClick={() => handleDismiss(item.id)}
-              aria-label={`Tandai "${item.title}" sebagai sudah dibaca`}
-              className="rounded-[var(--yh-radius-control)] p-1 opacity-75 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+              aria-label="Tutup pengumuman"
+              onClick={() => {
+                const next = new Set(dismissed);
+                next.add(item.id);
+                setDismissed(next);
+                saveDismissed(next);
+              }}
+              className="shrink-0 cursor-pointer rounded p-1 opacity-70 hover:opacity-100"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-        )
+        );
       })}
-    </section>
-  )
+    </div>
+  );
 }

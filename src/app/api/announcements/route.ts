@@ -1,83 +1,115 @@
-import { NextResponse } from "next/server";
-import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { createClient } from "@/lib/supabase/server";
-import { isSupabaseSchemaMissingError } from "@/lib/api-utils";
+import { NextRequest, NextResponse } from "next/server";
+import { checkAdminStatus } from "@/lib/admin-auth";
 
-export async function GET() {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({
-      data: [],
-      configured: false,
-      schemaReady: false,
-    });
-  }
+interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  level: "info" | "warning" | "critical";
+  starts_at: string;
+  ends_at: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+}
 
+const MEMORY_KEY = "yas:announcements";
+let memoryStore: Announcement[] = [];
+
+function upstashConfig() {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return null;
+  return { url: url.replace(/\/$/, ""), token };
+}
+
+async function readAnnouncements(): Promise<Announcement[]> {
+  const cfg = upstashConfig();
+  if (!cfg) return memoryStore;
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const res = await fetch(`${cfg.url}/get/${MEMORY_KEY}`, {
+      headers: { Authorization: `Bearer ${cfg.token}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return memoryStore;
+    const payload = (await res.json()) as { result?: string | null };
+    if (!payload.result) return [];
+    return JSON.parse(payload.result) as Announcement[];
+  } catch {
+    return memoryStore;
+  }
+}
 
-    const nowIso = new Date().toISOString();
-
-    // RLS enforces target_role & published window on the DB side too.
-    // Extra query guards ensure expired announcements are excluded consistently.
-    const { data: announcements, error } = await supabase
-      .from("announcements")
-      .select(
-        "id, title, content, severity, target_role, is_published, starts_at, ends_at, created_at, updated_at"
-      )
-      .eq("is_published", true)
-      .or(`starts_at.is.null,starts_at.lte.${nowIso}`)
-      .or(`ends_at.is.null,ends_at.gte.${nowIso}`)
-      .order("created_at", { ascending: false })
-      .limit(20);
-
-    if (error) {
-      if (isSupabaseSchemaMissingError(error)) {
-        return NextResponse.json({
-          data: [],
-          configured: true,
-          schemaReady: false,
-        });
-      }
-      return NextResponse.json(
-        { error: "Gagal memuat pengumuman" },
-        { status: 500 }
-      );
-    }
-
-    const readIds = new Set<string>();
-    if (user && announcements && announcements.length > 0) {
-      const { data: reads, error: readErr } = await supabase
-        .from("announcement_reads")
-        .select("announcement_id")
-        .eq("user_id", user.id)
-        .in(
-          "announcement_id",
-          announcements.map((a) => a.id)
-        );
-      if (!readErr && reads) {
-        for (const row of reads) {
-          readIds.add(String(row.announcement_id));
-        }
-      }
-    }
-
-    const result = (announcements ?? []).map((item) => ({
-      ...item,
-      isRead: readIds.has(String(item.id)),
-    }));
-
-    return NextResponse.json({
-      data: result,
-      configured: true,
-      schemaReady: true,
+async function writeAnnouncements(list: Announcement[]): Promise<void> {
+  const cfg = upstashConfig();
+  if (!cfg) {
+    memoryStore = list;
+    return;
+  }
+  try {
+    await fetch(`${cfg.url}/set/${MEMORY_KEY}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.token}` },
+      body: JSON.stringify(list),
     });
   } catch {
-    return NextResponse.json(
-      { error: "Kesalahan server internal" },
-      { status: 500 }
-    );
+    memoryStore = list;
   }
+}
+
+export async function GET() {
+  const now = Date.now();
+  const list = await readAnnouncements();
+  const active = list.filter((item) => {
+    if (!item.is_active) return false;
+    const start = new Date(item.starts_at).getTime();
+    const end = item.ends_at ? new Date(item.ends_at).getTime() : null;
+    if (Number.isNaN(start) || start > now) return false;
+    if (end !== null && (Number.isNaN(end) || end < now)) return false;
+    return true;
+  });
+  return NextResponse.json({ data: active });
+}
+
+export async function POST(request: NextRequest) {
+  const admin = await checkAdminStatus();
+  if (!admin.isAdmin) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const body = (await request.json().catch(() => ({}))) as Partial<Announcement>;
+  if (!body.title || !body.body) {
+    return NextResponse.json({ error: "title dan body wajib" }, { status: 400 });
+  }
+
+  const now = new Date().toISOString();
+  const item: Announcement = {
+    id: crypto.randomUUID(),
+    title: String(body.title).slice(0, 200),
+    body: String(body.body).slice(0, 2000),
+    level: body.level === "warning" || body.level === "critical" ? body.level : "info",
+    starts_at: body.starts_at || now,
+    ends_at: body.ends_at || null,
+    is_active: body.is_active !== false,
+    created_by: admin.userId,
+    created_at: now,
+  };
+
+  const list = await readAnnouncements();
+  list.unshift(item);
+  await writeAnnouncements(list);
+  return NextResponse.json({ data: item }, { status: 201 });
+}
+
+export async function DELETE(request: NextRequest) {
+  const admin = await checkAdminStatus();
+  if (!admin.isAdmin) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const id = new URL(request.url).searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "id wajib" }, { status: 400 });
+  const list = await readAnnouncements();
+  const next = list.filter((item) => item.id !== id);
+  await writeAnnouncements(next);
+  return NextResponse.json({ ok: true });
 }
