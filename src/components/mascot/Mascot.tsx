@@ -16,117 +16,156 @@ interface MascotConfig {
 
 const DEFAULT_CONFIG: MascotConfig = {
   enabled: true,
-  characterId: "yh-cat",
+  characterId: "yh-anime-girl",
   name: "Yoko",
   position: "bottom-left",
   size: "medium",
   opacity: 100,
 };
 
-// SVG characters - inline, no external dependencies
+// Anime-style SVG characters
 const CHARACTERS: Record<string, { name: string; svg: string }> = {
-  "yh-cat": {
-    name: "Yoko (Kucing)",
+  "yh-anime-girl": {
+    name: "Yoko (Anime Girl)",
     svg: `
       <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <radialGradient id="catGrad" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#fbbf24" />
-            <stop offset="100%" stop-color="#d97706" />
-          </radialGradient>
+          <linearGradient id="hairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f472b6" />
+            <stop offset="100%" stop-color="#ec4899" />
+          </linearGradient>
+          <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fcd34d" />
+            <stop offset="100%" stop-color="#fbbf24" />
+          </linearGradient>
+          <linearGradient id="eyeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#22d3ee" />
+            <stop offset="100%" stop-color="#0891b2" />
+          </linearGradient>
         </defs>
-        <!-- Body -->
-        <ellipse cx="100" cy="130" rx="45" ry="55" fill="url(#catGrad)" />
-        <!-- Head -->
-        <circle cx="100" cy="85" rx="42" fill="url(#catGrad)" />
-        <!-- Ears -->
-        <path d="M65 70 Q50 40 70 60 Q90 45 100 70 Q110 45 130 60 Q135 40 120 70 Z" fill="url(#catGrad)" />
-        <path d="M75 65 Q80 50 85 65 Q100 60 115 65 Q120 50 125 65 Z" fill="#f59e0b" />
-        <!-- Eyes -->
-        <circle cx="82" cy="80" r="6" fill="#1e293b" />
-        <circle cx="118" cy="80" r="6" fill="#1e293b" />
-        <circle cx="84" cy="78" r="2" fill="white" />
-        <circle cx="120" cy="78" r="2" fill="white" />
+        <!-- Hair back -->
+        <path d="M55 60 Q40 80 45 120 Q50 140 70 145 Q90 150 110 140 Q130 130 145 100 Q155 80 150 60 Q140 40 110 35 Q90 30 70 45 Q60 50 55 60 Z" fill="url(#hairGrad)" />
+        <!-- Face -->
+        <path d="M70 50 Q70 30 95 30 Q120 30 120 50 Q120 70 100 90 Q80 70 70 50 Z" fill="url(#skinGrad)" />
+        <!-- Neck -->
+        <path d="M85 90 Q90 100 90 115 Q85 120 80 120 Q75 110 80 95 Z" fill="url(#skinGrad)" />
+        <!-- Left eye -->
+        <ellipse cx="80" cy="65" rx="12" ry="14" fill="#1e1b4b" />
+        <circle cx="82" cy="62" r="6" fill="url(#eyeGrad)" />
+        <circle cx="84" cy="63" r="2.5" fill="white" />
+        <!-- Right eye -->
+        <ellipse cx="120" cy="65" rx="12" ry="14" fill="#1e1b4b" />
+        <circle cx="118" cy="62" r="6" fill="url(#eyeGrad)" />
+        <circle cx="116" cy="63" r="2.5" fill="white" />
+        <!-- Eyebrows -->
+        <path d="M68 55 Q80 50 92 55" fill="none" stroke="#713f12" stroke-width="3" stroke-linecap="round" />
+        <path d="M108 55 Q120 50 132 55" fill="none" stroke="#713f12" stroke-width="3" stroke-linecap="round" />
         <!-- Nose -->
-        <circle cx="100" cy="90" r="4" fill="#f97316" />
+        <path d="M95 75 Q100 78 105 75" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" />
         <!-- Mouth -->
-        <path d="M95 95 Q100 100 105 95" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
-        <!-- Whiskers -->
-        <path d="M60 90 Q80 88 100 90" fill="none" stroke="#f59e0b" stroke-width="1" opacity="0.5" />
-        <path d="M140 90 Q120 88 100 90" fill="none" stroke="#f59e0b" stroke-width="1" opacity="0.5" />
-        <!-- Tail -->
-        <path d="M145 140 Q170 140 165 110 Q160 90 140 100" fill="none" stroke="url(#catGrad)" stroke-width="12" stroke-linecap="round" />
-        <!-- Paws -->
-        <ellipse cx="75" cy="165" rx="12" ry="8" fill="#f59e0b" />
-        <ellipse cx="125" cy="165" rx="12" ry="8" fill="#f59e0b" />
+        <path d="M90 85 Q100 92 110 85" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round" />
+        <!-- Blush -->
+        <circle cx="72" cy="75" r="5" fill="#f472b6" opacity="0.6" />
+        <circle cx="128" cy="75" r="5" fill="#f472b6" opacity="0.6" />
+        <!-- Hair front strands -->
+        <path d="M80 30 Q75 45 80 60 Q85 45 90 60 Q95 45 100 60 Q105 45 110 60 Q115 45 120 60" fill="none" stroke="url(#hairGrad)" stroke-width="14" stroke-linecap="round" />
+        <!-- Ears -->
+        <path d="M65 70 Q60 80 65 90 Q70 90 70 80 Z" fill="url(#skinGrad)" />
+        <path d="M135 70 Q140 80 135 90 Q130 90 130 80 Z" fill="url(#skinGrad)" />
+        <!-- Hair accessory -->
+        <circle cx="100" cy="40" r="6" fill="#fbbf24" />
+        <path d="M94 36 Q100 42 106 36" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" />
       </svg>
     `,
   },
-  "yh-robot": {
-    name: "Robo-YH",
+  "yh-anime-boy": {
+    name: "Ren (Anime Boy)",
     svg: `
       <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="robotGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#94a3b8" />
+          <linearGradient id="boyHairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1e293b" />
             <stop offset="100%" stop-color="#475569" />
           </linearGradient>
+          <linearGradient id="boySkinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fcd34d" />
+            <stop offset="100%" stop-color="#fbbf24" />
+          </linearGradient>
+          <linearGradient id="boyEyeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#818cf8" />
+            <stop offset="100%" stop-color="#4f46e5" />
+          </linearGradient>
         </defs>
-        <!-- Body -->
-        <rect x="65" y="100" width="70" height="70" rx="12" fill="url(#robotGrad)" />
-        <!-- Head -->
-        <rect x="75" y="45" width="50" height="55" rx="8" fill="url(#robotGrad)" />
-        <!-- Eyes (screen) -->
-        <rect x="85" y="60" width="30" height="20" rx="4" fill="#0f172a" />
-        <rect x="88" y="63" width="6" height="6" fill="#22d3ee" />
-        <rect x="106" y="63" width="6" height="6" fill="#22d3ee" />
-        <!-- Antenna -->
-        <line x1="100" y1="45" x2="100" y2="30" stroke="#64748b" stroke-width="3" />
-        <circle cx="100" cy="27" r="4" fill="#f59e0b" />
-        <!-- Arms -->
-        <rect x="50" y="110" width="15" height="35" rx="6" fill="url(#robotGrad)" />
-        <rect x="135" y="110" width="15" height="35" rx="6" fill="url(#robotGrad)" />
-        <!-- Legs -->
-        <rect x="75" y="160" width="20" height="30" rx="6" fill="url(#robotGrad)" />
-        <rect x="105" y="160" width="20" height="30" rx="6" fill="url(#robotGrad)" />
-        <!-- Chest detail -->
-        <rect x="85" y="115" width="30" height="20" rx="4" fill="#475569" />
-        <rect x="92" y="122" width="16" height="6" rx="3" fill="#22d3ee" />
+        <!-- Hair back -->
+        <path d="M50 55 Q40 70 45 110 Q50 130 70 135 Q90 140 110 130 Q130 110 145 80 Q155 60 150 40 Q145 30 125 30 Q105 25 85 45 Q70 55 55 65 Q50 60 50 55 Z" fill="url(#boyHairGrad)" />
+        <!-- Face -->
+        <path d="M75 45 Q75 30 95 28 Q115 28 115 45 Q115 65 95 85 Q75 65 75 45 Z" fill="url(#boySkinGrad)" />
+        <!-- Neck -->
+        <path d="M88 85 Q92 95 92 110 Q88 115 82 115 Q78 105 82 90 Z" fill="url(#boySkinGrad)" />
+        <!-- Left eye -->
+        <ellipse cx="80" cy="62" rx="11" ry="13" fill="#1e1b4b" />
+        <circle cx="82" cy="59" r="5" fill="url(#boyEyeGrad)" />
+        <circle cx="84" cy="60" r="2" fill="white" />
+        <!-- Right eye -->
+        <ellipse cx="120" cy="62" rx="11" ry="13" fill="#1e1b4b" />
+        <circle cx="118" cy="59" r="5" fill="url(#boyEyeGrad)" />
+        <circle cx="116" cy="60" r="2" fill="white" />
+        <!-- Eyebrows -->
+        <path d="M70 52 Q80 48 90 52" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M110 52 Q120 48 130 52" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" />
+        <!-- Nose -->
+        <path d="M95 72 Q100 75 105 72" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" />
+        <!-- Mouth -->
+        <path d="M92 82 Q100 88 108 82" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round" />
+        <!-- Hair front -->
+        <path d="M80 25 Q75 40 80 55 Q85 40 90 55 Q95 40 100 55 Q105 40 110 55 Q115 40 120 55 Q120 40 125 55" fill="none" stroke="url(#boyHairGrad)" stroke-width="12" stroke-linecap="round" />
+        <!-- Accessory -->
+        <path d="M92 38 Q100 46 108 38" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" />
+        <circle cx="100" cy="46" r="4" fill="#fbbf24" />
       </svg>
     `,
   },
-  "yh-abstract": {
-    name: "Abstrak-YH",
+  "yh-anime-chibi": {
+    name: "Chibi-YH",
     svg: `
       <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="absGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#818cf8" />
-            <stop offset="50%" stop-color="#c084fc" />
-            <stop offset="100%" stop-color="#f472b6" />
+          <radialGradient id="chibiGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#a78bfa" />
+            <stop offset="100%" stop-color="#7c3aed" />
+          </radialGradient>
+          <linearGradient id="chibiSkinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fcd34d" />
+            <stop offset="100%" stop-color="#fbbf24" />
           </linearGradient>
         </defs>
-        <!-- Abstract face -->
-        <circle cx="100" cy="100" r="45" fill="url(#absGrad)" />
+        <!-- Big head -->
+        <circle cx="100" cy="75" r="55" fill="url(#chibiSkinGrad)" />
+        <!-- Hair -->
+        <path d="M45 30 Q30 50 40 80 Q45 100 60 110 Q75 115 90 105 Q105 115 120 105 Q135 115 150 100 Q160 80 155 60 Q145 40 130 30 Q115 25 100 25 Q85 25 70 40 Q60 50 50 60 Q50 45 45 30 Z" fill="url(#chibiGrad)" />
         <!-- Eyes -->
-        <circle cx="80" cy="95" r="8" fill="#1e1b4b" />
-        <circle cx="120" cy="95" r="8" fill="#1e1b4b" />
-        <circle cx="82" cy="93" r="3" fill="white" />
-        <circle cx="122" cy="93" r="3" fill="white" />
-        <!-- Smile -->
-        <path d="M80 115 Q100 125 120 115" fill="none" stroke="#1e1b4b" stroke-width="3" stroke-linecap="round" />
-        <!-- Cheeks -->
-        <circle cx="65" cy="105" r="6" fill="#f472b6" opacity="0.6" />
-        <circle cx="135" cy="105" r="6" fill="#f472b6" opacity="0.6" />
-        <!-- Decorative elements -->
-        <circle cx="30" cy="30" r="15" fill="#c084fc" opacity="0.4" />
-        <circle cx="170" cy="170" r="20" fill="#818cf8" opacity="0.4" />
-        <circle cx="30" cy="170" r="10" fill="#f472b6" opacity="0.4" />
-        <circle cx="170" cy="30" r="12" fill="#818cf8" opacity="0.4" />
-        <!-- Floating dots -->
-        <circle cx="110" cy="60" r="3" fill="#22d3ee" />
-        <circle cx="90" cy="140" r="3" fill="#22d3ee" />
-        <circle cx="140" cy="80" r="2" fill="#f472b6" />
+        <ellipse cx="78" cy="70" rx="14" ry="16" fill="#1e1b4b" />
+        <circle cx="80" cy="66" r="7" fill="#22d3ee" />
+        <circle cx="83" cy="64" r="3" fill="white" />
+        <circle cx="122" cy="70" rx="14" ry="16" fill="#1e1b4b" />
+        <circle cx="120" cy="66" r="7" fill="#22d3ee" />
+        <circle cx="117" cy="64" r="3" fill="white" />
+        <!-- Blush -->
+        <circle cx="65" cy="80" r="7" fill="#f472b6" opacity="0.7" />
+        <circle cx="135" cy="80" r="7" fill="#f472b6" opacity="0.7" />
+        <!-- Mouth -->
+        <path d="M92 88 Q100 94 108 88" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" />
+        <!-- Body -->
+        <ellipse cx="100" cy="135" rx="40" ry="35" fill="url(#chibiGrad)" />
+        <!-- Arms -->
+        <ellipse cx="65" cy="130" rx="12" ry="25" fill="url(#chibiSkinGrad)" />
+        <ellipse cx="135" cy="130" rx="12" ry="25" fill="url(#chibiSkinGrad)" />
+        <!-- Legs -->
+        <ellipse cx="85" cy="165" rx="12" ry="20" fill="url(#chibiSkinGrad)" />
+        <ellipse cx="115" cy="165" rx="12" ry="20" fill="url(#chibiSkinGrad)" />
+        <!-- Details -->
+        <circle cx="30" cy="160" r="15" fill="#f472b6" opacity="0.4" />
+        <circle cx="170" cy="140" r="12" fill="#818cf8" opacity="0.4" />
       </svg>
     `,
   },
@@ -196,7 +235,7 @@ export default function Mascot() {
 
   if (!config.enabled) return null;
 
-  const Char = CHARACTERS[config.characterId] || CHARACTERS["yh-cat"];
+  const Char = CHARACTERS[config.characterId] || CHARACTERS["yh-anime-girl"];
   const sizeMap = { small: "w-16 h-16", medium: "w-20 h-20", large: "w-24 h-24" };
   const posMap = {
     "bottom-left": "bottom-6 left-6",
@@ -239,8 +278,6 @@ export default function Mascot() {
           <div className="w-0 h-0 border-4 border-t-[var(--yh-accent)] border-r-transparent border-b-transparent border-l-transparent absolute bottom-[-8px] left-1/2 -translate-x-1/2" />
         </div>
       )}
-
-      {/* Quick settings (appears on long press/hover could be added, keeping simple for now) */}
     </div>
   );
 }

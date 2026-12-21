@@ -700,3 +700,142 @@
 .animate-bounce-slow {
   animation: bounce-slow 3s ease-in-out infinite;
 }
+
+/* ==========================================================================
+   GSAP-style animations
+   Power-based easing, staggered transforms, fade/scale combinations
+   ========================================================================== */
+@keyframes gsap-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gsap-slide-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes gsap-scale-in {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes gsap-bounce-in {
+  0% { opacity: 0; transform: scale(0.3); }
+  50% { opacity: 1; transform: scale(1.05); }
+  70% { transform: scale(0.9); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.gsap-fade-in {
+  animation: gsap-fade-in 0.6s ease-out both;
+}
+
+.gsap-slide-up {
+  animation: gsap-slide-up 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+.gsap-scale-in {
+  animation: gsap-scale-in 0.5s ease-out both;
+}
+
+.gsap-bounce-in {
+  animation: gsap-bounce-in 0.75s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+.gsap-stagger-1 { animation-delay: 0.1s; }
+.gsap-stagger-2 { animation-delay: 0.2s; }
+.gsap-stagger-3 { animation-delay: 0.3s; }
+.gsap-stagger-4 { animation-delay: 0.4s; }
+.gsap-stagger-5 { animation-delay: 0.5s; }
+
+/* ==========================================================================
+   Motion-style (Framer Motion) animations
+   Layout transitions, exit/enter, hover states, spring physics
+   ========================================================================== */
+@keyframes motion-fade-in-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes motion-fade-out-down {
+  to { opacity: 0; transform: translateY(20px); }
+}
+
+@keyframes motion-hover-lift {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-4px); }
+}
+
+@keyframes motion-pulse-ring {
+  0% { transform: scale(0.8); opacity: 0.5; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.motion-fade-in-up {
+  animation: motion-fade-in-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.motion-fade-out-down {
+  animation: motion-fade-out-down 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.motion-hover-lift {
+  animation: motion-hover-lift 0.2s ease-out both;
+}
+
+.motion-pulse-ring {
+  position: relative;
+}
+
+.motion-pulse-ring::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 var(--yh-accent);
+  animation: motion-pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* ==========================================================================
+   Lenis-style smooth scroll
+   Smooth scrolling behavior, momentum-based scrolling
+   ========================================================================== */
+html {
+  scroll-behavior: smooth;
+}
+
+.lenis-scroll {
+  scroll-behavior: smooth;
+  overflow-y: auto;
+}
+
+.lenis-smooth {
+  scroll-behavior: smooth !important;
+}
+
+/* Smooth section transitions */
+.scroll-section {
+  scroll-margin-top: 80px;
+}
+
+/* Hover lift for interactive elements */
+.motion-lift:hover {
+  transform: translateY(-4px);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Staggered list item animation */
+.motion-stagger > * {
+  opacity: 0;
+  animation: motion-fade-in-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.motion-stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.motion-stagger > *:nth-child(2) { animation-delay: 0.1s; }
+.motion-stagger > *:nth-child(3) { animation-delay: 0.15s; }
+.motion-stagger > *:nth-child(4) { animation-delay: 0.2s; }
+.motion-stagger > *:nth-child(5) { animation-delay: 0.25s; }
+.motion-stagger > *:nth-child(6) { animation-delay: 0.3s; }

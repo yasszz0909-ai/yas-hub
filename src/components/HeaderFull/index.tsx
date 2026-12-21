@@ -1,27 +1,14 @@
-"use client"
+"use client";
 
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { useEffect, useState, type RefObject } from "react"
-import { Bell, Layers, LogOut, Menu, ShieldCheck } from "lucide-react"
-import ThemeToggler from "@/components/Header/ThemeToggler"
-import { useAuth } from "@/app/providers"
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { Bell, Layers, LogOut, ShieldCheck } from "lucide-react";
+import ThemeToggler from "@/components/Header/ThemeToggler";
+import { useAuth } from "@/app/providers";
 
-
-interface HeaderFullProps {
-  isDrawerOpen: boolean
-  isDesktopSidebarOpen: boolean
-  onToggleDrawer: () => void
-  drawerTriggerRef: RefObject<HTMLButtonElement | null>
-}
-
-export default function HeaderFull({
-  isDrawerOpen,
-  isDesktopSidebarOpen,
-  onToggleDrawer,
-  drawerTriggerRef,
-}: HeaderFullProps) {
-  const pathname = usePathname()
+export default function HeaderFull() {
+  const pathname = usePathname();
   const {
     user,
     signOut,
@@ -29,67 +16,51 @@ export default function HeaderFull({
     authError,
     isAdmin,
     adminCheckLoading,
-  } = useAuth()
-  const [logoutError, setLogoutError] = useState("")
-  const [loggingOut, setLoggingOut] = useState(false)
-  const [unreadCount, setUnreadCount] = useState(0)
+  } = useAuth();
+  const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
-  const userId = user?.id ?? null
+  const userId = user?.id ?? null;
 
   useEffect(() => {
-    if (!userId) return
-    let active = true
+    if (!userId) return;
+    let active = true;
     const timer = window.setTimeout(() => {
       fetch("/api/notifications?unread=true", { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((payload: { unreadCount?: number } | null) => {
           if (active && payload && typeof payload.unreadCount === "number") {
-            setUnreadCount(payload.unreadCount)
+            setUnreadCount(payload.unreadCount);
           }
         })
         .catch(() => {
           // Silently ignore unread fetch error in header
-        })
-    }, 0)
+        });
+    }, 0);
     return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
-  }, [userId, pathname])
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [userId, pathname]);
 
-  const effectiveUnread = userId ? unreadCount : 0
+  const effectiveUnread = userId ? unreadCount : 0;
 
   const handleSignOut = async () => {
-    if (loggingOut) return
-    setLoggingOut(true)
-    setLogoutError("")
-    const result = await signOut()
-    if (result.error) setLogoutError(result.error)
-    setLoggingOut(false)
-  }
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError("");
+    const result = await signOut();
+    if (result.error) setLogoutError(result.error);
+    setLoggingOut(false);
+  };
 
   return (
     <header
-      inert={isDrawerOpen}
       className="fixed top-0 left-0 right-0 z-40 h-16 border-b border-[var(--yh-header-border)] bg-[var(--yh-header-bg)] backdrop-blur-[var(--yh-header-blur)] transition-colors duration-[var(--yh-duration)]"
     >
       <div className="flex h-full items-center justify-between px-3 sm:px-5">
         <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            ref={drawerTriggerRef}
-            type="button"
-            onClick={onToggleDrawer}
-            aria-label={
-              isDesktopSidebarOpen
-                ? "Ciutkan atau buka sidebar navigasi"
-                : "Perluas sidebar navigasi"
-            }
-            aria-expanded={isDrawerOpen || isDesktopSidebarOpen}
-            aria-controls="sidebar-drawer"
-            className="flex cursor-pointer items-center justify-center rounded-[var(--yh-radius-control)] p-2 text-[var(--yh-text-primary)] transition-colors duration-[var(--yh-duration)] hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
-          >
-            <Menu className="h-5 w-5" aria-hidden="true" />
-          </button>
           <Link
             href="/"
             className="flex items-center gap-2.5 rounded-[var(--yh-radius-control)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
@@ -189,5 +160,5 @@ export default function HeaderFull({
         </p>
       )}
     </header>
-  )
+  );
 }
