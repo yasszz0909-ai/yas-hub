@@ -59,16 +59,15 @@ export default function StoryViewerModal({
   const [muted, setMuted] = useState(true);
   const [imgFailed, setImgFailed] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [reactions, setReactions] = useState<Record<string, number>>({});
   const [reacting, setReacting] = useState(false);
 
   const activeGroup = groups[groupIndex] ?? null;
   const activeStory = activeGroup?.stories[storyIndex] ?? null;
   const activeStoryId = activeStory?.id ?? null;
 
-  useEffect(() => {
-    setReactions(activeStory?.reactions ?? {});
-  }, [activeStoryId]);
+  const [reactions, setReactions] = useState<Record<string, number>>(
+    () => activeStory?.reactions ?? {}
+  );
 
   const durationMs = useMemo(() => {
     if (!activeStory) return 6000;

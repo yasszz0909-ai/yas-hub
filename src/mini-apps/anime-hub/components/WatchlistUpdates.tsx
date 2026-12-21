@@ -94,9 +94,16 @@ interface WatchlistUpdatesProps {
 
 export default function WatchlistUpdates({ onSelectAnime }: WatchlistUpdatesProps) {
   const lib = useLibrary();
-  const [notifications, setNotifications] = useState<StoredNotification[]>([]);
+  const [notifications, setNotifications] = useState<StoredNotification[]>(() =>
+    readNotifications()
+  );
   const [schedule, setSchedule] = useState<WatchlistUpdateItem[]>([]);
-  const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
+  const [permission, setPermission] = useState<NotificationPermission | "unsupported">(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      return Notification.permission;
+    }
+    return "unsupported";
+  });
 
   const watchlist = lib.library.watchlist;
   const watchKey = watchlist
@@ -105,17 +112,7 @@ export default function WatchlistUpdates({ onSelectAnime }: WatchlistUpdatesProp
     .join("|");
 
   useEffect(() => {
-    setNotifications(readNotifications());
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPermission(Notification.permission);
-    } else {
-      setPermission("unsupported");
-    }
-  }, []);
-
-  useEffect(() => {
     if (!watchKey) {
-      setSchedule([]);
       return;
     }
     let cancelled = false;

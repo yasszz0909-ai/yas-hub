@@ -42,11 +42,7 @@ function saveReminders(set: Set<number>) {
 export default function ReleaseSchedule({ onSelectAnime }: ReleaseScheduleProps) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [items, setItems] = useState<ScheduleItem[]>([]);
-  const [reminders, setReminders] = useState<Set<number>>(new Set());
-
-  useEffect(() => {
-    setReminders(loadReminders());
-  }, []);
+  const [reminders, setReminders] = useState<Set<number>>(loadReminders);
 
   useEffect(() => {
     let active = true;

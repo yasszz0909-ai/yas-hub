@@ -44,44 +44,40 @@ export default function PersonalRecommendations({
 
   useEffect(() => {
     const genres = seedKey ? seedKey.split("|") : [];
-    if (historyIds.length === 0 && genres.length === 0) {
-      setItems([]);
-      setLoading(false);
-      return;
-    }
+    if (historyIds.length === 0 && genres.length === 0) return;
 
     let active = true;
-    setLoading(true);
-    const exclude = Array.from(
-      new Set([
-        ...historyIds,
-        ...(typeof seedAnimeId === "number" ? [seedAnimeId] : []),
-        ...(excludeKey ? excludeKey.split(",").map(Number).filter(Number.isFinite) : []),
-      ])
-    );
+    (async () => {
+      setLoading(true);
+      const exclude = Array.from(
+        new Set([
+          ...historyIds,
+          ...(typeof seedAnimeId === "number" ? [seedAnimeId] : []),
+          ...(excludeKey ? excludeKey.split(",").map(Number).filter(Number.isFinite) : []),
+        ])
+      );
 
-    fetch("/api/anime-hub/recommendations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        historyIds,
-        genres,
-        excludeIds: exclude,
-        limit,
-      }),
-      cache: "no-store",
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((payload: { items?: Anime[] } | null) => {
+      try {
+        const res = await fetch("/api/anime-hub/recommendations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            historyIds,
+            genres,
+            excludeIds: exclude,
+            limit,
+          }),
+          cache: "no-store",
+        });
+        const payload = res.ok ? await res.json() : null;
         if (!active) return;
         setItems(Array.isArray(payload?.items) ? payload.items : []);
-      })
-      .catch(() => {
+      } catch {
         if (active) setItems([]);
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    })();
 
     return () => {
       active = false;
