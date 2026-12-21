@@ -13,7 +13,7 @@ import {
   ServiceWorkerRegistrar,
 } from "@/components/pwa/PWAControls";
 import { FloatingNav } from "@/components/navigation/FloatingNav";
-import Mascot from "@/components/mascot/Mascot";
+import { Mascot } from "@/components/mascot/Mascot";
 
 const AUTH_ROUTES = ["/login", "/signup", "/verifikasi-email"];
 
@@ -38,7 +38,7 @@ export default function DrawerState({
             </main>
             <ServiceWorkerRegistrar />
             {!isAuthRoute && <FloatingNav userRole={null} />}
-            {!isAuthRoute && <Mascot />}
+            {!isAuthRoute && <Mascot userRole={null} />}
             {!isAuthRoute && <ScrollToTop />}
             <OfflineIndicator />
           </div>
