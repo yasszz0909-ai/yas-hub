@@ -89,6 +89,7 @@ export interface CharacterDefinition {
   id: string;
   name: string;
   svg: string;
+  imageUrl?: string;
   viewBox: string;
   width: number;
   height: number;

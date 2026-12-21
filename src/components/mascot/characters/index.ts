@@ -9,50 +9,77 @@ const YOKO_SVG = `
 <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="yoko-hairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f472b6" />
-      <stop offset="100%" stop-color="#ec4899" />
+      <stop offset="0%" stop-color="#fbcfe8" />
+      <stop offset="55%" stop-color="#f472b6" />
+      <stop offset="100%" stop-color="#db2777" />
     </linearGradient>
     <linearGradient id="yoko-skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#fcd34d" />
-      <stop offset="100%" stop-color="#fbbf24" />
+      <stop offset="0%" stop-color="#fff1e6" />
+      <stop offset="100%" stop-color="#fbd3b6" />
     </linearGradient>
     <linearGradient id="yoko-eyeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#22d3ee" />
-      <stop offset="100%" stop-color="#0891b2" />
+      <stop offset="0%" stop-color="#a78bfa" />
+      <stop offset="55%" stop-color="#6366f1" />
+      <stop offset="100%" stop-color="#4338ca" />
+    </linearGradient>
+    <linearGradient id="yoko-dressGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#dbeafe" />
     </linearGradient>
   </defs>
-  <!-- Hair back -->
-  <path d="M55 60 Q40 80 45 120 Q50 140 70 145 Q90 150 110 140 Q130 130 145 100 Q155 80 150 60 Q140 40 110 35 Q90 30 70 45 Q60 50 55 60 Z" fill="url(#yoko-hairGrad)" />
-  <!-- Face -->
-  <path d="M70 50 Q70 30 95 30 Q120 30 120 50 Q120 70 100 90 Q80 70 70 50 Z" fill="url(#yoko-skinGrad)" />
-  <!-- Neck -->
-  <path d="M85 90 Q90 100 90 115 Q85 120 80 120 Q75 110 80 95 Z" fill="url(#yoko-skinGrad)" />
+  <!-- Long hair back -->
+  <path d="M100 14 C52 14 28 50 30 96 C31 130 42 160 58 170 C67 175 76 161 80 150 L120 150 C124 161 133 175 142 170 C158 160 169 130 170 96 C172 50 148 14 100 14 Z" fill="url(#yoko-hairGrad)" />
+  <!-- Chibi head -->
+  <ellipse cx="100" cy="88" rx="50" ry="48" fill="url(#yoko-skinGrad)" />
+  <!-- Bangs -->
+  <path d="M50 80 C52 42 74 24 100 24 C126 24 148 42 150 80 C140 62 132 54 126 50 C122 65 115 74 106 78 C110 62 108 50 103 44 C96 62 82 75 62 80 C68 67 72 58 75 52 C65 62 57 71 50 80 Z" fill="url(#yoko-hairGrad)" />
+  <!-- Side locks -->
+  <path d="M48 78 C43 104 45 134 58 151 C56 128 58 104 66 86 Z" fill="url(#yoko-hairGrad)" />
+  <path d="M152 78 C157 104 155 134 142 151 C144 128 142 104 134 86 Z" fill="url(#yoko-hairGrad)" />
+  <!-- Hair shine -->
+  <path d="M72 38 C82 30 94 28 102 28" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.55" />
   <!-- Left eye -->
-  <ellipse cx="80" cy="65" rx="12" ry="14" fill="#1e1b4b" />
-  <circle cx="82" cy="62" r="6" fill="url(#yoko-eyeGrad)" />
-  <circle cx="84" cy="63" r="2.5" fill="white" />
+  <ellipse cx="78" cy="95" rx="16" ry="19" fill="#2e1065" />
+  <circle cx="79" cy="97" r="12" fill="url(#yoko-eyeGrad)" />
+  <circle cx="79" cy="97" r="5" fill="#1e1b4b" />
+  <circle cx="73" cy="88" r="5" fill="#ffffff" />
+  <circle cx="85" cy="103" r="2.5" fill="#ffffff" opacity="0.9" />
   <!-- Right eye -->
-  <ellipse cx="120" cy="65" rx="12" ry="14" fill="#1e1b4b" />
-  <circle cx="118" cy="62" r="6" fill="url(#yoko-eyeGrad)" />
-  <circle cx="116" cy="63" r="2.5" fill="white" />
+  <ellipse cx="122" cy="95" rx="16" ry="19" fill="#2e1065" />
+  <circle cx="121" cy="97" r="12" fill="url(#yoko-eyeGrad)" />
+  <circle cx="121" cy="97" r="5" fill="#1e1b4b" />
+  <circle cx="115" cy="88" r="5" fill="#ffffff" />
+  <circle cx="127" cy="103" r="2.5" fill="#ffffff" opacity="0.9" />
   <!-- Eyebrows -->
-  <path d="M68 55 Q80 50 92 55" fill="none" stroke="#713f12" stroke-width="3" stroke-linecap="round" />
-  <path d="M108 55 Q120 50 132 55" fill="none" stroke="#713f12" stroke-width="3" stroke-linecap="round" />
-  <!-- Nose -->
-  <path d="M95 75 Q100 78 105 75" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" />
-  <!-- Mouth -->
-  <path d="M90 85 Q100 92 110 85" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round" />
+  <path d="M66 70 Q78 65 90 70" fill="none" stroke="#be185d" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M110 70 Q122 65 134 70" fill="none" stroke="#be185d" stroke-width="2.5" stroke-linecap="round" />
   <!-- Blush -->
-  <circle cx="72" cy="75" r="5" fill="#f472b6" opacity="0.6" />
-  <circle cx="128" cy="75" r="5" fill="#f472b6" opacity="0.6" />
-  <!-- Hair front strands -->
-  <path d="M80 30 Q75 45 80 60 Q85 45 90 60 Q95 45 100 60 Q105 45 110 60 Q115 45 120 60" fill="none" stroke="url(#yoko-hairGrad)" stroke-width="14" stroke-linecap="round" />
-  <!-- Ears -->
-  <path d="M65 70 Q60 80 65 90 Q70 90 70 80 Z" fill="url(#yoko-skinGrad)" />
-  <path d="M135 70 Q140 80 135 90 Q130 90 130 80 Z" fill="url(#yoko-skinGrad)" />
-  <!-- Hair accessory -->
-  <circle cx="100" cy="40" r="6" fill="#fbbf24" />
-  <path d="M94 36 Q100 42 106 36" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" />
+  <ellipse cx="62" cy="112" rx="10" ry="5" fill="#fb7185" opacity="0.55" />
+  <ellipse cx="138" cy="112" rx="10" ry="5" fill="#fb7185" opacity="0.55" />
+  <!-- Mouth -->
+  <path d="M92 117 Q100 126 108 117 Q100 121 92 117 Z" fill="#fb7185" stroke="#e11d48" stroke-width="2" stroke-linejoin="round" />
+  <!-- Chibi body (sailor dress) -->
+  <path d="M82 132 C82 128 118 128 118 132 L128 172 C128 179 72 179 72 172 Z" fill="url(#yoko-dressGrad)" stroke="#bfdbfe" stroke-width="2" />
+  <!-- Collar -->
+  <path d="M82 132 L100 148 L118 132 L112 154 L88 154 Z" fill="#4f46e5" />
+  <!-- Bow -->
+  <path d="M100 154 L87 147 L87 162 Z" fill="#f43f5e" />
+  <path d="M100 154 L113 147 L113 162 Z" fill="#f43f5e" />
+  <circle cx="100" cy="154" r="4" fill="#fb7185" />
+  <!-- Arms -->
+  <ellipse cx="65" cy="148" rx="8" ry="16" transform="rotate(18 65 148)" fill="url(#yoko-skinGrad)" />
+  <ellipse cx="135" cy="148" rx="8" ry="16" transform="rotate(-18 135 148)" fill="url(#yoko-skinGrad)" />
+  <!-- Legs and shoes -->
+  <rect x="86" y="176" width="10" height="16" rx="5" fill="url(#yoko-skinGrad)" />
+  <rect x="104" y="176" width="10" height="16" rx="5" fill="url(#yoko-skinGrad)" />
+  <ellipse cx="91" cy="193" rx="9" ry="5" fill="#be123c" />
+  <ellipse cx="109" cy="193" rx="9" ry="5" fill="#be123c" />
+  <!-- Hair ornament -->
+  <g transform="translate(148 46)">
+    <ellipse cx="-7" cy="0" rx="7" ry="5" fill="#f43f5e" />
+    <ellipse cx="7" cy="0" rx="7" ry="5" fill="#f43f5e" />
+    <circle cx="0" cy="0" r="5" fill="#fb7185" />
+  </g>
 </svg>
 `;
 
@@ -146,8 +173,9 @@ const CHIBI_SVG = `
 export const CHARACTERS: Record<string, CharacterDefinition> = {
   "yh-anime-girl": {
     id: "yh-anime-girl",
-    name: "Yoko (Anime Girl)",
+    name: "Kanna (Kobayashi-san Chi no Maid Dragon)",
     svg: YOKO_SVG,
+    imageUrl: "/mascot/kanna.png",
     viewBox: "0 0 200 200",
     width: 200,
     height: 200,

@@ -15,41 +15,28 @@ interface MascotDisplayProps {
   flipped: boolean;
 }
 
-const SIZE_MAP = {
-  small: { width: 80, height: 80 },
-  medium: { width: 120, height: 120 },
-  large: { width: 160, height: 160 },
-};
-
 export function MascotDisplay({
   character,
-  animation,
-  physics,
-  size,
-  opacity,
   flipped,
 }: MascotDisplayProps) {
-  const dims = SIZE_MAP[size];
-
-  // Calculate position from physics
-  const style = {
-    left: physics.x,
-    top: physics.y,
-    width: dims.width,
-    height: dims.height,
-    opacity,
-    transform: flipped ? "scaleX(-1)" : "scaleX(1)",
-  };
-
   return (
     <div
-      style={style}
-      className="absolute pointer-events-none z-[60]"
+      style={{ transform: flipped ? "scaleX(-1)" : "scaleX(1)" }}
+      className="w-full h-full pointer-events-none"
     >
-      <div
-        dangerouslySetInnerHTML={{ __html: character.svg }}
-        className="w-full h-full"
-      />
+      {character.imageUrl ? (
+        <img
+          src={character.imageUrl}
+          alt={character.name}
+          draggable={false}
+          className="w-full h-full object-contain select-none"
+        />
+      ) : (
+        <div
+          className="w-full h-full"
+          dangerouslySetInnerHTML={{ __html: character.svg }}
+        />
+      )}
     </div>
   );
 }

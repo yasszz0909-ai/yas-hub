@@ -54,7 +54,7 @@ export function SettingsPanel({
 
   return (
     <div
-      className="fixed z-[60] bottom-6 left-6 w-64 bg-[var(--yh-bg-card)] border border-[var(--yh-border-surface)] rounded-[var(--yh-radius-card)] shadow-[var(--yh-shadow-card)] p-4"
+      className="fixed z-[60] bottom-6 left-6 w-64 pointer-events-auto bg-[var(--yh-bg-card)] border border-[var(--yh-border-surface)] rounded-[var(--yh-radius-card)] shadow-[var(--yh-shadow-card)] p-4"
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold text-[var(--yh-text-primary)]">
@@ -88,10 +88,19 @@ export function SettingsPanel({
               }`}
               title={char.name}
             >
-              <div
-                dangerouslySetInnerHTML={{ __html: char.svg }}
-                className="w-8 h-8"
-              />
+              {char.imageUrl ? (
+                <img
+                  src={char.imageUrl}
+                  alt={char.name}
+                  draggable={false}
+                  className="w-8 h-8 object-contain select-none"
+                />
+              ) : (
+                <div
+                  dangerouslySetInnerHTML={{ __html: char.svg }}
+                  className="w-8 h-8"
+                />
+              )}
             </button>
           ))}
         </div>

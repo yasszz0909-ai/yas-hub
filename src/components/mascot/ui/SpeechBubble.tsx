@@ -30,10 +30,10 @@ export function SpeechBubble({
 
   return (
     <div
-      className="absolute pointer-events-none"
+      className="fixed z-[70] pointer-events-none"
       style={{
-        left: x - dims.width / 2,
-        top: y - dims.height - 20,
+        left: x + 40 - dims.width / 2,
+        top: y - dims.height - 12,
         width: dims.width,
       }}
     >

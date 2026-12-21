@@ -28,8 +28,11 @@ export function ContextMenu({
 
   return (
     <div
-      className="absolute z-[70] bg-[var(--yh-bg-card)] border border-[var(--yh-border-surface)] rounded-[var(--yh-radius-card)] shadow-[var(--yh-shadow-card)] p-1"
-      style={{ left: x, top: y }}
+      className="fixed z-[70] pointer-events-auto bg-[var(--yh-bg-card)] border border-[var(--yh-border-surface)] rounded-[var(--yh-radius-card)] shadow-[var(--yh-shadow-card)] p-1"
+      style={{
+        left: Math.min(x, typeof window === "undefined" ? x : window.innerWidth - 220),
+        top: Math.min(y, typeof window === "undefined" ? y : window.innerHeight - 190),
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="px-2 py-1">
