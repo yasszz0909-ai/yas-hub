@@ -21,6 +21,7 @@ interface KitsuAnimeAttributes {
   endDate?: string | null;
   status?: string | null;
   episodeCount?: number | null;
+  episodeLength?: number | null;
   averageRating?: string | null;
   subtype?: string | null;
   posterImage?: { large?: string | null; medium?: string | null; small?: string | null } | null;
@@ -92,6 +93,7 @@ export function mapKitsuAnime(resource: {
     status: normalizeKitsuStatus(attrs.status),
     statusLabel: attrs.status || undefined,
     episodes: positiveNumber(attrs.episodeCount),
+    duration: positiveNumber(attrs.episodeLength),
     year,
     score,
     format: attrs.subtype || undefined,

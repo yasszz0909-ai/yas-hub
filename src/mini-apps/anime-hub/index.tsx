@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchAnimeDetail } from "./services/metadata-service";
+import { getPlayableEntry } from "./catalog/playable-catalog";
 import ExplorePage from "./pages/ExplorePage";
 import AnimeDetailPage from "./pages/AnimeDetailPage";
 import WatchPage from "./pages/WatchPage";
 import SeasonPage from "./pages/SeasonPage";
 import WatchlistUpdates from "./components/WatchlistUpdates";
-import type { Anime, AnimeDetail, PlayableAnime } from "./types";
+import type { Anime, AnimeDetail, MetadataProvider, PlayableAnime } from "./types";
 
 export default function AnimeHubApp() {
   const [currentView, setCurrentView] = useState<
@@ -17,27 +19,129 @@ export default function AnimeHubApp() {
     anime: AnimeDetail;
     playable?: PlayableAnime;
   } | null>(null);
+  const [restoring, setRestoring] = useState(true);
+
+  // Restore last view from URL on refresh.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const view = params.get("view");
+    const provider = params.get("p") as MetadataProvider | null;
+    const idRaw = params.get("id");
+    const id = idRaw ? Number(idRaw) : NaN;
+    const CACHE_KEY = "anime-hub:watch-cache:v1";
+    const readCache = () => {
+      try {
+        const raw = window.sessionStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.provider !== provider || Number(parsed.id) !== id) return null;
+        return parsed as { anime: AnimeDetail; playable?: PlayableAnime };
+      } catch {
+        return null;
+      }
+    };
+
+    if (view === "watch" && provider && Number.isFinite(id) && id > 0) {
+      const cached = readCache();
+      const playable = getPlayableEntry(provider, id) || cached?.playable;
+      fetchAnimeDetail(provider, id)
+        .then((detail) => {
+          const next = { anime: detail, playable };
+          setActiveWatchDetail(next);
+          try { window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({ provider, id, anime: detail, playable })); } catch { /* ignore */ }
+          setCurrentView("watch");
+        })
+        .catch(() => {
+          if (cached?.anime) {
+            setActiveWatchDetail({ anime: cached.anime, playable });
+          } else {
+            const title = params.get("t") || cached?.anime?.title || "";
+            const minimal: AnimeDetail = {
+              id,
+              provider,
+              title,
+              synonyms: [],
+              genres: [],
+              status: "unknown",
+              related: [],
+              studios: [],
+            };
+            setActiveWatchDetail({ anime: minimal, playable });
+          }
+          setCurrentView("watch");
+        })
+        .finally(() => setRestoring(false));
+      return;
+    }
+    if (view === "detail" && provider && Number.isFinite(id) && id > 0) {
+      setSelectedAnime({
+        id,
+        provider,
+        title: params.get("t") || "",
+        synonyms: [],
+        genres: [],
+        status: "unknown",
+      });
+      setCurrentView("detail");
+    }
+    setRestoring(false);
+  }, []);
+
+  const syncUrl = (view: string, extra?: Record<string, string>) => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    params.set("view", view);
+    if (extra) for (const [k, v] of Object.entries(extra)) if (v) params.set(k, v);
+    const url = `${window.location.pathname}?${params.toString()}`;
+    window.history.replaceState(null, "", url);
+  };
 
   const handleSelectAnime = (anime: Anime) => {
     setSelectedAnime(anime);
     setCurrentView("detail");
+    syncUrl("detail", { p: anime.provider, id: String(anime.id), t: anime.title });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleWatch = (anime: AnimeDetail, playable?: PlayableAnime) => {
-    setActiveWatchDetail({ anime, playable });
+    const resolvedPlayable = playable ?? getPlayableEntry(anime.provider, anime.id);
+    setActiveWatchDetail({ anime, playable: resolvedPlayable });
     setCurrentView("watch");
+    syncUrl("watch", { p: anime.provider, id: String(anime.id), t: anime.title });
+    try {
+      window.sessionStorage.setItem(
+        "anime-hub:watch-cache:v1",
+        JSON.stringify({ provider: anime.provider, id: anime.id, anime, playable: resolvedPlayable })
+      );
+    } catch {
+      // Ignore storage errors.
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleBackToExplore = () => {
     setCurrentView("explore");
     setSelectedAnime(null);
+    setActiveWatchDetail(null);
+    syncUrl("explore");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleBackToDetail = () => {
     setCurrentView("detail");
+    if (activeWatchDetail?.anime) {
+      setSelectedAnime({
+        id: activeWatchDetail.anime.id,
+        provider: activeWatchDetail.anime.provider,
+        title: activeWatchDetail.anime.title,
+        synonyms: activeWatchDetail.anime.synonyms,
+        coverImage: activeWatchDetail.anime.coverImage,
+        genres: activeWatchDetail.anime.genres,
+        status: activeWatchDetail.anime.status,
+      });
+      syncUrl("detail", { p: activeWatchDetail.anime.provider, id: String(activeWatchDetail.anime.id), t: activeWatchDetail.anime.title });
+    }
     setActiveWatchDetail(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -47,6 +151,10 @@ export default function AnimeHubApp() {
     setSelectedAnime(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  if (restoring) {
+    return <div className="w-full space-y-6 p-6 text-sm text-[var(--yh-text-secondary)]">Memuat…</div>;
+  }
 
   return (
     <div className="w-full space-y-6">

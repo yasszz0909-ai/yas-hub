@@ -30,11 +30,18 @@ export type SourceName = "Otakudesu" | "Samehadaku" | "Nimegami";
 
 export interface IndexedSourceTitle {
   source: SourceName;
+  /** URL halaman anime di sumber. */
+  id: string;
   /** Judul ter-normalisasi (huruf kecil, hanya a-z dan 0-9). */
   title: string;
   rawTitle: string;
   seasonSig: string;
   bigrams: Map<string, number>;
+}
+
+export interface SourceListing {
+  id: string;
+  title: string;
 }
 
 export interface SourceTitleIndex {
@@ -46,6 +53,7 @@ export interface SourceTitleIndex {
 
 export interface SourceMatch {
   source: SourceName;
+  id: string;
   title: string;
   score: number;
 }
@@ -145,25 +153,30 @@ export function parseOtakudesuSitemapSlugs(xml: string, baseUrl: string): string
   return Array.from(seen);
 }
 
-async function fetchOtakudesuTitles(): Promise<string[]> {
+async function fetchOtakudesuTitles(): Promise<SourceListing[]> {
   const baseUrl = envBaseUrl("OTAKUDESU_BASE_URL", "https://otakudesu.digital");
   const res = await fetchWithTimeout(`${baseUrl}/sitemap.xml`);
   if (!res.ok) throw new Error(`Otakudesu sitemap HTTP ${res.status}`);
   const xml = await res.text();
-  return parseOtakudesuSitemapSlugs(xml, baseUrl).map(titleFromSlug).filter(Boolean);
+  return parseOtakudesuSitemapSlugs(xml, baseUrl)
+    .map((slug) => ({
+      id: `${baseUrl}/anime/${encodeURIComponent(slug)}`,
+      title: titleFromSlug(slug),
+    }))
+    .filter((entry) => Boolean(entry.title));
 }
 
-async function fetchNimegamiTitles(): Promise<string[]> {
+async function fetchNimegamiTitles(): Promise<SourceListing[]> {
   const baseUrl = envBaseUrl("NIMEGAMI_BASE_URL", "https://nimegami.id");
   const res = await fetchWithTimeout(`${baseUrl}/sitemap.xml`);
   if (!res.ok) throw new Error(`Nimegami sitemap HTTP ${res.status}`);
   const xml = await res.text();
   return parseNimegamiSitemap(xml, baseUrl)
-    .map((entry) => entry.title)
-    .filter(Boolean);
+    .map((entry) => ({ id: entry.url, title: entry.title }))
+    .filter((entry) => Boolean(entry.title));
 }
 
-async function fetchSamehadakuTitles(): Promise<string[]> {
+async function fetchSamehadakuTitles(): Promise<SourceListing[]> {
   const baseUrl = envBaseUrl("SAMEHADAKU_BASE_URL", "https://v1.samehadaku.si");
   const fields = "link,title";
   const first = await fetchWithTimeout(
@@ -189,21 +202,21 @@ async function fetchSamehadakuTitles(): Promise<string[]> {
     );
     pages.push(...rest);
   }
-  const titles: string[] = [];
+  const titles: SourceListing[] = [];
   for (const page of pages) {
     if (!Array.isArray(page)) continue;
-    for (const item of page as Array<{ title?: { rendered?: string } }>) {
+    for (const item of page as Array<{ link?: string; title?: { rendered?: string } }>) {
       const title = decodeHtmlTitle(item?.title?.rendered ?? "");
-      if (title) titles.push(title);
+      if (title && item?.link) titles.push({ id: item.link, title });
     }
   }
   return titles;
 }
 
 function buildIndex(sources: {
-  otakudesu: string[];
-  samehadaku: string[];
-  nimegami: string[];
+  otakudesu: SourceListing[];
+  samehadaku: SourceListing[];
+  nimegami: SourceListing[];
 }): SourceTitleIndex {
   const entries: IndexedSourceTitle[] = [];
   const exact = new Map<string, IndexedSourceTitle>();
@@ -213,19 +226,20 @@ function buildIndex(sources: {
     nimegami: sources.nimegami.length,
   };
 
-  const groups: Array<[SourceName, string[]]> = [
+  const groups: Array<[SourceName, SourceListing[]]> = [
     ["Otakudesu", sources.otakudesu],
     ["Samehadaku", sources.samehadaku],
     ["Nimegami", sources.nimegami],
   ];
   for (const [source, titles] of groups) {
-    for (const rawTitle of titles) {
-      const normalized = normalizeTitle(rawTitle);
+    for (const listing of titles) {
+      const normalized = normalizeTitle(listing.title);
       if (!normalized || exact.has(normalized)) continue;
       const entry: IndexedSourceTitle = {
         source,
+        id: listing.id,
         title: normalized,
-        rawTitle,
+        rawTitle: listing.title,
         seasonSig: seasonSignature(normalized),
         bigrams: bigrams(normalized),
       };
@@ -246,7 +260,7 @@ async function buildIndexFromRemote(): Promise<SourceTitleIndex> {
     fetchSamehadakuTitles(),
     fetchNimegamiTitles(),
   ]);
-  const pick = (result: PromiseSettledResult<string[]>): string[] =>
+  const pick = (result: PromiseSettledResult<SourceListing[]>): SourceListing[] =>
     result.status === "fulfilled" ? result.value : [];
   return buildIndex({
     otakudesu: pick(otakuRes),
@@ -293,7 +307,7 @@ export function matchSourceTitle(
   );
   for (const query of queries) {
     const hit = index.exact.get(query);
-    if (hit) return { source: hit.source, title: hit.rawTitle, score: 1 };
+    if (hit) return { source: hit.source, id: hit.id, title: hit.rawTitle, score: 1 };
   }
 
   let best: SourceMatch | null = null;
@@ -312,9 +326,11 @@ export function matchSourceTitle(
       let score = similarityFromBigrams(query, queryBigrams, entry.title, entry.bigrams);
       if (score < 0.3) continue;
       // Musim/bagian berbeda adalah anime yang berbeda.
-      if (querySig !== entry.seasonSig) score *= 0.45;
+      if (querySig !== entry.seasonSig) {
+        score *= querySig === "" || entry.seasonSig === "" ? 0.8 : 0.45;
+      }
       if (!best || score > best.score) {
-        best = { source: entry.source, title: entry.rawTitle, score };
+        best = { source: entry.source, id: entry.id, title: entry.rawTitle, score };
       }
     }
     if (best && best.score >= MATCH_GOOD_ENOUGH) break;

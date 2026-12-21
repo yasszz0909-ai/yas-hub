@@ -30,6 +30,10 @@ interface JikanAnime {
   score?: number | null;
   type?: string | null;
   url?: string | null;
+  duration?: string | null;
+  season?: string | null;
+  trailer?: { youtube_id?: string | null; url?: string | null } | null;
+  studios?: Array<{ name?: string | null }> | null;
 }
 
 export class JikanRequestError extends Error {
@@ -84,12 +88,23 @@ export function mapJikanAnime(item: JikanAnime): Anime | null {
     status: normalizeJikanStatus(item.status),
     statusLabel: item.status || undefined,
     episodes: toFiniteNumber(item.episodes),
+    duration: (() => {
+      const m = item.duration?.match(/(\d+)\s*min/i);
+      return m ? Number(m[1]) : undefined;
+    })(),
+    season: item.season || undefined,
     year,
     // Jikan scores are 0-10; AnimeHub stores scores on a 0-100 scale like AniList.
     score: (() => {
       const raw = toFiniteNumber(item.score);
       return raw === undefined ? undefined : Math.round(raw * 10);
     })(),
+    trailer: item.trailer?.youtube_id
+      ? `https://www.youtube.com/watch?v=${item.trailer.youtube_id}`
+      : item.trailer?.url || undefined,
+    studios: Array.isArray(item.studios)
+      ? item.studios.map((s) => s?.name).filter((n): n is string => typeof n === "string" && n.trim() !== "")
+      : undefined,
     format: item.type || undefined,
     siteUrl: item.url || undefined,
   };

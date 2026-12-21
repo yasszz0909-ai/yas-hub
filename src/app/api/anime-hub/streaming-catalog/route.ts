@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchAniListList } from "@/mini-apps/anime-hub/providers/metadata/anilist";
-import { getPlayableEntry, isPlayable } from "@/mini-apps/anime-hub/catalog/playable-catalog";
-import { getSourceTitleIndex, matchSourceTitle } from "@/lib/anime-stream/catalog-index";
+import { isAnimePlayable } from "@/mini-apps/anime-hub/services/metadata-service";
 import type { AnimeListSort } from "@/mini-apps/anime-hub/services/metadata-service";
 
 export const dynamic = "force-dynamic";
@@ -9,13 +8,10 @@ export const dynamic = "force-dynamic";
 const TARGET_ITEMS = 24;
 const MAX_SCAN_PAGES = 4;
 
-/** Cache hasil cocok/tidak per ID AniList; judul AniList tidak berubah. */
-const matchCache = new Map<number, boolean>();
-
 /**
- * Katalog khusus judul yang tersedia di sumber streaming Sub Indo.
+ * Katalog khusus judul yang sudah terverifikasi bisa diputar.
  * Memindai halaman AniList dari cursor `page`, lalu hanya mengembalikan item
- * yang judulnya cocok dengan indeks Otakudesu/Samehadaku/Nimegami.
+ * yang streamnya sudah terverifikasi.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -49,7 +45,6 @@ export async function GET(request: NextRequest) {
       yearFilter = new Date().getFullYear();
     }
 
-    const index = await getSourceTitleIndex();
     let apiPage = cursor;
     let hasNextPage = true;
     const items: Array<Record<string, unknown>> = [];
@@ -74,19 +69,8 @@ export async function GET(request: NextRequest) {
       for (const item of result.items) {
         // Anime yang belum rilis belum punya episode untuk ditonton.
         if (item.status === "upcoming") continue;
-        const staticPlayable = isPlayable(getPlayableEntry(item.provider, item.id));
-        let matched = index.entries.length > 0 ? matchCache.get(item.id) : undefined;
-        if (matched === undefined) {
-          matched = Boolean(
-            matchSourceTitle([item.title, item.titleEnglish, ...item.synonyms], index)
-          );
-          if (index.entries.length > 0) {
-            if (matchCache.size >= 5000) matchCache.clear();
-            matchCache.set(item.id, matched);
-          }
-        }
-        if (matched || staticPlayable) {
-          items.push({ ...item, playable: true });
+        if (isAnimePlayable(item.provider, item.id)) {
+          items.push({ ...item, playable: true, streamingStatus: "available" });
         }
       }
     }

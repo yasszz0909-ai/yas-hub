@@ -11,7 +11,12 @@ import {
   getPlaylistVideoCount,
   getSourceCounts,
   playableByAnimeId,
+  RESOLVER_PLAYABLE_IDS,
+  RESOLVER_VERIFIED_IDS,
 } from "./streaming-sources.ts";
+
+const RESOLVER_MATCHED_SET = new Set<number>(RESOLVER_PLAYABLE_IDS);
+const RESOLVER_VERIFIED_SET = new Set<number>(RESOLVER_VERIFIED_IDS);
 
 export type VerificationState = "verified" | "pending" | "blocked" | "not_tested";
 
@@ -95,17 +100,37 @@ export function getStreamingStatus(
 export function getStreamingStatusForAnime(
   anime: Pick<Anime, "provider" | "id">
 ): AnimeStreamingStatus {
-  return getStreamingStatus(anime.provider, anime.id);
+  const status = getStreamingStatus(anime.provider, anime.id);
+  if (status === "available" || status === "pending") return status;
+  if (RESOLVER_VERIFIED_SET.has(anime.id)) return "available";
+  if (RESOLVER_MATCHED_SET.has(anime.id)) return "matched";
+  return "unavailable";
 }
 
-/** ID anime yang memiliki minimal 1 sumber streaming. */
+/** True bila judul sudah diverifikasi benar-benar mengembalikan stream. */
+export function isResolverVerified(providerAnimeId: number): boolean {
+  return RESOLVER_VERIFIED_SET.has(providerAnimeId);
+}
+
+/** ID anime yang memiliki minimal 1 sumber streaming terverifikasi. */
 export function getVerifiedCatalogIds(): number[] {
-  return getAllPlayableAnimeIds();
+  return Array.from(
+    new Set([
+      ...getAllPlayableAnimeIds(),
+      ...RESOLVER_VERIFIED_IDS,
+    ])
+  );
+}
+
+/** ID anime yang judulnya cocok dengan sumber, tetapi stream belum diverifikasi. */
+export function getMatchedCatalogIds(): number[] {
+  return RESOLVER_PLAYABLE_IDS.filter((id) => !RESOLVER_VERIFIED_SET.has(id));
 }
 
 /** Label status streaming. */
 export const STREAMING_STATUS_LABELS: Record<AnimeStreamingStatus, string> = {
-  available: "Tersedia",
+  available: "Terverifikasi",
+  matched: "Cocok (Belum Diverifikasi)",
   pending: "Menunggu Verifikasi",
   unavailable: "Belum Tersedia untuk Streaming",
 };

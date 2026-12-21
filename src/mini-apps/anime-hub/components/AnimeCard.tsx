@@ -25,6 +25,16 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
         : anime.status === "completed"
           ? "bg-slate-600"
           : "bg-slate-600";
+  const streamLabel =
+    anime.streamingStatus === "available"
+      ? "Terverifikasi"
+      : anime.streamingStatus === "matched"
+        ? "Cocok (Belum Diverifikasi)"
+        : null;
+  const streamColor =
+    anime.streamingStatus === "available"
+      ? "bg-emerald-600"
+      : "bg-amber-600";
 
   return (
     <button
@@ -65,6 +75,13 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
             .filter(Boolean)
             .join(" · ") || "Info belum tersedia"}
         </span>
+        {streamLabel && (
+          <span
+            className={`mt-1 inline-flex w-fit items-center rounded-[var(--yh-radius-pill)] ${streamColor} px-2 py-0.5 text-[10px] font-semibold text-white`}
+          >
+            {streamLabel}
+          </span>
+        )}
       </div>
     </button>
   );

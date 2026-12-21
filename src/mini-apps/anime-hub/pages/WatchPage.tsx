@@ -33,10 +33,28 @@ export default function WatchPage({
   const lastHistoryAtRef = useRef(0);
   const historyRecordedForRef = useRef("");
   const [playlistVideoIds, setPlaylistVideoIds] = useState<string[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [episode, setEpisode] = useState(1);
+  const [activeIndex, setActiveIndex] = useState(() => {
+    if (typeof window === "undefined") return 0;
+    const ai = new URLSearchParams(window.location.search).get("ai");
+    const n = ai ? Number(ai) : NaN;
+    return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : 0;
+  });
+  const [episode, setEpisode] = useState(() => {
+    if (typeof window === "undefined") return 1;
+    const ep = new URLSearchParams(window.location.search).get("ep");
+    const n = ep ? Number(ep) : NaN;
+    return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 1;
+  });
   const [streamEpisodes, setStreamEpisodes] = useState<number[]>([]);
   const [playerLoaded, setPlayerLoaded] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    params.set("ep", String(episode));
+    params.set("ai", String(activeIndex));
+    window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
+  }, [episode, activeIndex]);
   const [autoNext, setAutoNext] = useState(() => {
     if (typeof window === "undefined") return true;
     try {

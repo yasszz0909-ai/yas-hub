@@ -784,6 +784,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       try {
         const params = new URLSearchParams({ title, episode: String(episode) });
         if (malId) params.set("malId", String(malId));
+        if (animeId) params.set("animeId", String(animeId));
         for (const alt of titlesKey ? titlesKey.split("|") : []) {
           if (alt && alt !== title) params.append("alt", alt);
         }
@@ -829,7 +830,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     return () => {
       cancelled = true;
     };
-  }, [title, titleKey, episode, malId, titlesKey, catalogKey]);
+  }, [title, titleKey, episode, malId, animeId, titlesKey, catalogKey]);
 
   // Initialize player when source changes
   const activeSourceKey = activeSource

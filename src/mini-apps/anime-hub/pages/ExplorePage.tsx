@@ -181,8 +181,8 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
           status: "error",
           error:
             error instanceof Error
-              ? `Gagal memuat metadata dari AniList GraphQL API: ${error.message}`
-              : "Gagal memuat metadata dari AniList GraphQL API.",
+              ? `Gagal memuat metadata: ${error.message}`
+              : "Gagal memuat metadata.",
         }));
       }
     } finally {
@@ -360,7 +360,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
       )}
 
       {catalog.status === "error" && (
-        <SectionError message={catalog.error || "Gagal memuat metadata dari AniList GraphQL API."} onRetry={retry} />
+        <SectionError message={catalog.error || "Gagal memuat metadata."} onRetry={retry} />
       )}
 
       {catalog.status === "ready" && visibleItems.length === 0 && (
@@ -370,7 +370,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
           </p>
           {streamingOnly && (
             <p className="mt-1 text-xs text-[var(--yh-text-secondary)]">
-              Coba nonaktifkan &quot;Hanya streaming tersedia&quot; untuk melihat semua katalog AniList.
+              Coba nonaktifkan &quot;Hanya streaming tersedia&quot; untuk melihat semua katalog.
             </p>
           )}
         </div>
@@ -396,7 +396,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
               <div className="relative flex flex-col gap-3 p-5 text-white sm:p-7">
                 <span className="inline-flex w-fit items-center gap-1 rounded-[var(--yh-radius-pill)] bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  {LIST_LABELS[listKind]} di AniList
+                  {LIST_LABELS[listKind]}
                 </span>
                 <h2 id="anime-hero-heading" className="text-xl font-bold sm:text-2xl">
                   {heroAnime.title}
@@ -429,7 +429,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
                 Katalog Anime
               </h2>
               <span className="text-xs text-[var(--yh-text-muted)]">
-                {visibleItems.length} judul dari AniList
+                {visibleItems.length} judul
               </span>
             </div>
 
@@ -468,7 +468,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
             </div>
 
             <p className="text-xs text-[var(--yh-text-secondary)]">
-              Metadata dari AniList GraphQL API. Badge warna pada kartu menunjukkan status tayang:
+              Badge warna pada kartu menunjukkan status tayang:
               Coming Soon, On Going, atau Completed. Aktifkan
               &quot;Hanya streaming tersedia&quot; untuk menjelajah ribuan judul yang bisa ditonton.
             </p>
@@ -598,8 +598,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
 
       <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
         <Star className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Metadata berasal dari AniList GraphQL API. Status tayang ditandai dengan badge warna
-        pada setiap kartu.
+        Status tayang ditandai dengan badge warna pada setiap kartu.
       </p>
     </div>
   );

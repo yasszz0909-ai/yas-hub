@@ -4,7 +4,6 @@ import {
   fetchAniListList,
 } from "@/mini-apps/anime-hub/providers/metadata/anilist";
 import { isAnimePlayable } from "@/mini-apps/anime-hub/services/metadata-service";
-import { getSourceTitleIndex, matchSourceTitle } from "@/lib/anime-stream/catalog-index";
 import type { Anime } from "@/mini-apps/anime-hub/types";
 
 export const dynamic = "force-dynamic";
@@ -98,13 +97,9 @@ export async function POST(request: NextRequest) {
       .sort((a, b) => b.score - a.score)
       .slice(0, limit);
 
-    const index = await getSourceTitleIndex();
     const items = ranked.map(({ item }) => ({
       ...item,
-      playable:
-        item.status !== "upcoming" &&
-        (isAnimePlayable(item.provider, item.id) ||
-          Boolean(matchSourceTitle([item.title, item.titleEnglish, ...item.synonyms], index))),
+      playable: item.status !== "upcoming" && isAnimePlayable(item.provider, item.id),
     }));
 
     return NextResponse.json({ items, genres: topGenres });

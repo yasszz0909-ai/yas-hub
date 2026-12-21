@@ -1,6 +1,26 @@
-export type MetadataProvider = "anilist" | "jikan";
+export type MetadataProvider = "anilist" | "jikan" | "kitsu" | "tmdb";
 
-export type AnimeStreamingStatus = "available" | "pending" | "unavailable";
+export type AnimeStreamingStatus = "available" | "matched" | "pending" | "unavailable";
+
+export interface AnimeEpisode {
+  /** Nomor episode (1-based). */
+  number: number;
+  /** Judul episode (opsional). */
+  title?: string;
+  /** Tanggal rilis ISO (opsional). */
+  releaseDate?: string;
+  /** Durasi dalam menit (opsional). */
+  duration?: number;
+}
+
+export interface ReleaseScheduleEntry {
+  /** Hari rilis (mis. "Monday" atau "Senin"). */
+  day: string;
+  /** Jam rilis (mis. "14:30"). */
+  hour: string;
+  /** Zona waktu (mis. "Asia/Jakarta"). */
+  timezone?: string;
+}
 
 export interface Anime {
   /** Numeric id from the source provider (AniList id or MyAnimeList id for Jikan). */
@@ -24,9 +44,23 @@ export interface Anime {
   /** AniList popularity count. Undefined for Jikan. */
   popularity?: number;
   format?: string;
+  /** Durasi per episode dalam menit (jika tersedia). */
+  duration?: number;
+  /** Musim rilis: WINTER | SPRING | SUMMER | FALL (jika tersedia). */
+  season?: string;
+  /** URL trailer (YouTube atau situs) (opsional). */
+  trailer?: string;
+  /** Studio produksi (jika tersedia). */
+  studios?: string[];
+  /** Daftar episode (jika tersedia dari sumber metadata). */
+  episodesList?: AnimeEpisode[];
+  /** Jadwal rilis (jika tersedia). */
+  releaseSchedule?: ReleaseScheduleEntry[];
   siteUrl?: string;
   /** Diisi API katalog: true bila judul cocok dengan sumber streaming aktif. */
   playable?: boolean;
+  /** Status streaming: tersedia (terverifikasi), matched (judul cocok, belum diverifikasi), atau unavailable. */
+  streamingStatus?: AnimeStreamingStatus;
 }
 
 export interface RelatedAnime {

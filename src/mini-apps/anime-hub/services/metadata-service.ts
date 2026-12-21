@@ -20,8 +20,10 @@ import {
   fetchAniListList,
 } from "../providers/metadata/anilist";
 import { fetchJikanDetail, fetchJikanList } from "../providers/metadata/jikan";
-import { fetchKitsuList } from "../providers/metadata/kitsu";
-import { getVerifiedCatalogIds, getVerifiedPlayableEntry } from "../catalog/playable-catalog";
+import { fetchKitsuList, fetchKitsuDetail } from "../providers/metadata/kitsu";
+import { isTmdbEnabled, searchTmdbAnime, fetchTmdbDetail } from "../providers/metadata/tmdb";
+import { mergeAnimeMetadata } from "./metadata-merge";
+import { getVerifiedCatalogIds, getVerifiedPlayableEntry, isResolverVerified } from "../catalog/playable-catalog";
 
 /**
  * Metadata service: AniList primary, Jikan fallback, Kitsu third fallback,
@@ -177,7 +179,7 @@ export function getPlayableCatalogIds(): number[] {
  * Periksa apakah sebuah anime memiliki sumber streaming yang terverifikasi dan dapat diputar.
  */
 export function isAnimePlayable(provider: MetadataProvider, id: number): boolean {
-  return Boolean(getVerifiedPlayableEntry(provider, id));
+  return Boolean(getVerifiedPlayableEntry(provider, id)) || isResolverVerified(id);
 }
 
 export function fetchTrendingAnime(page = 1, perPage = 24): Promise<AnimeListResult> {
@@ -284,6 +286,58 @@ export function hasActiveFilters(filters: AnimeListFilters): boolean {
   return Boolean(filters.query?.trim() || filters.genre || filters.status || filters.year);
 }
 
+async function enrichAniListDetail(detail: AnimeDetail): Promise<AnimeDetail> {
+  // Only attempt enrichment when at least one complement-worthy field is missing.
+  const needsEnrichment =
+    detail.duration === undefined ||
+    !detail.trailer ||
+    !detail.studios ||
+    detail.studios.length === 0 ||
+    !detail.episodesList ||
+    !detail.releaseSchedule ||
+    !detail.bannerImage;
+  if (!needsEnrichment) return detail;
+
+  let merged = detail;
+  // Jikan complement (best-effort).
+  try {
+    const search = await fetchJikanList({ search: detail.title, limit: 5 });
+    const candidate =
+      search.items.find((i) => i.title?.toLowerCase() === detail.title.toLowerCase()) ??
+      search.items[0];
+    if (candidate) {
+      const jikanDetail = await fetchJikanDetail(candidate.id);
+      merged = mergeAnimeMetadata(merged, jikanDetail);
+    }
+  } catch {
+    // Ignore complement failures.
+  }
+  // Kitsu complement (best-effort).
+  try {
+    const search = await fetchKitsuList({ search: detail.title, limit: 5 });
+    const candidate = search.items[0];
+    if (candidate) {
+      const kitsuDetail = await fetchKitsuDetail(candidate.id);
+      merged = mergeAnimeMetadata(merged, kitsuDetail);
+    }
+  } catch {
+    // Ignore complement failures.
+  }
+  // TMDB complement (best-effort, only when configured).
+  if (isTmdbEnabled()) {
+    try {
+      const tmdbId = await searchTmdbAnime(detail.title);
+      if (tmdbId) {
+        const tmdbDetail = await fetchTmdbDetail(tmdbId);
+        merged = mergeAnimeMetadata(merged, tmdbDetail);
+      }
+    } catch {
+      // Ignore complement failures.
+    }
+  }
+  return merged;
+}
+
 export async function fetchAnimeDetail(provider: MetadataProvider, id: number): Promise<AnimeDetail> {
   const cacheKey = `detail:${provider}:${id}`;
   const cached = readCache<AnimeDetail>(cacheKey);
@@ -296,13 +350,14 @@ export async function fetchAnimeDetail(provider: MetadataProvider, id: number): 
     let detail: AnimeDetail;
     if (provider === "jikan") {
       detail = await fetchJikanDetail(id);
+    } else if (provider === "kitsu") {
+      detail = await fetchKitsuDetail(id);
+    } else if (provider === "tmdb") {
+      detail = await fetchTmdbDetail(id);
     } else {
-      try {
-        detail = await fetchAniListDetail(id);
-      } catch (error) {
-        // Jikan uses MyAnimeList ids, so it cannot be used as an id-compatible fallback here.
-        throw error;
-      }
+      detail = await fetchAniListDetail(id);
+      // Enrich AniList detail with complement providers (best-effort, never override).
+      detail = await enrichAniListDetail(detail);
     }
     writeCache(cacheKey, detail);
     return detail;

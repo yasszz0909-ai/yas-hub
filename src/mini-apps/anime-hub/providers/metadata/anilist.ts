@@ -25,11 +25,14 @@ const MEDIA_FIELDS = `
   genres
   status
   episodes
+  duration
+  season
   seasonYear
   averageScore
   popularity
   format
   siteUrl
+  trailer { id site thumbnail }
 `;
 
 const SEARCH_QUERY = `
@@ -59,6 +62,8 @@ const DETAIL_QUERY = `
     Media(id: $id, type: ANIME, isAdult: false) {
       ${MEDIA_FIELDS}
       studios(isMain: true) { nodes { name } }
+      airingSchedule(perPage: 50) { nodes { episode airingAt } }
+      streamingEpisodes { title thumbnail url site }
       recommendations(sort: RATING_DESC, perPage: 8) {
         nodes {
           mediaRecommendation {
@@ -83,11 +88,14 @@ interface AniListMedia {
   genres?: Array<string | null> | null;
   status?: string | null;
   episodes?: number | null;
+  duration?: number | null;
+  season?: string | null;
   seasonYear?: number | null;
   averageScore?: number | null;
   popularity?: number | null;
   format?: string | null;
   siteUrl?: string | null;
+  trailer?: { id?: string | null; site?: string | null; thumbnail?: string | null } | null;
 }
 
 export class MetadataRequestError extends Error {
@@ -175,10 +183,15 @@ export function mapAniListMedia(media: AniListMedia): Anime | null {
     status: normalizeAniListStatus(media.status),
     statusLabel: media.status || undefined,
     episodes: toFiniteNumber(media.episodes),
+    duration: toFiniteNumber(media.duration),
+    season: media.season || undefined,
     year: toFiniteNumber(media.seasonYear),
     score: toFiniteNumber(media.averageScore),
     popularity: typeof media.popularity === "number" && Number.isFinite(media.popularity) ? media.popularity : undefined,
     format: media.format || undefined,
+    trailer: media.trailer?.site === "youtube" && media.trailer?.id
+      ? `https://www.youtube.com/watch?v=${media.trailer.id}`
+      : media.trailer?.thumbnail || undefined,
     siteUrl: media.siteUrl || undefined,
   };
 }
@@ -365,6 +378,8 @@ export async function fetchAniListDetail(id: number): Promise<AnimeDetail> {
   const data = await anilistRequest<{
     Media?: AniListMedia & {
       studios?: { nodes?: Array<{ name?: string | null }> };
+      airingSchedule?: { nodes?: Array<{ episode?: number | null; airingAt?: number | null }> };
+      streamingEpisodes?: Array<{ title?: string | null; thumbnail?: string | null; url?: string | null; site?: string | null }>;
       recommendations?: {
         nodes?: Array<{
           mediaRecommendation?: {
@@ -392,11 +407,44 @@ export async function fetchAniListDetail(id: number): Promise<AnimeDetail> {
     }))
     .slice(0, 8);
 
+  const studios = (data.Media?.studios?.nodes ?? [])
+    .map((s) => s?.name)
+    .filter((n): n is string => typeof n === "string" && n.trim() !== "");
+
+  const airingNodes = data.Media?.airingSchedule?.nodes ?? [];
+  const streamingEps = data.Media?.streamingEpisodes ?? [];
+  const episodesList = airingNodes.length > 0
+    ? airingNodes
+        .filter((n) => typeof n?.episode === "number")
+        .map((n) => {
+          const epIndex = (n.episode as number) - 1;
+          const title = streamingEps[epIndex]?.title?.trim();
+          return {
+            number: n.episode as number,
+            title: title || undefined,
+            releaseDate: n.airingAt ? new Date(n.airingAt * 1000).toISOString() : undefined,
+            duration: toFiniteNumber(data.Media?.duration),
+          };
+        })
+    : streamingEps.map((ep, idx) => ({
+        number: idx + 1,
+        title: (typeof ep?.title === "string" ? ep.title.trim() : undefined) || undefined,
+        duration: toFiniteNumber(data.Media?.duration),
+      }));
+
+  const releaseSchedule = (data.Media?.airingSchedule?.nodes ?? [])
+    .filter((n) => typeof n?.episode === "number")
+    .map((n) => ({
+      day: new Date((n.airingAt ?? 0) * 1000).toLocaleDateString("en-US", { weekday: "long" }),
+      hour: new Date((n.airingAt ?? 0) * 1000).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }),
+      timezone: "UTC",
+    }));
+
   return {
     ...base,
-    studios: (data.Media?.studios?.nodes ?? [])
-      .map((s) => s?.name)
-      .filter((n): n is string => typeof n === "string" && n.trim() !== ""),
+    studios,
+    episodesList: episodesList.length > 0 ? episodesList : undefined,
+    releaseSchedule: releaseSchedule.length > 0 ? releaseSchedule : undefined,
     related,
   };
 }

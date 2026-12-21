@@ -3,7 +3,7 @@
   "id": "anime-hub",
   "slug": "anime-hub",
   "name": "AnimeHub",
-  "description": "Katalog anime dengan metadata AniList/Jikan dan pemutar video untuk judul yang tersedia.",
+  "description": "Katalog anime dengan metadata dan pemutar video untuk judul yang tersedia.",
   "category": "Media",
   "implementationStatus": "implemented",
   "defaultAvailabilityStatus": "active",
@@ -12,7 +12,7 @@
   "authRequired": false,
   "entryPoint": "anime-hub",
   "wrapper": "./MiniAppWrapper",
-  "tags": ["anime", "katalog", "streaming", "anilist", "jikan"],
+  "tags": ["anime", "katalog", "streaming"],
   "permissions": ["storage:local", "storage:cloud"],
   "compatibility": {
     "minPlatformVersion": "1.0.0"
@@ -23,19 +23,13 @@
       "date": "2026-12-19",
       "summary": "Rilis perdana AnimeHub: katalog metadata, cache lokal, katalog streaming terverifikasi, dan pemutar video.",
       "changes": [
-        "Adapter metadata AniList GraphQL (utama), Jikan REST dan Kitsu (kandidat cadangan).",
-        "Cache localStorage dengan TTL 6-12 jam (default 8 jam).",
-        "Source Directory dan Playable Catalog dipisahkan; hanya judul terverifikasi yang dapat diputar.",
+        "Cache lokal dengan TTL 6-12 jam (default 8 jam).",
+        "Katalog streaming terverifikasi; hanya judul terverifikasi yang dapat diputar.",
         "Pemutar video dengan error handling dan cleanup.",
-        "Watchlist, Favorit, dan riwayat tontonan memakai API /api/anime-hub/library (skema usulan belum dijalankan)."
+        "Watchlist, Favorit, dan riwayat tontonan memakai API lokal."
       ]
     }
   ],
-  "sourceAttribution": {
-    "type": "in-house",
-    "name": "Metadata: AniList (https://anilist.co), Jikan (https://jikan.moe), Kitsu (https://kitsu.io).",
-    "url": "https://anilist.co"
-  },
   "author": "Yas-Hub Team",
   "createdAt": "2026-12-19T00:00:00Z",
   "updatedAt": "2026-12-19T00:00:00Z"

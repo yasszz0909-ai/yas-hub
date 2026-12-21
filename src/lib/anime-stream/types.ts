@@ -45,6 +45,8 @@ export interface ResolverOptions {
   title: string;
   episode: number;
   malId?: number;
+  /** ID anime AniList; dipakai untuk memutar sumber hasil verifikasi. */
+  animeId?: number;
   /** Judul alternatif (english, synonyms) untuk pencocokan yang lebih akurat. */
   titles?: string[];
 }

@@ -10,7 +10,6 @@ import {
   isAnimePlayable,
   type AnimeListSort,
 } from "@/mini-apps/anime-hub/services/metadata-service";
-import { getSourceTitleIndex, matchSourceTitle } from "@/lib/anime-stream/catalog-index";
 import type { AnimeListFilters } from "@/mini-apps/anime-hub/types";
 
 const LIST_KINDS: Record<string, AnimeListSort> = {
@@ -87,17 +86,20 @@ export async function GET(request: NextRequest) {
         break;
     }
 
-    // Tambahkan flag playable ke setiap item untuk konsumsi klien:
-    // sumber statis terverifikasi ATAU judul cocok dengan indeks sumber aktif.
-    const index = await getSourceTitleIndex();
+    // Tambahkan flag playable dan status streaming ke setiap item untuk konsumsi klien:
+    // "available" hanya untuk stream yang sudah diverifikasi mengembalikan sumber.
     const itemsWithPlayable = await Promise.all(
-      result.items.map(async (item) => ({
-        ...item,
-        playable:
-          item.status !== "upcoming" &&
-          (isAnimePlayable(item.provider, item.id) ||
-            Boolean(matchSourceTitle([item.title, item.titleEnglish, ...item.synonyms], index))),
-      }))
+      result.items.map(async (item) => {
+        let streamingStatus: "available" | "unavailable" = "unavailable";
+        if (item.status !== "upcoming" && isAnimePlayable(item.provider, item.id)) {
+          streamingStatus = "available";
+        }
+        return {
+          ...item,
+          playable: streamingStatus === "available",
+          streamingStatus,
+        };
+      })
     );
 
     return NextResponse.json({
