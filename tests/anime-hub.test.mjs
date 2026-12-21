@@ -37,7 +37,7 @@ import {
 } from "../src/mini-apps/anime-hub/providers/video/youtube-player.ts";
 import { mapKitsuAnime } from "../src/mini-apps/anime-hub/providers/metadata/kitsu.ts";
 import { getSankaBaseUrl, isSankaEnabled } from "../src/mini-apps/anime-hub/providers/metadata/sanka.ts";
-import { getVerificationStatusesForEntry, getPlaylistVideoCount } from "../src/mini-apps/anime-hub/catalog/playable-catalog.ts";
+import { getVerificationStatusesForEntry } from "../src/mini-apps/anime-hub/catalog/playable-catalog.ts";
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
@@ -230,6 +230,7 @@ test("PLAYABLE_CATALOG is valid and contains verified and multi-channel official
     const src = entry.sources[0];
     assert.ok(["verified", "pending"].includes(src.verificationStatus));
     assert.ok(["youtube", "archive", "proxy"].includes(src.provider));
+    assert.notEqual(src.provider, "youtube", "YouTube sources were removed from the playable catalog");
   }
   assert.equal(isVerifiedPlayable(validEntry), true);
 });
@@ -350,8 +351,8 @@ test("AnimeHub is registered in registry, entry-points, and manifest", () => {
   // Catalog must re-export PLAYABLE_CATALOG and contain verified entries
   assert.match(catalog, /export\s*\{[^}]*PLAYABLE_CATALOG[^}]*\}/);
   assert.match(sources, /export const PLAYABLE_CATALOG/);
-  assert.match(sources, /playlistId:\s*"PL[A-Za-z0-9_-]{10,}"/);
-  assert.match(sources, /channelName:\s*MUSE_CHANNEL_NAME/);
+  assert.doesNotMatch(sources, /playlistId:\s*"PL[A-Za-z0-9_-]{10,}"/);
+  assert.doesNotMatch(sources, /provider:\s*"youtube"/);
 });
 
 test("Kitsu candidate adapter maps JSON:API anime and normalizes rating scale", () => {
@@ -401,14 +402,13 @@ test("Source Directory is separate from Playable Catalog and counts every discov
   assert.ok(anime.some((e) => e.status === "PENDING_REVIEW"));
   assert.ok(anime.some((e) => e.status === "UNAVAILABLE"));
   assert.ok(anime.some((e) => e.status === "REGION_RESTRICTED"));
-  // Every verified entry in source directory is represented in PLAYABLE_CATALOG
-  for (const dir of verified) {
-    const entry = PLAYABLE_CATALOG.find((p) => p.sources.some((s) => s.playlistId === dir.playlistId));
-    assert.ok(entry, `missing source directory entry for ${dir.playlistId}`);
-    assert.equal(dir.status, "VERIFIED");
-    assert.equal(dir.matchedAnimeId, entry.animeId);
-    assert.ok((dir.totalVideos ?? 0) > 0, "real video count must be recorded");
-    assert.equal(getPlaylistVideoCount(dir.playlistId), dir.totalVideos);
+  // YouTube sources were removed from the playable catalog; the directory stays as audit data.
+  for (const entry of PLAYABLE_CATALOG) {
+    assert.equal(
+      entry.sources.some((s) => s.provider === "youtube" || "playlistId" in s),
+      false,
+      "PLAYABLE_CATALOG must not contain YouTube sources"
+    );
   }
   // Pending/region-restricted playlists are NOT in the Playable Catalog.
   for (const dir of SOURCE_DIRECTORY) {

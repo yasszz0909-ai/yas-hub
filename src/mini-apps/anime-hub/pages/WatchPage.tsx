@@ -5,14 +5,10 @@ import * as LucideIcons from "lucide-react";
 
 const ArrowLeft = LucideIcons.ArrowLeft;
 const Play = LucideIcons.Play;
-const SkipForward = LucideIcons.SkipForward;
 const Tv = LucideIcons.Tv;
 
 import AnimePlayer, { type AnimePlayerHandle } from "../components/AnimePlayer";
-import EpisodeList from "../components/EpisodeList";
 import { useLibrary } from "../hooks/useLibrary";
-import { buildPlaylistVideos } from "../services/playlist-service";
-import { getPlaylistVideoCount } from "../catalog/playable-catalog";
 import { getResumeEntry, saveResumeEntry } from "../services/resume-storage";
 import type { Anime, AnimeDetail, PlayableAnime, StreamSource } from "../types";
 
@@ -32,13 +28,6 @@ export default function WatchPage({
   const playerHandleRef = useRef<AnimePlayerHandle | null>(null);
   const lastHistoryAtRef = useRef(0);
   const historyRecordedForRef = useRef("");
-  const [playlistVideoIds, setPlaylistVideoIds] = useState<string[]>([]);
-  const [activeIndex, setActiveIndex] = useState(() => {
-    if (typeof window === "undefined") return 0;
-    const ai = new URLSearchParams(window.location.search).get("ai");
-    const n = ai ? Number(ai) : NaN;
-    return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : 0;
-  });
   const [episode, setEpisode] = useState(() => {
     if (typeof window === "undefined") return 1;
     const ep = new URLSearchParams(window.location.search).get("ep");
@@ -46,15 +35,13 @@ export default function WatchPage({
     return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 1;
   });
   const [streamEpisodes, setStreamEpisodes] = useState<number[]>([]);
-  const [playerLoaded, setPlayerLoaded] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     params.set("ep", String(episode));
-    params.set("ai", String(activeIndex));
     window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
-  }, [episode, activeIndex]);
+  }, [episode]);
   const [autoNext, setAutoNext] = useState(() => {
     if (typeof window === "undefined") return true;
     try {
@@ -79,18 +66,15 @@ export default function WatchPage({
 
   const sources = playable?.sources;
   const activeSource = sources?.[playable?.defaultSourceIndex ?? 0] as StreamSource | undefined;
-  const youtubeSource = activeSource?.provider === "youtube";
 
   const titles = useMemo(() => {
     const list = [anime.title, anime.titleEnglish, ...anime.synonyms];
     return Array.from(new Set(list.filter((t): t is string => Boolean(t && t.trim()))));
   }, [anime.title, anime.titleEnglish, anime.synonyms]);
 
-  const episodeLabel = youtubeSource ? `Episode ${activeIndex + 1}` : `Episode ${episode}`;
+  const episodeLabel = `Episode ${episode}`;
 
-  const sourceKey = activeSource?.provider === "youtube"
-    ? `playlist:${(activeSource as any).playlistId ?? (activeSource as any).videoId ?? ""}`
-    : `${activeSource?.provider ?? "stream"}:${(activeSource as any)?.sourceUrl ?? (activeSource as any)?.videoId ?? (activeSource as any)?.identifier ?? (activeSource as any)?.manifestUrl ?? ""}:${episode}`;
+  const sourceKey = `${activeSource?.provider ?? "stream"}:${(activeSource as any)?.sourceUrl ?? (activeSource as any)?.videoId ?? (activeSource as any)?.identifier ?? (activeSource as any)?.manifestUrl ?? ""}:${episode}`;
 
   const recordHistory = useCallback(
     (positionSeconds?: number) => {
@@ -123,12 +107,6 @@ export default function WatchPage({
     [anime, episodeLabel, lib, sourceKey]
   );
 
-  const handlePlaylistChange = useCallback((videoIds: string[], index: number) => {
-    setPlaylistVideoIds(videoIds);
-    setActiveIndex(index);
-    setPlayerLoaded(true);
-  }, []);
-
   const handleEpisodesChange = useCallback((episodes: number[]) => {
     setStreamEpisodes(episodes);
   }, []);
@@ -147,24 +125,7 @@ export default function WatchPage({
     [recordHistory]
   );
 
-  const hasNext = youtubeSource && Boolean(playlistVideoIds.length > 1 && activeIndex < playlistVideoIds.length - 1);
-
-  const activePlaylistId =
-    youtubeSource && activeSource && "playlistId" in activeSource
-      ? (activeSource as any).playlistId
-      : undefined;
-
-  const episodeVideos = useMemo(
-    () =>
-      buildPlaylistVideos({
-        knownCount: getPlaylistVideoCount(activePlaylistId) ?? null,
-        playerVideoIds: playlistVideoIds,
-      }),
-    [activePlaylistId, playlistVideoIds]
-  );
-
-  const showPlaylistList = youtubeSource && episodeVideos.length > 1;
-  const showScraperList = !showPlaylistList && streamEpisodes.length > 1;
+  const showScraperList = streamEpisodes.length > 1;
 
   return (
     <div className="space-y-6">
@@ -177,16 +138,6 @@ export default function WatchPage({
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Kembali ke Detail
         </button>
-        {hasNext && (
-          <button
-            type="button"
-            onClick={() => playerHandleRef.current?.nextVideo()}
-            className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-2 text-sm font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
-          >
-            Episode Berikutnya
-            <SkipForward className="h-4 w-4" aria-hidden="true" />
-          </button>
-        )}
         <label className="inline-flex items-center gap-2 text-sm text-[var(--yh-text-secondary)]">
           <input
             type="checkbox"
@@ -211,10 +162,6 @@ export default function WatchPage({
         onProgress={handleProgress}
         onPlayingChange={handlePlayingChange}
         onEpisodesChange={handleEpisodesChange}
-        onPlaylistChange={handlePlaylistChange}
-        onEpisodeChange={(ep) => {
-          setActiveIndex(ep - 1);
-        }}
       />
 
       <section aria-labelledby="watch-info-heading" className="space-y-2">
@@ -238,14 +185,6 @@ export default function WatchPage({
           </p>
         )}
       </section>
-
-      {showPlaylistList && (
-        <EpisodeList
-          videos={episodeVideos}
-          activeIndex={activeIndex}
-          onSelect={(index) => playerHandleRef.current?.playVideoAt(index)}
-        />
-      )}
 
       {showScraperList && (
         <section

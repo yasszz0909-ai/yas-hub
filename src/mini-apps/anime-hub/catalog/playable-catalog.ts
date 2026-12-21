@@ -8,7 +8,6 @@ import {
   PLAYABLE_CATALOG,
   getAllPlayableAnimeIds,
   getPlayableByAnimeId,
-  getPlaylistVideoCount,
   getSourceCounts,
   playableByAnimeId,
   RESOLVER_PLAYABLE_IDS,
@@ -36,7 +35,6 @@ export {
   PLAYABLE_CATALOG,
   getAllPlayableAnimeIds,
   getPlayableByAnimeId,
-  getPlaylistVideoCount,
   getSourceCounts,
   playableByAnimeId,
 };

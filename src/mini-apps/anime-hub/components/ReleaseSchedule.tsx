@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellRing, Calendar } from "lucide-react";
+import { Bell, BellRing, Calendar, Tv } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Anime } from "../types";
 import { fetchOngoingAnime } from "../services/metadata-service";
@@ -117,34 +117,55 @@ export default function ReleaseSchedule({ onSelectAnime }: ReleaseScheduleProps)
               return (
                 <div
                   key={`${anime.provider}:${anime.id}`}
-                  className="min-w-[220px] rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-3"
+                  className="min-w-[220px] overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
                 >
-                  <p className="mb-1 text-[10px] font-semibold uppercase text-[var(--yh-text-muted)]">
-                    {dayName} · {time}
-                  </p>
                   <button
                     type="button"
                     onClick={() => onSelectAnime(anime)}
-                    className="block w-full text-left text-sm font-medium text-[var(--yh-text-primary)] hover:text-[var(--yh-accent-text)]"
+                    aria-label={`Lihat ${anime.title}`}
+                    className="block w-full focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
                   >
-                    {anime.title}
-                  </button>
-                  <p className="mt-1 text-xs text-[var(--yh-text-muted)]">
-                    Ep {info.nextEpisode ?? "?"}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => toggleReminder(anime.id)}
-                    aria-pressed={reminded}
-                    className="mt-2 inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] border border-[var(--yh-border-surface)] px-2 py-0.5 text-[10px] hover:border-[var(--yh-accent)]"
-                  >
-                    {reminded ? (
-                      <BellRing className="h-3 w-3 text-[var(--yh-accent-text)]" aria-hidden="true" />
+                    {anime.coverImage ? (
+                      <img
+                        src={anime.coverImage}
+                        alt={`Poster ${anime.title}`}
+                        loading="lazy"
+                        className="h-36 w-full object-cover"
+                      />
                     ) : (
-                      <Bell className="h-3 w-3" aria-hidden="true" />
+                      <div className="flex h-36 w-full items-center justify-center bg-[var(--yh-bg-muted)] text-[var(--yh-text-muted)]">
+                        <Tv className="h-8 w-8" aria-hidden="true" />
+                      </div>
                     )}
-                    {reminded ? "Diingatkan" : "Ingatkan"}
                   </button>
+                  <div className="p-3">
+                    <p className="mb-1 text-[10px] font-semibold uppercase text-[var(--yh-text-muted)]">
+                      {dayName} · {time}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onSelectAnime(anime)}
+                      className="block w-full text-left text-sm font-medium text-[var(--yh-text-primary)] hover:text-[var(--yh-accent-text)]"
+                    >
+                      {anime.title}
+                    </button>
+                    <p className="mt-1 text-xs text-[var(--yh-text-muted)]">
+                      Ep {info.nextEpisode ?? "?"}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => toggleReminder(anime.id)}
+                      aria-pressed={reminded}
+                      className="mt-2 inline-flex items-center gap-1 rounded-[var(--yh-radius-pill)] border border-[var(--yh-border-surface)] px-2 py-0.5 text-[10px] hover:border-[var(--yh-accent)]"
+                    >
+                      {reminded ? (
+                        <BellRing className="h-3 w-3 text-[var(--yh-accent-text)]" aria-hidden="true" />
+                      ) : (
+                        <Bell className="h-3 w-3" aria-hidden="true" />
+                      )}
+                      {reminded ? "Diingatkan" : "Ingatkan"}
+                    </button>
+                  </div>
                 </div>
               );
             })}
