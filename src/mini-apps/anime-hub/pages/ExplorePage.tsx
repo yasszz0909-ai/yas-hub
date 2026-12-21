@@ -351,7 +351,6 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
       )}
 
       <PersonalRecommendations onSelectAnime={onSelectAnime} limit={10} />
-      <ReleaseSchedule onSelectAnime={onSelectAnime} />
 
       {catalog.status === "loading" && (
         <section aria-label="Memuat katalog" className="space-y-4">
@@ -594,6 +593,8 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
           dianggap pasti legal sampai diverifikasi.
         </p>
       </section>
+
+      <ReleaseSchedule onSelectAnime={onSelectAnime} />
 
       <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
         <Star className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />

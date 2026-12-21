@@ -114,8 +114,8 @@ function toPlayerSource(source: StreamSource, index: number): PlayerSource {
 
 const MAX_AUTO_NEXT_ATTEMPTS = 2;
 const PROGRESS_INTERVAL_MS = 20000;
-const FAILOVER_TIMEOUT_MS = 4000; // 4 detik failover per sumber
-const LOAD_TIMEOUT_MS = 12000; // pindah server bila video tidak kunjung siap
+const FAILOVER_TIMEOUT_MS = 8000; // 8 detik failover per sumber
+const LOAD_TIMEOUT_MS = 25000; // pindah server bila video tidak kunjung siap
 
 const serverLabel = (index: number, quality?: string): string => {
   const q = quality?.trim();
@@ -268,6 +268,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
   const countdownTimerRef = useRef<number | null>(null);
   const failoverTimerRef = useRef<number | null>(null);
+  const initTokenRef = useRef(0);
   const progressTimerRef = useRef<number | null>(null);
   const autoNextAttemptsRef = useRef(0);
 
@@ -338,7 +339,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       );
     } else {
       setPhase("unavailable");
-      setErrorMessage("Semua server telah dicoba. Tidak ada server yang dapat diputar.");
+      setErrorMessage("Semua server telah dicoba. Tidak ada server yang dapat diputar. Coba lagi beberapa saat atau pilih judul lain.");
     }
   }, [stopAllTimers]);
 
@@ -433,6 +434,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
   const initVideoElement = useCallback((src: string, contentType: "hls" | "mp4") => {
     if (!containerRef.current) return;
+    const token = ++initTokenRef.current;
 
     const mount = document.createElement("div");
     mount.className = "h-full w-full";
@@ -477,6 +479,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         hlsRef.current = hls;
 
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (initTokenRef.current !== token) return;
           setPhase("ready");
           rememberServerRef.current?.();
           startProgressTimer();
@@ -484,6 +487,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         });
 
         hls.on(Hls.Events.ERROR, (event: string, data: any) => {
+          if (initTokenRef.current !== token) return;
           if (data.fatal) {
             setPhase("unavailable");
             setErrorMessage("Koneksi jaringan HLS gagal.");
@@ -492,6 +496,17 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         });
 
         video.addEventListener("loadedmetadata", () => {
+          if (initTokenRef.current !== token) return;
+          setPhase("ready");
+          rememberServerRef.current?.();
+          startProgressTimer();
+          stopAllTimers();
+        });
+        video.addEventListener("loadeddata", () => {
+          stopAllTimers();
+        });
+        video.addEventListener("canplay", () => {
+          if (initTokenRef.current !== token) return;
           setPhase("ready");
           rememberServerRef.current?.();
           startProgressTimer();
@@ -521,6 +536,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         });
 
         video.addEventListener("error", () => {
+          if (initTokenRef.current !== token) return;
           setPhase("error");
           setErrorMessage("Video tidak dapat dimuat.");
           startFailoverTimer();
@@ -533,6 +549,17 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     } else {
       video.src = src;
       video.addEventListener("loadedmetadata", () => {
+        if (initTokenRef.current !== token) return;
+        setPhase("ready");
+        rememberServerRef.current?.();
+        startProgressTimer();
+        stopAllTimers();
+      });
+      video.addEventListener("loadeddata", () => {
+        stopAllTimers();
+      });
+      video.addEventListener("canplay", () => {
+        if (initTokenRef.current !== token) return;
         setPhase("ready");
         rememberServerRef.current?.();
         startProgressTimer();
@@ -558,6 +585,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         stopAllTimers();
       });
       video.addEventListener("error", () => {
+        if (initTokenRef.current !== token) return;
         setPhase("error");
         setErrorMessage("Video tidak dapat dimuat.");
         startFailoverTimer();
@@ -782,7 +810,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         } else {
           setFetchStatus("failed");
           setPhase("unavailable");
-          setErrorMessage("Tidak ada server yang tersedia untuk episode ini.");
+          setErrorMessage("Tidak ada server yang tersedia untuk episode ini. Coba lagi nanti atau pilih judul lain.");
         }
       } catch (err) {
         if (cancelled) return;
@@ -1053,6 +1081,15 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
+      )}
+      {phase === "unavailable" && (
+        <button
+          type="button"
+          onClick={reload}
+          className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium hover:border-[var(--yh-accent)]"
+        >
+          Coba Lagi
+        </button>
       )}
 
       <p className="text-xs text-[var(--yh-text-muted)]">

@@ -2,10 +2,12 @@
 import type { ComponentType } from "react";
 import MiniApp_anime_hub from "../anime-hub/MiniAppWrapper";
 import MiniApp_file_converter from "../file-converter/MiniAppWrapper";
+import MiniApp_pdf_tools from "../pdf-tools/MiniAppWrapper";
 import MiniApp_qr_generator from "../qr-generator/MiniAppWrapper";
 
 export const generatedEntryPoints: Readonly<Record<string, ComponentType>> = Object.freeze({
   "anime-hub": MiniApp_anime_hub,
   "file-converter": MiniApp_file_converter,
+  "pdf-tools": MiniApp_pdf_tools,
   "qr-generator": MiniApp_qr_generator,
 });

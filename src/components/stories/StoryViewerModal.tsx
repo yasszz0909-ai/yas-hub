@@ -11,7 +11,6 @@ import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   Flag,
   ImageOff,
   Pause,
@@ -445,17 +444,8 @@ export default function StoryViewerModal({
                     <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-6 text-center backdrop-blur-md">
                       <ImageOff className="h-8 w-8 text-white/60" aria-hidden="true" />
                       <p className="text-xs text-white/75">
-                        Video memerlukan akses langsung atau dibuka di tab baru.
+                        Video tidak dapat dimuat di viewer.
                       </p>
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="relative z-20 inline-flex items-center gap-1.5 rounded-lg bg-teal-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-teal-400"
-                      >
-                        Buka Video di Tab Baru
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
                     </div>
                   )}
                   {text && (
@@ -482,17 +472,8 @@ export default function StoryViewerModal({
                   <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-6 text-center backdrop-blur-md">
                     <ImageOff className="h-8 w-8 text-white/60" aria-hidden="true" />
                     <p className="text-xs text-white/75">
-                      Media tidak dapat dimuat langsung di viewer.
+                      Media tidak dapat dimuat di viewer.
                     </p>
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="relative z-20 inline-flex items-center gap-1.5 rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-teal-400"
-                    >
-                      Buka Tautan Media
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
                   </div>
                 )}
                 {text && (

@@ -26,7 +26,7 @@ test("Appearance Studio supports exact 5 UI styles, radius, background & legacy 
 test("Registry registers active MiniApps from manifests, keeps weather deferred, rejects removed MiniApps", () => {
   const generated = JSON.parse(read("src/mini-apps/generated/miniapp-apps.generated.json"));
   const ids = generated.map((app) => app.id);
-  for (const id of ["file-converter", "qr-generator", "anime-hub", "weather"]) {
+  for (const id of ["file-converter", "pdf-tools", "qr-generator", "anime-hub", "weather"]) {
     assert.ok(ids.includes(id), `Missing MiniApp id: ${id}`);
   }
   for (const removed of ["calculator", "notes", "json-formatter", "regex-tester"]) {

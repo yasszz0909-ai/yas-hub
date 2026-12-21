@@ -224,7 +224,7 @@ export default function StoriesPage() {
             </div>
           ) : !schemaReady ? (
             <p className="text-sm text-[var(--yh-text-secondary)]">
-              Tabel <code>yas_stories</code> belum tersedia di Supabase.
+              Tabel <code>yas_stories</code> belum tersedia.
             </p>
           ) : (
             <div className="flex items-start gap-4 overflow-x-auto pb-1">
@@ -444,8 +444,7 @@ export default function StoriesPage() {
             <p className="text-sm text-[var(--yh-text-secondary)]">Memuat stories aktif...</p>
           ) : !schemaReady ? (
             <p className="text-sm text-[var(--yh-text-secondary)]">
-              Tabel <code>yas_stories</code> belum tersedia. Jalankan{" "}
-              <code>supabase/yashub-all-in-one.sql</code>.
+              Tabel <code>yas_stories</code> belum tersedia. Jalankan SQL migrasi.
             </p>
           ) : filteredStories.length === 0 ? (
             <div className="rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-8 text-center text-sm text-[var(--yh-text-secondary)]">

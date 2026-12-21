@@ -1,8 +1,9 @@
 {
-  "totalCandidates": 4,
+  "totalCandidates": 5,
   "valid": [
     "anime-hub",
     "file-converter",
+    "pdf-tools",
     "qr-generator",
     "weather"
   ],

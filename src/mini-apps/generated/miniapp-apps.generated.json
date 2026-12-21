@@ -100,6 +100,58 @@
   },
   {
     "manifestVersion": 1,
+    "id": "pdf-tools",
+    "slug": "pdf-tools",
+    "name": "PDF Tools",
+    "description": "Gabung, pisah, putar, hapus, ekstrak halaman, gambar ke PDF, PDF ke gambar, watermark, nomor halaman, dan kompresi dasar. Proses lokal di browser.",
+    "category": "Utilities",
+    "implementationStatus": "implemented",
+    "defaultAvailabilityStatus": "active",
+    "version": "1.0.0",
+    "icon": "📄",
+    "authRequired": false,
+    "entryPoint": "pdf-tools",
+    "wrapper": "./MiniAppWrapper",
+    "tags": [
+      "pdf",
+      "merge",
+      "split",
+      "rotate",
+      "watermark",
+      "compress"
+    ],
+    "permissions": [
+      "file:read",
+      "file:write"
+    ],
+    "compatibility": {
+      "minPlatformVersion": "1.0.0"
+    },
+    "changelog": [
+      {
+        "version": "1.0.0",
+        "date": "2026-12-21",
+        "summary": "Rilis perdana PDF Tools lokal berbasis pdf-lib (MIT).",
+        "changes": [
+          "Gabung, pisah, putar, hapus, ekstrak halaman PDF.",
+          "Konversi gambar ke PDF dan PDF ke gambar.",
+          "Watermark teks, nomor halaman, kompresi dasar."
+        ]
+      }
+    ],
+    "sourceAttribution": {
+      "type": "open-source",
+      "name": "pdf-lib",
+      "license": "MIT",
+      "url": "https://github.com/Hopding/pdf-lib"
+    },
+    "author": "Yas-Hub Team",
+    "createdAt": "2026-12-21T00:00:00Z",
+    "updatedAt": "2026-12-21T00:00:00Z",
+    "sourceFolder": "pdf-tools"
+  },
+  {
+    "manifestVersion": 1,
     "id": "qr-generator",
     "slug": "qr-generator",
     "name": "QR Generator",
