@@ -44,10 +44,13 @@ export type { StreamSource };
  * Dapatkan entri playable terverifikasi untuk anime dari PLAYABLE_CATALOG.
  */
 export function getPlayableEntry(
-  _provider: string,
+  provider: string,
   providerAnimeId: number
 ): PlayableAnime | undefined {
-  return getPlayableByAnimeId(providerAnimeId);
+  // Semua ID katalog streaming terverifikasi memakai ID AniList.
+  if (provider !== "anilist") return undefined;
+  const entry = getPlayableByAnimeId(providerAnimeId);
+  return entry && entry.provider === "anilist" ? entry : undefined;
 }
 
 /**
@@ -79,7 +82,7 @@ export function getVerifiedPlayableEntry(
   provider: string,
   providerAnimeId: number
 ): PlayableAnime | undefined {
-  const entry = getPlayableByAnimeId(providerAnimeId);
+  const entry = getPlayableEntry(provider, providerAnimeId);
   return isVerifiedPlayable(entry) ? entry : undefined;
 }
 
@@ -88,6 +91,7 @@ export function getStreamingStatus(
   provider: string,
   providerAnimeId: number
 ): AnimeStreamingStatus {
+  if (provider !== "anilist") return "unavailable";
   const entry = getPlayableEntry(provider, providerAnimeId);
   if (!entry) return "unavailable";
   if (entry.sources.some((s) => s.embeddingStatus === "allowed")) return "available";
@@ -98,6 +102,7 @@ export function getStreamingStatus(
 export function getStreamingStatusForAnime(
   anime: Pick<Anime, "provider" | "id">
 ): AnimeStreamingStatus {
+  if (anime.provider !== "anilist") return "unavailable";
   const status = getStreamingStatus(anime.provider, anime.id);
   if (status === "available" || status === "pending") return status;
   if (RESOLVER_VERIFIED_SET.has(anime.id)) return "available";

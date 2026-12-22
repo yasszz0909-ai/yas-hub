@@ -57,6 +57,8 @@ export interface Anime {
   /** Jadwal rilis (jika tersedia). */
   releaseSchedule?: ReleaseScheduleEntry[];
   siteUrl?: string;
+  /** Sumber metadata yang digabung untuk entri ini (mis. anilist, jikan, kitsu). */
+  metadataSources?: MetadataProvider[];
   /** Diisi API katalog: true bila judul cocok dengan sumber streaming aktif. */
   playable?: boolean;
   /** Status streaming: tersedia (terverifikasi), matched (judul cocok, belum diverifikasi), atau unavailable. */
@@ -89,7 +91,10 @@ export interface AnimeListResult {
   items: Anime[];
   page: number;
   hasNextPage: boolean;
+  /** Sumber utama (sumber pertama yang berhasil). */
   source: MetadataProvider;
+  /** Semua sumber metadata yang digabung untuk halaman ini. */
+  sources?: MetadataProvider[];
 }
 
 export type StreamingProvider = "youtube" | "dailymotion" | "archive" | "hls" | "proxy";

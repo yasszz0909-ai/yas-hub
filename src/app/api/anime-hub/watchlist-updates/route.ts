@@ -71,7 +71,9 @@ export async function POST(request: NextRequest) {
     }> = [];
 
     for (const item of items) {
-      const provider = item.provider === "jikan" ? "jikan" : "anilist";
+      // Jadwal tayang hanya tersedia untuk item ber-ID AniList.
+      if ((item.provider ?? "anilist") !== "anilist") continue;
+      const provider = "anilist";
       const meta = infoMap.get(item.animeId);
       if (!meta) continue;
       const title = meta.title || item.title || "Anime";

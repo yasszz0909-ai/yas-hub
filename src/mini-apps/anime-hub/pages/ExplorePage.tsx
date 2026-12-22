@@ -23,7 +23,8 @@ import { getPlayableEntry } from "../catalog/playable-catalog";
 import { fetchAnimeDetail } from "../services/metadata-service";
 import { loadResumeEntries } from "../services/resume-storage";
 import { searchArchiveAnime, type ArchiveAnime } from "../providers/streaming/internet-archive";
-import type { Anime, AnimeDetail, AnimeListFilters, PlayableAnime } from "../types";
+import type { Anime, AnimeDetail, AnimeListFilters, MetadataProvider, PlayableAnime } from "../types";
+import { appendUniqueAnime } from "../services/metadata-merge";
 
 interface ExplorePageProps {
   onSelectAnime: (anime: Anime) => void;
@@ -37,6 +38,14 @@ type CatalogState = {
   error?: string;
   page: number;
   hasNextPage: boolean;
+  sources?: MetadataProvider[];
+};
+
+const METADATA_SOURCE_LABELS: Record<MetadataProvider, string> = {
+  anilist: "AniList",
+  jikan: "Jikan",
+  kitsu: "Kitsu",
+  tmdb: "TMDB",
 };
 
 type FreeWatchState = {
@@ -127,9 +136,10 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
         };
         setCatalog((prev) => ({
           status: "ready",
-          items: append ? [...prev.items, ...data.items] : data.items,
+          items: append ? appendUniqueAnime(prev.items, data.items) : data.items,
           page: data.nextPage,
           hasNextPage: data.hasNextPage,
+          sources: ["anilist"],
         }));
         return;
       }
@@ -168,9 +178,12 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
       const items = result.items;
       setCatalog((prev) => ({
         status: "ready",
-        items: append ? [...prev.items, ...items] : items,
+        items: append ? appendUniqueAnime(prev.items, items) : items,
         page,
         hasNextPage: result.hasNextPage,
+        sources: append
+          ? Array.from(new Set([...(prev.sources ?? []), ...(result.sources ?? [result.source])]))
+          : (result.sources ?? [result.source]),
       }));
     } catch (error) {
       if (append) {
@@ -428,9 +441,16 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
                 <TrendingUp className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
                 Katalog Anime
               </h2>
-              <span className="text-xs text-[var(--yh-text-muted)]">
-                {visibleItems.length} judul
-              </span>
+              <div className="text-right">
+                <span className="block text-xs text-[var(--yh-text-muted)]">
+                  {visibleItems.length} judul
+                </span>
+                {catalog.sources && catalog.sources.length > 0 && (
+                  <span className="block text-[10px] text-[var(--yh-text-muted)]">
+                    Metadata: {catalog.sources.map((p) => METADATA_SOURCE_LABELS[p] ?? p).join(" · ")}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div role="tablist" aria-label="Kategori katalog" className="flex flex-wrap gap-2">

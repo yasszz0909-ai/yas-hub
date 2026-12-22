@@ -154,7 +154,34 @@ export async function fetchTmdbDetail(id: number): Promise<AnimeDetail> {
   return { ...base, studios: base.studios ?? [], related: [] };
 }
 
-export async function fetchTmdbList(_query?: string): Promise<AnimeListResult> {
-  // Complement only; not used as primary list source.
-  return { items: [], page: 1, hasNextPage: false, source: "tmdb" };
+export async function fetchTmdbList(params: {
+  query?: string;
+  page?: number;
+  limit?: number;
+} = {}): Promise<AnimeListResult> {
+  const page = Math.max(1, Math.trunc(params.page ?? 1));
+  const limit = Math.min(20, Math.max(1, Math.trunc(params.limit ?? 12)));
+  if (!isTmdbEnabled() || !params.query?.trim()) {
+    return { items: [], page, hasNextPage: false, source: "tmdb" };
+  }
+  try {
+    const payload = await tmdbGet<{
+      results?: TmdbMedia[];
+      total_pages?: number;
+    }>(`/search/tv?query=${encodeURIComponent(params.query.trim())}&page=${page}`);
+    const items = (payload.results ?? [])
+      .map(mapTmdbMedia)
+      .filter((item): item is Anime => item !== null)
+      .slice(0, limit);
+    const totalPages = typeof payload.total_pages === "number" ? payload.total_pages : page;
+    return {
+      items,
+      page,
+      hasNextPage: page < totalPages,
+      source: "tmdb",
+    };
+  } catch {
+    // TMDB bersifat pelengkap; kegagalan TMDB tidak boleh menggagalkan sumber lain.
+    return { items: [], page, hasNextPage: false, source: "tmdb" };
+  }
 }

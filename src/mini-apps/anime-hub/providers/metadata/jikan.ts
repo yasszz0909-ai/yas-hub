@@ -28,6 +28,7 @@ interface JikanAnime {
   year?: number | null;
   aired?: { prop?: { from?: { year?: number | null } } };
   score?: number | null;
+  members?: number | null;
   type?: string | null;
   url?: string | null;
   duration?: string | null;
@@ -99,6 +100,7 @@ export function mapJikanAnime(item: JikanAnime): Anime | null {
       const raw = toFiniteNumber(item.score);
       return raw === undefined ? undefined : Math.round(raw * 10);
     })(),
+    popularity: typeof item.members === "number" && Number.isFinite(item.members) && item.members > 0 ? item.members : undefined,
     trailer: item.trailer?.youtube_id
       ? `https://www.youtube.com/watch?v=${item.trailer.youtube_id}`
       : item.trailer?.url || undefined,
@@ -143,12 +145,61 @@ export interface JikanListParams {
   genre?: string;
   status?: "ongoing" | "completed" | "";
   year?: number | "";
+  season?: "WINTER" | "SPRING" | "SUMMER" | "FALL";
   orderBy?: "members" | "score" | "start_date";
 }
 
+interface JikanGenreCache {
+  at: number;
+  map: Map<string, number>;
+}
+
+let jikanGenreCache: JikanGenreCache | null = null;
+
+/** Nama genre AniList/UI -> ID genre MyAnimeList untuk Jikan. */
+async function resolveJikanGenreId(name: string): Promise<number | undefined> {
+  const key = name.trim().toLowerCase();
+  if (!key) return undefined;
+  const now = Date.now();
+  if (!jikanGenreCache || now - jikanGenreCache.at > 24 * 60 * 60 * 1000) {
+    try {
+      const payload = await jikanGet<{ data?: Array<{ mal_id?: number; name?: string | null }> }>(
+        "/genres/anime"
+      );
+      const map = new Map<string, number>();
+      for (const entry of payload.data ?? []) {
+        if (typeof entry?.mal_id === "number" && entry.name) {
+          map.set(entry.name.trim().toLowerCase(), entry.mal_id);
+        }
+      }
+      jikanGenreCache = { at: now, map };
+    } catch {
+      return undefined;
+    }
+  }
+  const aliases: Record<string, string[]> = {
+    "sci-fi": ["sci-fi", "science fiction"],
+    "slice of life": ["slice of life"],
+    psychological: ["psychological"],
+    thriller: ["thriller", "suspense"],
+  };
+  for (const alias of [key, ...(aliases[key] ?? [])]) {
+    const found = jikanGenreCache.map.get(alias);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+const SEASON_MONTHS: Record<string, [string, string]> = {
+  WINTER: ["01-01", "03-31"],
+  SPRING: ["04-01", "06-30"],
+  SUMMER: ["07-01", "09-30"],
+  FALL: ["10-01", "12-31"],
+};
+
 /**
- * Jikan filter support is limited: genre needs a numeric MAL genre id, so free-text
- * genres are not sent here. The metadata service only falls back here when AniList fails.
+ * Daftar anime dari Jikan. Mendukung pencarian, genre, status, tahun, musim,
+ * dan urutan. Dipakai sebagai salah satu sumber gabungan katalog, bukan hanya fallback.
  */
 export async function fetchJikanList(params: JikanListParams): Promise<AnimeListResult> {
   const page = Math.max(1, Math.trunc(params.page ?? 1));
@@ -160,23 +211,35 @@ export async function fetchJikanList(params: JikanListParams): Promise<AnimeList
   if (params.orderBy) search.set("order_by", params.orderBy);
   search.set("sort", "desc");
 
+  let genreId: number | undefined;
+  if (params.genre?.trim()) {
+    genreId = await resolveJikanGenreId(params.genre);
+    // Jangan kirim hasil tanpa filter genre bila ID genre tidak ditemukan.
+    if (!genreId) {
+      return { items: [], page, hasNextPage: false, source: "jikan" };
+    }
+  }
+
+  const year =
+    typeof params.year === "number" && Number.isFinite(params.year) ? Math.trunc(params.year) : undefined;
+  const season = params.season && SEASON_MONTHS[params.season] ? params.season : undefined;
+  const useAnimeEndpoint = Boolean(params.search?.trim() || genreId || year || season);
+
+  if (params.status === "ongoing") search.set("status", "airing");
+  if (params.status === "completed") search.set("status", "complete");
+
   let path: string;
-  if (params.search?.trim()) {
-    search.set("q", params.search.trim());
-    if (params.status === "ongoing") search.set("status", "airing");
-    if (params.status === "completed") search.set("status", "complete");
+  if (useAnimeEndpoint) {
+    if (params.search?.trim()) search.set("q", params.search.trim());
+    if (genreId) search.set("genres", String(genreId));
+    const dateYear = year ?? (season ? new Date().getFullYear() : undefined);
+    if (dateYear) {
+      const [startMonth, endMonth] = season ? SEASON_MONTHS[season] : ["01-01", "12-31"];
+      search.set("start_date", `${dateYear}-${startMonth}`);
+      search.set("end_date", `${dateYear}-${endMonth}`);
+    }
     path = `/anime?${search.toString()}`;
   } else {
-    if (params.status === "ongoing") search.set("status", "airing");
-    if (params.status === "completed") search.set("status", "complete");
-    if (params.orderBy === "start_date") {
-      if (typeof params.year === "number" && Number.isFinite(params.year)) {
-        const start = `${params.year}-01-01`;
-        const end = `${params.year}-12-31`;
-        search.set("start_date", start);
-        search.set("end_date", end);
-      }
-    }
     path = `/top/anime?${search.toString()}`;
   }
 
@@ -185,9 +248,15 @@ export async function fetchJikanList(params: JikanListParams): Promise<AnimeList
     pagination?: { has_next_page?: boolean };
   }>(path);
 
-  const items = (payload.data ?? [])
+  let items = (payload.data ?? [])
     .map(mapJikanAnime)
     .filter((item): item is Anime => item !== null);
+
+  if (season) {
+    items = items.filter(
+      (item) => !item.season || item.season.trim().toUpperCase() === season
+    );
+  }
 
   return {
     items,

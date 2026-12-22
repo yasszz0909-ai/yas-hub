@@ -10,7 +10,7 @@ import {
   Star,
   Tv,
 } from "lucide-react";
-import { getPlayableEntry } from "../catalog/playable-catalog";
+import { getPlayableEntry, getStreamingStatusForAnime } from "../catalog/playable-catalog";
 import { AnimeDetailSkeleton } from "../components/AnimeSkeleton";
 import PersonalRecommendations from "../components/PersonalRecommendations";
 import { useLibrary } from "../hooks/useLibrary";
@@ -55,7 +55,15 @@ export default function AnimeDetailPage({
 
   const current = detail ?? anime;
   const playable = getPlayableEntry(current.provider, current.id);
-  const canWatch = current.status !== "upcoming";
+  // Status "available" mencakup entri katalog archive dan peta sumber terverifikasi AniList.
+  const canWatch =
+    current.status !== "upcoming" && getStreamingStatusForAnime(current) === "available";
+  const metadataLabels: Record<string, string> = {
+    anilist: "AniList",
+    jikan: "Jikan",
+    kitsu: "Kitsu",
+    tmdb: "TMDB",
+  };
 
   const inWatchlist = lib.isSaved("watchlist", current.id, current.provider);
 
@@ -158,6 +166,12 @@ export default function AnimeDetailPage({
             </div>
           )}
 
+          {current.metadataSources && current.metadataSources.length > 0 && (
+            <p className="text-xs text-[var(--yh-text-muted)]">
+              Sumber metadata: {current.metadataSources.map((p) => metadataLabels[p] ?? p).join(" · ")}
+            </p>
+          )}
+
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -212,7 +226,9 @@ export default function AnimeDetailPage({
       >
         {!canWatch ? (
           <p className="text-sm text-[var(--yh-text-secondary)]">
-            Anime ini belum dirilis, jadi belum ada episode yang bisa ditonton.
+            {current.status === "upcoming"
+              ? "Anime ini belum dirilis, jadi belum ada episode yang bisa ditonton."
+              : "Streaming belum tersedia untuk judul ini."}
           </p>
         ) : (
           <button
@@ -242,8 +258,8 @@ export default function AnimeDetailPage({
       <PersonalRecommendations
         onSelectAnime={onSelectAnime}
         seedGenres={current.genres}
-        seedAnimeId={current.id}
-        excludeIds={detail?.related.map((rel) => rel.id)}
+        seedAnimeId={current.provider === "anilist" ? current.id : undefined}
+        excludeIds={detail?.related.filter((rel) => rel.provider === "anilist").map((rel) => rel.id)}
         limit={8}
       />
 

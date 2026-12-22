@@ -79,7 +79,7 @@ export function mapKitsuAnime(resource: {
 
   return {
     id,
-    provider: "jikan", // Kitsu is not a registered MetadataProvider yet; isolated candidate adapter.
+    provider: "kitsu",
     title,
     titleEnglish: attrs.titles?.en || undefined,
     titleNative: attrs.titles?.ja_jp || undefined,
@@ -131,6 +131,10 @@ export async function fetchKitsuList(params: {
   search?: string;
   page?: number;
   limit?: number;
+  status?: "ongoing" | "completed" | "";
+  year?: number | "";
+  season?: "WINTER" | "SPRING" | "SUMMER" | "FALL";
+  sort?: "-userCount" | "-startDate" | "-averageRating";
 }): Promise<AnimeListResult & { nextOffset?: string }> {
   const page = Math.max(1, Math.trunc(params.page ?? 1));
   const limit = Math.min(20, Math.max(1, Math.trunc(params.limit ?? 10)));
@@ -138,6 +142,13 @@ export async function fetchKitsuList(params: {
   query.set("page[limit]", String(limit));
   query.set("page[offset]", String((page - 1) * limit));
   if (params.search?.trim()) query.set("filter[text]", params.search.trim());
+  if (params.status === "ongoing") query.set("filter[status]", "current");
+  if (params.status === "completed") query.set("filter[status]", "finished");
+  if (typeof params.year === "number" && Number.isFinite(params.year)) {
+    query.set("filter[seasonYear]", String(params.year));
+  }
+  if (params.season) query.set("filter[season]", params.season.toLowerCase());
+  if (params.sort) query.set("sort", params.sort);
 
   const payload = await kitsuGet<{
     data?: Array<{ id?: string; attributes?: KitsuAnimeAttributes }>;
@@ -153,7 +164,7 @@ export async function fetchKitsuList(params: {
     items,
     page,
     hasNextPage: Boolean(payload.links?.next),
-    source: "jikan",
+    source: "kitsu",
     nextOffset: payload.links?.next,
   };
 }
@@ -179,7 +190,7 @@ export async function fetchKitsuDetail(id: number): Promise<AnimeDetail> {
       .slice(0, 8)
       .map((item) => ({
         id: item.id,
-        provider: "jikan" as const,
+        provider: "kitsu" as const,
         title: item.title,
         coverImage: item.coverImage,
       }));

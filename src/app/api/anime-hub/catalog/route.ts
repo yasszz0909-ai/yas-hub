@@ -107,6 +107,7 @@ export async function GET(request: NextRequest) {
       page: result.page,
       hasNextPage: result.hasNextPage,
       source: result.source,
+      sources: result.sources,
       kind,
       filters,
     });

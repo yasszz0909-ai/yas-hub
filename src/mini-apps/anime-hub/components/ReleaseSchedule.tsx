@@ -49,10 +49,12 @@ export default function ReleaseSchedule({ onSelectAnime }: ReleaseScheduleProps)
     (async () => {
       try {
         const result = await fetchOngoingAnime(1, 36);
-        const ids = result.items.map((anime) => anime.id);
+        // Jadwal tayang berasal dari jadwal AniList; provider lain hanya metadata.
+        const anilistItems = result.items.filter((anime) => anime.provider === "anilist");
+        const ids = anilistItems.map((anime) => anime.id);
         const infos = await fetchAniListAiringInfo(ids);
         const infoMap = new Map(infos.map((info) => [info.id, info]));
-        const merged: ScheduleItem[] = result.items
+        const merged: ScheduleItem[] = anilistItems
           .map((anime) => {
             const info = infoMap.get(anime.id);
             return info ? { anime, info } : null;

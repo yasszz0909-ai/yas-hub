@@ -3,6 +3,7 @@ import {
   fetchAniListCatalog,
   fetchAniListList,
 } from "@/mini-apps/anime-hub/providers/metadata/anilist";
+import { fetchJikanList } from "@/mini-apps/anime-hub/providers/metadata/jikan";
 import { isAnimePlayable } from "@/mini-apps/anime-hub/services/metadata-service";
 import type { Anime } from "@/mini-apps/anime-hub/types";
 
@@ -69,7 +70,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ items: [], genres: [] });
     }
 
-    const candidates = new Map<number, { item: Anime; score: number }>();
+    const candidates = new Map<string, { item: Anime; score: number }>();
+
+    const addCandidates = (items: Anime[]) => {
+      for (const item of items) {
+        if (item.status === "upcoming") continue;
+        if (item.provider === "anilist" && excludeIds.has(item.id)) continue;
+        if (item.provider === "anilist" && historyIds.includes(item.id)) continue;
+        const matchCount = topGenres.filter((g) => item.genres.includes(g)).length;
+        const score = matchCount * 1000 + (item.popularity ?? 0) / 100;
+        const key = `${item.provider}:${item.id}`;
+        const existing = candidates.get(key);
+        if (!existing || score > existing.score) {
+          candidates.set(key, { item, score });
+        }
+      }
+    };
 
     for (const genre of topGenres) {
       try {
@@ -79,17 +95,19 @@ export async function POST(request: NextRequest) {
           perPage: 24,
           sort: "POPULARITY_DESC",
         });
-        for (const item of result.items) {
-          if (item.status === "upcoming" || excludeIds.has(item.id)) continue;
-          const matchCount = topGenres.filter((g) => item.genres.includes(g)).length;
-          const score = matchCount * 1000 + (item.popularity ?? 0) / 100;
-          const existing = candidates.get(item.id);
-          if (!existing || score > existing.score) {
-            candidates.set(item.id, { item, score });
-          }
+        addCandidates(result.items);
+        if (result.items.length === 0) {
+          const jikan = await fetchJikanList({ genre, page: 1, limit: 24, orderBy: "members" });
+          addCandidates(jikan.items);
         }
       } catch {
-        // Satu genre gagal tidak menggagalkan genre lain.
+        // Jika AniList gagal, coba Jikan untuk genre yang sama.
+        try {
+          const jikan = await fetchJikanList({ genre, page: 1, limit: 24, orderBy: "members" });
+          addCandidates(jikan.items);
+        } catch {
+          // Satu genre gagal tidak menggagalkan genre lain.
+        }
       }
     }
 

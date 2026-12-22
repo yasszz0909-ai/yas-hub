@@ -31,6 +31,7 @@ const SkipForward = LucideIcons.SkipForward;
 const Timer = LucideIcons.Timer;
 const Tv = LucideIcons.Tv;
 const Loader2 = LucideIcons.Loader2;
+const RotateCw = LucideIcons.RotateCw;
 const AlertTriangle = LucideIcons.AlertTriangle;
 const Download = LucideIcons.Download;
 const Slash = LucideIcons.Slash;
@@ -265,6 +266,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   const [hasNext, setHasNext] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState(0);
   const [fetchStatus, setFetchStatus] = useState<"idle" | "searching" | "ready" | "failed">("idle");
+  const [retryToken, setRetryToken] = useState(0);
 
   const countdownTimerRef = useRef<number | null>(null);
   const failoverTimerRef = useRef<number | null>(null);
@@ -830,7 +832,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     return () => {
       cancelled = true;
     };
-  }, [title, titleKey, episode, malId, animeId, titlesKey, catalogKey]);
+  }, [title, titleKey, episode, malId, animeId, titlesKey, catalogKey, retryToken]);
 
   // Initialize player when source changes
   const activeSourceKey = activeSource
@@ -934,6 +936,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   };
 
   const reload = () => {
+    // Saat tidak ada sumber atau pemutaran gagal total, muat ulang daftar sumber
+    // dari API (bukan hanya menginisialisasi ulang sumber yang sudah gagal).
+    if (sources.length === 0 || fetchStatus === "failed" || phase === "unavailable" || phase === "error") {
+      setRetryToken((token) => token + 1);
+      return;
+    }
     switch (sourceType) {
       case "youtube":
         void initYouTube();
@@ -960,32 +968,21 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     [playVideoAt, nextVideo, previousVideo, reload]
   );
 
+  const isUnavailable =
+    phase === "unavailable" || phase === "error" || (!hasSource && fetchStatus === "failed");
+
   const statusLabel: Record<PlayerPhase, string> = {
     loading: "Memuat pemutar…",
     ready: "Pemutar siap",
     playing: "Sedang diputar",
     paused: "Dijeda",
     ended: "Selesai",
-    unavailable: "Server tidak tersedia",
+    unavailable: "Streaming tidak tersedia",
     error: "Gagal memuat pemutar",
   };
 
   return (
     <div className="space-y-3">
-      {/* Fetch status */}
-      {fetchStatus === "searching" && (
-                  <div className="flex items-center justify-center gap-2 p-4 text-center text-sm text-[var(--yh-text-secondary)]">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          <span>Mencari server terbaik…</span>
-        </div>
-      )}
-      {fetchStatus === "failed" && errorMessage && (
-        <div className="flex items-center justify-center gap-2 p-4 text-center text-sm text-amber-800 dark:text-amber-200 bg-amber-500/10 rounded-[var(--yh-radius-control)]">
-          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
-
       {/* Source selector */}
       {sources.length > 1 && fetchStatus === "ready" && (
         <div className="flex items-center gap-2">
@@ -1031,42 +1028,61 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       >
         <div ref={containerRef} className="absolute inset-0 h-full w-full" />
 
-        {!hasSource && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-slate-200">
-            <AlertTriangle className="h-8 w-8" aria-hidden="true" />
-            <p className="text-sm font-medium">Server belum tersedia.</p>
-          </div>
-        )}
-
-        {hasSource && phase === "loading" && (
+        {!isUnavailable && (fetchStatus === "searching" || (hasSource && phase === "loading")) && (
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 text-slate-100"
+            className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/60 text-slate-100"
           >
             <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
-            <span className="text-xs">{statusLabel.loading}</span>
+            <span className="text-xs">
+              {fetchStatus === "searching" ? "Mencari server terbaik…" : statusLabel.loading}
+            </span>
+          </div>
+        )}
+
+        {isUnavailable && (
+          <div
+            role="alert"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-slate-900 to-black px-6 py-4 text-center text-slate-200"
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10" aria-hidden="true">
+              <AlertTriangle className="h-5 w-5 text-amber-300" />
+            </span>
+            <p className="text-sm font-semibold sm:text-base">
+              {phase === "error" ? "Gagal Memuat Pemutar" : "Streaming Tidak Tersedia"}
+            </p>
+            <p className="max-w-md text-xs leading-relaxed text-slate-400">
+              {errorMessage ||
+                "Belum ada sumber streaming yang bisa diputar untuk judul atau episode ini. Coba lagi nanti atau pilih judul lain."}
+            </p>
+            <button
+              type="button"
+              onClick={reload}
+              className="mt-1 inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Coba Lagi
+            </button>
           </div>
         )}
       </div>
 
-      <p
-        role="status"
-        aria-live="polite"
-        className="flex items-center gap-2 text-xs text-[var(--yh-text-secondary)]"
-      >
-        <span
-          className={`inline-block h-2 w-2 rounded-full ${
-            phase === "playing"
-              ? "bg-emerald-500"
-              : phase === "unavailable" || phase === "error"
-                ? "bg-red-500"
-                : "bg-[var(--yh-text-muted)]"
-          }`}
-          aria-hidden="true"
-        />
-        {statusLabel[phase]}
-      </p>
+      {!isUnavailable && hasSource && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-2 text-xs text-[var(--yh-text-secondary)]"
+        >
+          <span
+            className={`inline-block h-2 w-2 rounded-full ${
+              phase === "playing" ? "bg-emerald-500" : "bg-[var(--yh-text-muted)]"
+            }`}
+            aria-hidden="true"
+          />
+          {statusLabel[phase]}
+        </p>
+      )}
 
       {phase === "ended" && countdownSeconds > 0 && sourceType === "youtube" && (
         <p className="text-xs text-[var(--yh-text-muted)]">
@@ -1074,23 +1090,14 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         </p>
       )}
 
-      {errorMessage && (
+      {!isUnavailable && hasSource && errorMessage && (
         <div
-          role="alert"
+          role="status"
           className="flex items-start gap-2 rounded-[var(--yh-radius-control)] border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
-      )}
-      {phase === "unavailable" && (
-        <button
-          type="button"
-          onClick={reload}
-          className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium hover:border-[var(--yh-accent)]"
-        >
-          Coba Lagi
-        </button>
       )}
 
       <p className="text-xs text-[var(--yh-text-muted)]">
