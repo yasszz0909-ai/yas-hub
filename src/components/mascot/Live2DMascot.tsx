@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { useAppearance } from "@/app/providers";
 import { CHARACTERS, type MascotCharacterId } from "./characters";
-import { FallbackMascot } from "./FallbackMascot";
 import {
   selectDialogClip,
   type DialogTrigger,
@@ -29,7 +28,7 @@ const RETURN_HIDDEN_MS = 3 * 60 * 1000;
 const WELCOME_DISPLAY_MS = 3200;
 const BUBBLE_SAFE_TOP_PX = 110;
 
-type MascotStatus = "loading" | "ready" | "fallback";
+type MascotStatus = "loading" | "ready" | "unavailable";
 type AnimationMode = "on" | "reduced" | "off";
 type Live2DModelInstance = InstanceType<
   typeof import("live2d-renderer").Live2DCubismModel
@@ -312,7 +311,7 @@ export function Live2DMascot() {
 
     const probe = document.createElement("canvas");
     if (!probe.getContext("webgl2")) {
-      setStatus("fallback");
+      setStatus("unavailable");
       return;
     }
 
@@ -352,7 +351,7 @@ export function Live2DMascot() {
       clearBubbleTimer();
       if (!cancelled) {
         setBubble(null);
-        setStatus("fallback");
+        setStatus("unavailable");
       }
     };
     canvas.addEventListener("webglcontextlost", handleContextLost);
@@ -397,7 +396,7 @@ export function Live2DMascot() {
         speakRef.current("welcome", { allowSound: false });
       } catch (error) {
         console.error("[mascot] Gagal memuat model Live2D.", error);
-        if (!cancelled) setStatus("fallback");
+        if (!cancelled) setStatus("unavailable");
       } finally {
         if (cancelled || !modelLoaded) destroyInstance();
         release();
@@ -596,6 +595,7 @@ export function Live2DMascot() {
 
   if (!enabled) return null;
 
+  const unavailable = status === "unavailable";
   const effectivePosition = dragPosition ?? position;
   const bubbleBelow =
     effectivePosition !== null && effectivePosition.y < BUBBLE_SAFE_TOP_PX;
@@ -611,9 +611,9 @@ export function Live2DMascot() {
       style={containerStyle}
       className={`pointer-events-none fixed z-30 aspect-[3/4] w-[calc(140px*var(--mascot-scale))] select-none sm:w-[calc(175px*var(--mascot-scale))] lg:w-[calc(220px*var(--mascot-scale))] ${
         effectivePosition ? "" : "bottom-20 left-3 sm:left-5 lg:bottom-6 lg:left-6"
-      }`}
+      } ${unavailable ? "invisible" : ""}`}
     >
-      {bubble && (
+      {!unavailable && bubble && (
         <div
           role="status"
           aria-live="polite"
@@ -625,33 +625,31 @@ export function Live2DMascot() {
         </div>
       )}
 
-      {status === "fallback" ? (
-        <FallbackMascot character={character} />
-      ) : (
-        <canvas
-          ref={canvasRef}
-          width={CANVAS_WIDTH}
-          height={CANVAS_HEIGHT}
-          role="img"
-          aria-label={`Maskot ${character.name}`}
-          className={`pointer-events-none h-full w-full transition-opacity duration-300 ${
-            status === "ready" ? "opacity-100" : "opacity-0"
-          }`}
-        />
-      )}
+      <canvas
+        ref={canvasRef}
+        width={CANVAS_WIDTH}
+        height={CANVAS_HEIGHT}
+        role="img"
+        aria-label={`Maskot ${character.name}`}
+        className={`pointer-events-none h-full w-full transition-opacity duration-300 ${
+          status === "ready" ? "opacity-100" : "opacity-0"
+        }`}
+      />
 
       {/* Transparent hit area over the character body. The rest of the box lets
           clicks pass through to the page. */}
-      <div
-        aria-hidden="true"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={(event) => finishPointer(event, false)}
-        onPointerCancel={(event) => finishPointer(event, true)}
-        className={`pointer-events-auto absolute inset-x-[8%] bottom-[3%] top-[14%] z-10 touch-none rounded-[40%] ${
-          isDragging ? "cursor-grabbing" : "cursor-grab"
-        }`}
-      />
+      {!unavailable && (
+        <div
+          aria-hidden="true"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={(event) => finishPointer(event, false)}
+          onPointerCancel={(event) => finishPointer(event, true)}
+          className={`pointer-events-auto absolute inset-x-[8%] bottom-[3%] top-[14%] z-10 touch-none rounded-[40%] ${
+            isDragging ? "cursor-grabbing" : "cursor-grab"
+          }`}
+        />
+      )}
     </div>
   );
 }

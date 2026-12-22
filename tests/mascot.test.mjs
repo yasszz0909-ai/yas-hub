@@ -129,12 +129,15 @@ test("Mascot settings sanitize missing and invalid values", () => {
 test("Mascot uses click-through, drag threshold, and no sound synthesis", () => {
   const component = read("src/components/mascot/Live2DMascot.tsx");
   assert.match(component, /pointer-events-none fixed z-30/);
+  assert.doesNotMatch(component, /FallbackMascot|Mode ringan/i);
+  assert.ok(!exists("src/components/mascot/FallbackMascot.tsx"), "Fallback mascot card must not exist");
   assert.match(component, /pointer-events-auto/);
   assert.match(component, /touch-none/);
   assert.match(component, /DRAG_THRESHOLD_PX = 5/);
   assert.match(component, /autoInteraction: false/);
   assert.match(component, /inputAudio\(/);
   assert.match(component, /setBubble\(\{ text: clip\.textId \?\? clip\.text \}\)/);
+  assert.match(component, /status === "unavailable"/);
   assert.doesNotMatch(component, /SpeechSynthesis|speechSynthesis|SpeechSynthesisUtterance/);
 
   const settingsPanel = read("src/components/mascot/MascotSettings.tsx");
