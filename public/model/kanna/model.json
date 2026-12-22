@@ -1,0 +1,68 @@
+{
+  "version": "Sample 1.0.0",
+  "model": "Kobayaxi.moc",
+  "textures": [
+    "textures/texture_00.png"
+  ],
+  "physics": "physics.json",
+  "pose": "pose.json",
+  "project_settings": "Kobayaxi.settings.json",
+  "name": "Kobayaxi",
+  "motions": {
+    "idle": [
+      {
+        "file": "motions/idle/haru_idle_01.mtn",
+        "fade_in": 2000,
+        "fade_out": 2000
+      },
+      {
+        "file": "motions/idle/haru_idle_02.mtn",
+        "fade_in": 2000,
+        "fade_out": 2000
+      },
+      {
+        "file": "motions/idle/haru_idle_03.mtn",
+        "fade_in": 2000,
+        "fade_out": 2000
+      }
+    ],
+    "tap_body": [
+      {
+        "file": "motions/tap_body/haru_m_01.mtn",
+        "sound": "motions/tap/haru_normal_01.mp3",
+        "fade_in": 0,
+        "fade_out": 0
+      },
+      {
+        "file": "motions/tap_body/haru_m_02.mtn",
+        "sound": "motions/tap/haru_normal_02.mp3",
+        "fade_in": 0,
+        "fade_out": 0
+      },
+      {
+        "file": "motions/tap_body/haru_m_03.mtn",
+        "sound": "motions/tap/haru_normal_03.mp3",
+        "fade_in": 0,
+        "fade_out": 0
+      }
+    ]
+  },
+  "hit_areas_custom": {
+    "head_x": [
+      10,
+      10
+    ],
+    "head_y": [
+      10,
+      10
+    ],
+    "body_x": [
+      -2,
+      2
+    ],
+    "body_y": [
+      2,
+      -2
+    ]
+  }
+}

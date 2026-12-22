@@ -686,22 +686,6 @@
 }
 
 /* ==========================================================================
-   Mascot & FloatingNav animations
-   ========================================================================== */
-@keyframes bounce-slow {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.animate-bounce-slow {
-  animation: bounce-slow 3s ease-in-out infinite;
-}
-
-/* ==========================================================================
    GSAP-style animations
    Power-based easing, staggered transforms, fade/scale combinations
    ========================================================================== */

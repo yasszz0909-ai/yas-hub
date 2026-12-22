@@ -20,6 +20,7 @@ import {
   LogOut,
   Settings,
   ShieldCheck,
+  Smile,
   Sparkles,
   User,
   X,
@@ -47,6 +48,7 @@ const PRIMARY_ITEMS: readonly NavItem[] = [
   { title: "Jelajahi MiniApp", href: "/apps", icon: Grid2x2, group: "main" },
   { title: "Favorit", href: "/favorit", icon: Heart, group: "main" },
   { title: "Pengaturan", href: "/pengaturan", icon: Settings, group: "main" },
+  { title: "Maskot", href: "/maskot", icon: Smile, group: "main" },
   { title: "Akun", href: "/akun", icon: User, group: "main" },
 ]
 
