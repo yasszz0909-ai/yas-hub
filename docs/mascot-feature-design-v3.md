@@ -1,19 +1,21 @@
 # Mascot Feature Design Document - Yas-Hub v3
-**Tech Stack**: `iki` (Live2D alternative) + `VOICEVOX` (Japanese TTS) + Original Characters
+**Tech Stack**: `iki` (Primary) + `Live2D Cubism 4` (Alternative) + `VOICEVOX` (Japanese TTS) + Original Characters
 
 ---
 
 ## Executive Summary
 
-Menggantikan sistem mascot SVG statis dengan **Live2D-like runtime (iki)** + **Japanese TTS (VOICEVOX)** + **3 karakter original** yang fully animated, voiced, dan interactive.
+Menggantikan sistem mascot SVG statis dengan **dual-runtime architecture**: **iki** (primary, MIT, WebGL2, auto-rig) + **Live2D Cubism 4** (alternative, official SDK, motion sync ready) + **Japanese TTS (VOICEVOX)** + **3 karakter original** yang fully animated, voiced, dan interactive.
 
-| Komponen | Teknologi | Lisensi | Status |
-|----------|-----------|---------|--------|
-| **2D Runtime** | iki (WebGL2) | MIT | ✅ Production-ready |
-| **Voice** | VOICEVOX | Free commercial | ✅ 20+ JP voices |
-| **Characters** | Original (VRoid/Picrew/Commission) | Owned | 🔄 Perlu dibuat |
-| **Lip-sync** | iki built-in + VOICEVOX phonemes | - | 🔄 Integrasi custom |
-| **Physics** | iki built-in (hair, clothes, breast) | - | ✅ Ready |
+| Komponen | Primary | Alternative | Lisensi | Status |
+|----------|---------|-------------|---------|--------|
+| **2D Runtime** | **iki** (WebGL2) | **Live2D Cubism 4 SDK** | MIT / Proprietary* | ✅ Both ready |
+| **Motion Sync** | iki built-in | **live2d-motionSync** (liyao1520) | MIT | ✅ Available |
+| **Lip Sync** | iki built-in + VOICEVOX | **Live2D-lipSync-Pixijs** (Maski0) | MIT | ✅ Available |
+| **Voice** | **VOICEVOX** | - | Free commercial | ✅ 20+ JP voices |
+| **Characters** | Original (VRoid → iki) | Original (VRoid → Cubism) | Owned | 🔄 Perlu dibuat |
+
+*Live2D Cubism SDK: Free for indie (<$100k revenue), paid for commercial. Use iki as primary to avoid license issues.
 
 ---
 
@@ -27,8 +29,9 @@ Menggantikan sistem mascot SVG statis dengan **Live2D-like runtime (iki)** + **J
 | **`yas-hub-ren`** | **Cool Guy**<br>Dark blue hair, gray eyes, jacket | Calm, helpful, dry humor, calls user "Partner" | **VOICEVOX: No.11 (Kumo)**<br>Deep, calm, young male | Default |
 | **`yas-hub-chibi`** | **Mascot Chibi**<br>Round, floating, color-shifting | Playful, mischievous, speaks in 3rd person | **VOICEVOX: No.22 (Shikoku Metan)**<br>High, cute, robotic | 7-day streak |
 
-### 1.2 Character Layer Structure (iki-compatible)
+### 1.2 Dual Model Format Support
 
+#### A. iki Format (Primary - Auto-rigged from PSD)
 ```
 character/
 ├── model.json              # iki model config
@@ -58,22 +61,55 @@ character/
 └── expressions.yaml        # Expression → texture mapping
 ```
 
-### 1.3 Expression System (Per Character)
+#### B. Live2D Cubism 4 Format (Alternative - For motionSync compatibility)
+```
+public/models/live2d/<character-id>/
+├── <character>.model3.json          # Cubism 4 model config
+├── <character>.model3.json.meta     # Meta (optional)
+├── textures/
+│   ├── texture_00.png
+│   ├── texture_01.png
+│   └── ...
+├── motions/
+│   ├── idle/
+│   │   ├── idle_01.motion3.json
+│   │   └── ...
+│   ├── tap/
+│   │   ├── tap_body_01.motion3.json
+│   │   └── ...
+│   ├── flick/
+│   ├── pinch/
+│   └── ...
+├── expressions/
+│   ├── expression_01.exp3.json
+│   └── ...
+├── physics/
+│   └── <character>.physics3.json
+├── userdata/
+│   └── <character>.userdata3.json
+├── <character>.motionsync3.json     # MotionSync config (liyao1520)
+└── audio/                           # Pre-synced audio files
+    ├── greeting_01.wav
+    ├── click_01.wav
+    └── ...
+```
 
-| Expression | Layers Affected | Trigger |
-|------------|-----------------|---------|
-| `neutral` | eyes_normal, eyebrows_neutral, mouth_closed | Default |
-| `happy` | eyes_happy, eyebrows_up, mouth_smile | Positive events |
-| `excited` | eyes_sparkle, eyebrows_up, mouth_open_smile | Achievement, new ep |
-| `shy` | eyes_down, eyebrows_worried, mouth_small, blush | Compliment, close hover |
-| `sleepy` | eyes_half, eyebrows_relaxed, mouth_slight_open | Late night, idle long |
-| `thinking` | eyes_look_up, eyebrows_thinking, mouth_closed | Search, loading |
-| `surprised` | eyes_wide, eyebrows_up, mouth_O | Plot twist, error |
-| `angry` | eyes_sharp, eyebrows_down, mouth_frown | Repeated poking |
-| `sad` | eyes_down, eyebrows_worried, mouth_down | Anime ended, error |
-| `loving` | eyes_heart, eyebrows_relaxed, mouth_smile, blush | High affinity, Valentine |
-| `annoyed` | eyes_narrow, eyebrows_down, mouth_flat | Spam click, drag throw |
-| `confused` | eyes_asymmetrical, eyebrows_asym, mouth_slight | Unknown command |
+### 1.3 Expression System (Per Character - Both Formats)
+
+| Expression | iki Layers | Cubism 4 Parameters | Trigger |
+|------------|------------|---------------------|---------|
+| `neutral` | eyes_normal, eyebrows_neutral, mouth_closed | ParamEyeLOpen=1, ParamEyeROpen=1, ParamMouthOpenY=0 | Default |
+| `happy` | eyes_happy, eyebrows_up, mouth_smile | ParamEyeLOpen=1, ParamEyeROpen=1, ParamMouthForm=0.5, ParamMouthOpenY=0.3 | Positive events |
+| `excited` | eyes_sparkle, eyebrows_up, mouth_open_smile | ParamEyeLOpen=1.2, ParamEyeROpen=1.2, ParamMouthForm=0.8, ParamMouthOpenY=0.6 | Achievement, new ep |
+| `shy` | eyes_down, eyebrows_worried, mouth_small, blush | ParamEyeLOpen=0.5, ParamEyeROpen=0.5, ParamEyeBallX=-0.3, ParamMouthForm=-0.3 | Compliment, close hover |
+| `sleepy` | eyes_half, eyebrows_relaxed, mouth_slight_open | ParamEyeLOpen=0.3, ParamEyeROpen=0.3, ParamMouthOpenY=0.2 | Late night, idle long |
+| `thinking` | eyes_look_up, eyebrows_thinking, mouth_closed | ParamEyeBallY=-0.5, ParamAngleY=-10 | Search, loading |
+| `surprised` | eyes_wide, eyebrows_up, mouth_O | ParamEyeLOpen=1.5, ParamEyeROpen=1.5, ParamMouthOpenY=0.8, ParamMouthForm=0.5 | Plot twist, error |
+| `angry` | eyes_sharp, eyebrows_down, mouth_frown | ParamEyeLOpen=0.8, ParamEyeROpen=0.8, ParamEyeBallX=0.3, ParamMouthForm=-0.5 | Repeated poking |
+| `sad` | eyes_down, eyebrows_worried, mouth_down | ParamEyeLOpen=0.6, ParamEyeROpen=0.6, ParamEyeBallY=0.3, ParamMouthForm=-0.4 | Anime ended, error |
+| `loving` | eyes_heart, eyebrows_relaxed, mouth_smile, blush | ParamEyeLOpen=1, ParamEyeROpen=1, ParamMouthForm=0.4, ParamCheek=0.5 | High affinity, Valentine |
+| `annoyed` | eyes_narrow, eyebrows_down, mouth_flat | ParamEyeLOpen=0.5, ParamEyeROpen=0.5, ParamMouthForm=-0.2 | Spam click, drag throw |
+| `confused` | eyes_asymmetrical, eyebrows_asym, mouth_slight | ParamEyeLOpen=1, ParamEyeROpen=0.7, ParamAngleX=5 | Unknown command |
 
 ---
 
@@ -112,7 +148,7 @@ const CHARACTER_VOICES = {
 | `annoyed` | 1.05 | +0.05 | 1.0 | 1.0 |
 | `confused` | 0.9 | 0.0 | 0.85 | 0.9 |
 
-### 2.3 Speech Pipeline
+### 2.3 Speech Pipeline (Dual Runtime)
 
 ```
 DialogEngine.select(context)
@@ -123,7 +159,7 @@ Text + Mood + Character
         ▼
 VOICEVOXClient.synthesize(text, speaker, emotionParams)
         │
-        ├──▶ audioQuery (POST /audio_query) → phoneme timing
+        ├──▶ audioQuery (POST /audio_query) → phoneme timing + accent phrases
         │
         ├──▶ synthesis (POST /synthesis) → WAV audio
         │
@@ -134,38 +170,40 @@ SpeechScheduler
         │
         ├──▶ Parse phoneme timing → VisemeSchedule[]
         │
-        ├──▶ Send to IkiRuntime.setVisemeSchedule(schedule)
+        ├──▶ Runtime-specific dispatch:
+        │       ├── IKI: IkiRuntime.setVisemeSchedule(schedule)
+        │       └── CUBISM: Live2DLipSync.applyVisemes(schedule) + MotionSync.scheduleMotions(audio)
         │
         ├──▶ Trigger expression change (mood)
         │
         └──▶ Show speech bubble (sync with audio duration)
 ```
 
-### 2.4 Viseme Mapping (VOICEVOX → iki Mouth Shapes)
+### 2.4 Viseme Mapping (VOICEVOX → Both Runtimes)
 
-| VOICEVOX Phoneme | iki Mouth Texture | Duration Hint |
-|------------------|-------------------|---------------|
-| `a, a:` | `mouth_A` | Wide open |
-| `i, i:` | `mouth_I` | Wide horizontal |
-| `u, u:` | `mouth_U` | Small round |
-| `e, e:` | `mouth_E` | Medium open |
-| `o, o:` | `mouth_O` | Round open |
-| `n, n:` | `mouth_N` | Closed, nasal |
-| `sil, pau` | `mouth_closed` | Silent |
-| `k, g` | `mouth_k` | Brief closure |
-| `s, z, sh` | `mouth_s` | Teeth visible |
-| `t, d` | `mouth_t` | Tongue touch |
-| `h` | `mouth_h` | Slight open |
-| `r` | `mouth_r` | Slight curl |
-| `w` | `mouth_w` | Round small |
-| `y` | `mouth_y` | Wide smile |
-| `p, b, m` | `mouth_p` | Lips together |
+| VOICEVOX Phoneme | iki Mouth Texture | Cubism 4 Parameter | Duration Hint |
+|------------------|-------------------|---------------------|---------------|
+| `a, a:` | `mouth_A` | ParamMouthOpenY=1.0, ParamMouthForm=0.0 | Wide open |
+| `i, i:` | `mouth_I` | ParamMouthOpenY=0.3, ParamMouthForm=1.0 | Wide horizontal |
+| `u, u:` | `mouth_U` | ParamMouthOpenY=0.4, ParamMouthForm=-1.0 | Small round |
+| `e, e:` | `mouth_E` | ParamMouthOpenY=0.7, ParamMouthForm=0.3 | Medium open |
+| `o, o:` | `mouth_O` | ParamMouthOpenY=0.8, ParamMouthForm=-0.5 | Round open |
+| `n, n:` | `mouth_N` | ParamMouthOpenY=0.0, ParamMouthForm=0.0 | Closed, nasal |
+| `sil, pau` | `mouth_closed` | ParamMouthOpenY=0.0 | Silent |
+| `k, g` | `mouth_k` | ParamMouthOpenY=0.1 (brief) | Brief closure |
+| `s, z, sh` | `mouth_s` | ParamMouthOpenY=0.3, ParamMouthForm=0.5 | Teeth visible |
+| `t, d` | `mouth_t` | ParamMouthOpenY=0.2 (brief) | Tongue touch |
+| `h` | `mouth_h` | ParamMouthOpenY=0.4 | Slight open |
+| `r` | `mouth_r` | ParamMouthOpenY=0.3, ParamMouthForm=0.2 | Slight curl |
+| `w` | `mouth_w` | ParamMouthOpenY=0.3, ParamMouthForm=-0.8 | Round small |
+| `y` | `mouth_y` | ParamMouthOpenY=0.4, ParamMouthForm=0.8 | Wide smile |
+| `p, b, m` | `mouth_p` | ParamMouthOpenY=0.0 (brief) | Lips together |
 
 ---
 
-## 3. Iki Runtime Integration
+## 3. Runtime Integration
 
-### 3.1 Iki Model Loading
+### 3.1 Iki Runtime (Primary)
 
 ```typescript
 // Iki runtime initialization
@@ -174,37 +212,61 @@ import { IkiRuntime } from 'iki';
 const runtime = new IkiRuntime({
   canvas: canvasRef.current,
   modelPath: '/mascot/models/yas-hub-haru/model.json',
-  // Or load from blob for dynamic character switching
 });
 
 // Auto-rigging already done in model.json
 // Physics, expressions, lip-sync built-in
 ```
 
-### 3.2 Iki Control API (Wrapper)
+### 3.2 Live2D Cubism 4 Runtime (Alternative - for MotionSync)
 
 ```typescript
-interface IkiController {
+// Cubism 4 SDK initialization
+import * as Live2DCubismCore from 'live2dcubismcore';
+import { CubismUserModel } from './cubism/CubismUserModel';
+import { MotionSync } from './motionsync/MotionSync';  // liyao1520/live2d-motionSync
+import { LipSync } from './lipsync/LipSync';           // Maski0/Live2D-lipSync-Pixijs
+
+const model = await CubismUserModel.load('/models/live2d/yas-hub-haru/haru.model3.json');
+const motionSync = new MotionSync(model, '/models/live2d/yas-hub-haru/haru.motionsync3.json');
+const lipSync = new LipSync(model);  // PixiJS-based, adapt for WebGL
+
+// MotionSync: Analyzes audio → generates motion queues
+// LipSync: Real-time viseme application from phoneme schedule
+```
+
+### 3.3 Unified Controller Interface
+
+```typescript
+interface MascotRuntimeController {
+  // Runtime management
+  readonly runtimeType: 'iki' | 'cubism4';
+  switchRuntime(type: 'iki' | 'cubism4'): Promise<void>;
+  
   // Model management
   loadModel(characterId: string): Promise<void>;
   unloadModel(): void;
   getCurrentModel(): CharacterId | null;
   
-  // Animation
+  // Animation (unified API)
   setExpression(expression: ExpressionId, fadeMs?: number): void;
   setMotion(motion: MotionId, loop?: boolean, priority?: number): void;
   playRandomIdle(): void;
   
   // Physics
   setPhysicsEnabled(enabled: boolean): void;
-  setPhysicsWind(x: number, y: number): void;  // Cursor influence
+  setPhysicsWind(x: number, y: number): void;
   
-  // Lip-sync
+  // Lip-sync (unified)
   setVisemeSchedule(schedule: VisemeEvent[]): void;
   setVisemeImmediate(viseme: VisemeId): void;
   
+  // MotionSync (Cubism 4 only)
+  scheduleMotionFromAudio(audioBuffer: AudioBuffer): Promise<void>;
+  cancelScheduledMotions(): void;
+  
   // Head/eye tracking
-  setLookAt(x: number, y: number): void;  // Normalized -1 to 1
+  setLookAt(x: number, y: number): void;
   setAutoLookAt(enabled: boolean): void;
   
   // Rendering
@@ -213,36 +275,35 @@ interface IkiController {
   setOpacity(opacity: number): void;
   
   // Events
-  on(event: 'motionStart' | 'motionEnd' | 'expressionChange', cb: Function): void;
+  on(event: 'motionStart' | 'motionEnd' | 'expressionChange' | 'audioEnd', cb: Function): void;
   off(event: string, cb: Function): void;
 }
 ```
 
-### 3.3 Motion Definitions (Per Character)
+### 3.4 Motion Definitions (Per Character - Both Formats)
 
-| Motion ID | Description | Loop | Priority | Triggers |
-|-----------|-------------|------|----------|----------|
-| `idle_breathing` | Subtle breathing | ✅ | 0 | Always (base layer) |
-| `idle_blink` | Random blink | ❌ | 1 | Every 3-5s |
-| `idle_look_around` | Head turn left/right | ❌ | 1 | Every 8-15s |
-| `idle_hair_sway` | Hair physics idle | ✅ | 0 | Continuous |
-| `idle_tail_sway` | If character has tail | ✅ | 0 | Continuous |
-| `greeting` | Wave + smile | ❌ | 3 | App start, return |
-| `happy_bounce` | Small jump + clap | ❌ | 3 | Achievement, compliment |
-| `thinking_pose` | Hand on chin, head tilt | ❌ | 2 | Loading, search |
-| `sleepy_sway` | Slow side sway, eyelids heavy | ✅ | 1 | Late night, AFK |
-| `excited_shake` | Body shake, arms up | ❌ | 3 | New episode, streak |
-| `shy_hide` | Hands on face, peek | ❌ | 3 | Close hover, compliment |
-| `angry_pout` | Cross arms, look away | ❌ | 3 | Repeated poke |
-| `sad_slump` | Shoulders drop, head down | ❌ | 2 | Anime ended, error |
-| `surprised_jump` | Quick jump back | ❌ | 4 | Plot twist, sudden sound |
-| `loving_heart` | Heart particles, sway | ❌ | 3 | High affinity, events |
-| `drag_float` | Limps loose, follow cursor | ✅ | 5 | Dragging |
-| `throw_spin` | Fast spin, dizzy | ❌ | 4 | Throw release |
-| `wall_hit` | Bounce back, dizzy stars | ❌ | 4 | Wall collision |
-| `click_pop` | Quick scale pop | ❌ | 2 | Click/tap |
-| `double_click_spin` | 360 spin | ❌ | 3 | Double click |
-| `long_press_shrink` | Shrink down, glow | ❌ | 2 | Hold 1s |
+| Motion ID | Description | Loop | Priority | iki Trigger | Cubism 4 Motion File |
+|-----------|-------------|------|----------|-------------|----------------------|
+| `idle_breathing` | Subtle breathing | ✅ | 0 | Always | motions/idle/idle_breathing.motion3.json |
+| `idle_blink` | Random blink | ❌ | 1 | Every 3-5s | Built-in (ParamEyeLOpen/ROpen) |
+| `idle_look_around` | Head turn left/right | ❌ | 1 | Every 8-15s | motions/idle/idle_look.motion3.json |
+| `idle_hair_sway` | Hair physics idle | ✅ | 0 | Continuous | Physics3.json (hair) |
+| `greeting` | Wave + smile | ❌ | 3 | App start | motions/tap/tap_greet.motion3.json |
+| `happy_bounce` | Small jump + clap | ❌ | 3 | Achievement | motions/tap/tap_happy.motion3.json |
+| `thinking_pose` | Hand on chin, head tilt | ❌ | 2 | Loading | motions/idle/idle_think.motion3.json |
+| `sleepy_sway` | Slow side sway | ✅ | 1 | Late night | motions/idle/idle_sleepy.motion3.json |
+| `excited_shake` | Body shake, arms up | ❌ | 3 | New episode | motions/tap/tap_excited.motion3.json |
+| `shy_hide` | Hands on face, peek | ❌ | 3 | Close hover | motions/tap/tap_shy.motion3.json |
+| `angry_pout` | Cross arms, look away | ❌ | 3 | Repeated poke | motions/tap/tap_angry.motion3.json |
+| `sad_slump` | Shoulders drop | ❌ | 2 | Anime ended | motions/idle/idle_sad.motion3.json |
+| `surprised_jump` | Quick jump back | ❌ | 4 | Plot twist | motions/tap/tap_surprised.motion3.json |
+| `loving_heart` | Heart particles, sway | ❌ | 3 | High affinity | motions/tap/tap_love.motion3.json |
+| `drag_float` | Limps loose, follow cursor | ✅ | 5 | Dragging | N/A (physics-driven) |
+| `throw_spin` | Fast spin, dizzy | ❌ | 4 | Throw release | motions/flick/flick_spin.motion3.json |
+| `wall_hit` | Bounce back, dizzy | ❌ | 4 | Wall collision | motions/tap/tap_hit.motion3.json |
+| `click_pop` | Quick scale pop | ❌ | 2 | Click/tap | motions/tap/tap_click.motion3.json |
+| `double_click_spin` | 360 spin | ❌ | 3 | Double click | motions/tap/tap_spin.motion3.json |
+| `long_press_shrink` | Shrink down, glow | ❌ | 2 | Hold 1s | motions/pinch/pinch_shrink.motion3.json |
 
 ---
 
@@ -268,6 +329,8 @@ interface DialogEntryV3 {
   // Voice-specific
   voiceParams?: Partial<VoiceParams>; // Override speed/pitch/etc
   visemeOverride?: VisemeSchedule;    // Manual viseme for key phrases
+  // MotionSync-specific
+  motionSyncPreset?: 'gentle' | 'energetic' | 'dramatic' | 'subtle';
 }
 ```
 
@@ -428,6 +491,7 @@ const AFFINITY_THRESHOLDS = [
 │ 🎭 Character                        │
 │   ├─ Character Selector (3 chars)   │
 │   ├─ Character Name (editable)      │
+│   ├─ Runtime Selector (iki/Cubism4) │
 │   └─ Affinity Display               │
 ├─────────────────────────────────────┤
 │ 🎨 Appearance                       │
@@ -455,6 +519,7 @@ const AFFINITY_THRESHOLDS = [
 │   ├─ Physics Enabled (On/Off)       │
 │   ├─ Auto Look-at Cursor (On/Off)   │
 │   ├─ Idle Animations (On/Off)       │
+│   ├─ MotionSync Enabled (Cubism4)   │
 │   └─ Interaction Sensitivity        │
 ├─────────────────────────────────────┤
 │ 🎮 Fun & Extras                     │
@@ -488,11 +553,19 @@ src/components/mascot/
 │   ├── useMascot.ts                # Main hook
 │   └── MascotInitializer.ts        # Boot sequence
 ├── engine/
-│   ├── iki/
+│   ├── iki/                        # Primary runtime (MIT)
 │   │   ├── IkiRuntime.ts           # Wrapper for iki
 │   │   ├── IkiModelLoader.ts       # Load/switch models
 │   │   ├── IkiController.ts        # Control API
 │   │   └── IkiEventBridge.ts       # iki events → our events
+│   ├── cubism4/                    # Alternative runtime (Live2D SDK)
+│   │   ├── CubismRuntime.ts        # Cubism 4 SDK wrapper
+│   │   ├── CubismModelLoader.ts    # Load .model3.json + assets
+│   │   ├── CubismController.ts     # Control API
+│   │   ├── MotionSyncBridge.ts     # liyao1520/live2d-motionSync wrapper
+│   │   ├── LipSyncBridge.ts        # Maski0/Live2D-lipSync-Pixijs wrapper
+│   │   └── PixiJSAdapter.ts        # PixiJS → WebGL adapter
+│   ├── runtime-factory.ts          # Factory: choose runtime at runtime
 │   ├── voicevox/
 │   │   ├── VoicevoxClient.ts       # HTTP client
 │   │   ├── VoiceSynthesizer.ts     # Synthesis queue
@@ -518,7 +591,7 @@ src/components/mascot/
 │   ├── registry.ts                 # Character registry
 │   └── factory.ts                  # Character creation
 ├── ui/
-│   ├── MascotCanvas.tsx            # WebGL canvas wrapper
+│   ├── MascotCanvas.tsx            # WebGL canvas wrapper (unified)
 │   ├── SpeechBubble.tsx            # Enhanced with subtitle
 │   ├── SettingsPanelV3.tsx         # Tabbed settings
 │   ├── ContextMenu.tsx             # Right-click menu
@@ -526,7 +599,8 @@ src/components/mascot/
 │   ├── OutfitPicker.tsx            # Visual picker
 │   └── AccessorySlots.tsx          # Drag-drop accessories
 ├── assets/
-│   ├── models/                     # iki model.json + textures
+│   ├── models/                     # iki models (primary)
+│   ├── live2d/                     # Cubism 4 models (alternative)
 │   ├── sfx/                        # Non-voice sound effects
 │   └── dialogs/                    # JSON dialog database
 ├── hooks/
@@ -534,16 +608,18 @@ src/components/mascot/
 │   ├── useMascotVoice.ts           # Voice synthesis
 │   ├── useMascotBehavior.ts        # Behavior events
 │   ├── useMascotAffinity.ts        # Affinity state
-│   └── useMascotCustomization.ts   # Appearance settings
+│   ├── useMascotCustomization.ts   # Appearance settings
+│   └── useMascotRuntime.ts         # Runtime switching
 └── types/
     ├── character.ts
     ├── voice.ts
     ├── behavior.ts
     ├── dialog.ts
-    └── iki.ts
+    ├── iki.ts
+    └── cubism4.ts
 ```
 
-### 7.2 Data Flow
+### 7.2 Data Flow (Dual Runtime)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -566,10 +642,10 @@ src/components/mascot/
          │         ┌──────────┴──────────┐        │
          │         ▼                     ▼        │
          │ ┌─────────────┐         ┌─────────────┐  │
-         │ │ VOICEVOX    │         │ IKI RUNTIME │  │
-         │ │ Synthesize  │────────▶│ Lip-sync +  │  │
-         │ │ (async)     │  viseme │ Expression  │  │
-         │ └─────────────┘  schedule│  + Motion  │  │
+         │ │ VOICEVOX    │         │ RUNTIME     │  │
+         │ │ Synthesize  │────────▶│ FACTORY     │  │
+         │ │ (async)     │  viseme │ (iki /      │  │
+         │ └─────────────┘  schedule│ Cubism 4)   │  │
          │                      └──────┬────────┘  │
          │                             │           │
          └─────────────────────────────┼───────────┘
@@ -578,6 +654,26 @@ src/components/mascot/
                           │   SPEECH SCHEDULER     │
                           │  (Sync: Audio + Anim +  │
                           │   Bubble + Particles)  │
+                          │   Dispatch to active   │
+                          │   runtime controller   │
+                          └────────────┬───────────┘
+                                       ▼
+                          ┌────────────────────────┐
+                          │   ACTIVE RUNTIME       │
+                          │  ┌─────────────────┐   │
+                          │  │ IKI             │   │
+                          │  │ - setViseme()   │   │
+                          │  │ - setExpression()│  │
+                          │  │ - setMotion()   │   │
+                          │  └─────────────────┘   │
+                          │  ┌─────────────────┐   │
+                          │  │ CUBISM 4        │   │
+                          │  │ - LipSync.apply()│  │
+                          │  │ - MotionSync.   │   │
+                          │  │   schedule()    │   │
+                          │  │ - setExpression()│  │
+                          │  │ - setMotion()   │   │
+                          │  └─────────────────┘   │
                           └────────────┬───────────┘
                                        ▼
                           ┌────────────────────────┐
@@ -590,15 +686,23 @@ src/components/mascot/
 
 ## 8. Asset Pipeline
 
-### 8.1 Character Creation Workflow
+### 8.1 Character Creation Workflow (Dual Format)
 
 ```
 1. DESIGN (VRoid Studio / Picrew / Artist)
    └── Export: PSD with layers named per iki convention
+   └── Export: VRM → Convert to Cubism 4 (using Cubism Editor)
 
-2. PREP FOR IKI
-   └── Run: iki-cli auto-rig input.psd output/
-   └── Generates: model.json + textures/ + physics/ + expressions.yaml
+2A. PREP FOR IKI (Primary)
+    └── Run: iki-cli auto-rig input.psd output/
+    └── Generates: model.json + textures/ + physics/ + expressions.yaml
+
+2B. PREP FOR CUBISM 4 (Alternative - MotionSync)
+    └── Import PSD/VRM into Live2D Cubism Editor 4
+    └── Setup: Parameters, Parts, Physics, Expressions, Motions
+    └── Create: .model3.json, .physics3.json, .motions3.json, .exp3.json
+    └── Run: MotionSync CLI → generates .motionsync3.json
+    └── Place audio files in /audio/ for pre-synced motions
 
 3. VOICE SELECTION
    └── Test VOICEVOX speakers → pick per character
@@ -610,91 +714,160 @@ src/components/mascot/
    └── Map to categories/conditions
 
 5. INTEGRATION
-   └── Place in /public/mascot/models/{charId}/
-   └── Register in character registry
-   └── Test: load → speak → animate → physics
+   └── iki: Place in /public/mascot/models/{charId}/
+   └── Cubism 4: Place in /public/models/live2d/{charId}/
+   └── Register in character registry (both formats)
+   └── Test: load → speak → animate → physics (both runtimes)
 
 6. OPTIMIZATION
    └── Compress textures (WebP, max 1024px)
    └── Lazy-load models on character switch
    └── Cache synthesized audio (IndexedDB)
+   └── Preload MotionSync data for Cubism 4
 ```
 
 ### 8.2 File Structure (Public)
 
 ```
-public/mascot/
-├── models/
-│   ├── yas-hub-haru/
-│   │   ├── model.json
-│   │   ├── textures/
-│   │   │   ├── body_base.webp
-│   │   │   ├── face_base.webp
-│   │   │   ├── hair_*.webp
-│   │   │   ├── eyes_*.webp
-│   │   │   ├── mouth_*.webp
-│   │   │   └── ...
-│   │   ├── physics/
-│   │   └── expressions.yaml
-│   ├── yas-hub-ren/
-│   └── yas-hub-chibi/
-├── dialogs/
-│   ├── index.json              # Manifest
-│   ├── by-category/
-│   │   ├── greeting.json
-│   │   ├── explore.json
-│   │   ├── watch.json
-│   │   ├── click.json
-│   │   ├── time.json
-│   │   ├── achievement.json
-│   │   └── easter_egg.json
-│   └── by-character/
-│       ├── yas-hub-haru.json
-│       ├── yas-hub-ren.json
-│       └── yas-hub-chibi.json
-├── sfx/
-│   ├── pop.webm
-│   ├── bounce.webm
-│   ├── whoosh.webm
-│   ├── sparkle.webm
-│   └── ...
-└── voice-cache/                # IndexedDB (runtime)
+public/
+├── mascot/                         # iki format (primary)
+│   ├── models/
+│   │   ├── yas-hub-haru/
+│   │   │   ├── model.json
+│   │   │   ├── textures/
+│   │   │   ├── physics/
+│   │   │   └── expressions.yaml
+│   │   ├── yas-hub-ren/
+│   │   └── yas-hub-chibi/
+│   ├── dialogs/
+│   │   ├── index.json
+│   │   ├── by-category/
+│   │   └── by-character/
+│   ├── sfx/
+│   └── voice-cache/
+└── models/live2d/                  # Cubism 4 format (alternative)
+    ├── yas-hub-haru/
+    │   ├── haru.model3.json
+    │   ├── haru.motionsync3.json
+    │   ├── textures/
+    │   ├── motions/
+    │   ├── expressions/
+    │   ├── physics/
+    │   ├── userdata/
+    │   └── audio/
+    ├── yas-hub-ren/
+    └── yas-hub-chibi/
 ```
 
 ---
 
-## 9. Performance Budget
+## 9. External Resources Integration
 
-| Metric | Target | Strategy |
-|--------|--------|----------|
-| **Model Load (first)** | < 2s | Progressive: textures → physics → expressions |
-| **Model Switch** | < 500ms | Keep previous in memory (LRU, max 2) |
-| **Voice Synthesis** | < 800ms | VOICEVOX local HTTP, cache common phrases |
-| **Lip-sync Latency** | < 50ms | Pre-parse phonemes, schedule ahead |
-| **Idle CPU (60fps)** | < 3% | iki WebGL2, RAF only when dirty |
-| **Active CPU** | < 10% | Physics on GPU, audio on AudioWorklet |
-| **Memory (1 model)** | < 50MB | Texture compression, dispose unused |
-| **Bundle Size (mascot)** | < 100KB gz | Code-split: core, voice, behavior, ui |
+### 9.1 live2d-motionSync (liyao1520)
+
+**Repo**: https://github.com/liyao1520/live2d-motionSync  
+**License**: MIT  
+**Purpose**: Analyze audio → automatically generate synchronized motion queues for Live2D Cubism 4
+
+**Integration**:
+```typescript
+// MotionSync analyzes audio frequency/amplitude
+// Maps to motion groups (idle, tap, flick, pinch)
+// Generates motion queue with timestamps
+// Compatible with .motion3.json files
+
+const motionSync = new MotionSync(model, motionsync3.json);
+await motionSync.analyzeAudio(audioBuffer);  // Returns motion queue
+motionSync.scheduleMotions(queue);           // Plays with audio sync
+```
+
+**Required Files**:
+- `<character>.motionsync3.json` - Configuration mapping audio features to motions
+- `motions/` folder with `.motion3.json` files categorized by type
+
+### 9.2 Live2D-lipSync-Pixijs (Maski0)
+
+**Repo**: https://github.com/Maski0/Live2D-lipSync-Pixijs  
+**License**: MIT  
+**Purpose**: Real-time lip-sync for Live2D on PixiJS using viseme schedules
+
+**Integration**:
+```typescript
+// PixiJS-based, adapt for raw WebGL
+// Takes viseme schedule → applies to Cubism parameters in real-time
+
+const lipSync = new LipSync(model, {
+  visemeMap: {
+    'a': 'ParamMouthOpenY',
+    'i': 'ParamMouthForm',
+    // ...
+  }
+});
+lipSync.applyVisemeSchedule(visemeSchedule);  // From VOICEVOX phonemes
+```
+
+**Note**: Original is PixiJS-specific. Need adapter for raw WebGL/Cubism 4 Core SDK.
+
+### 9.3 live2d-web Topic Resources
+
+**Key Repositories**:
+- **Open-LLM-VTuber** (15k★) - Full VTuber stack with Live2D, LLM, TTS
+- **imuncle/live2d** (1.2k★) - Live2D model collection + display
+- **hacxy/l2d-widget** - Drop-in Live2D widget for any page
+- **pixiv/three-vrm** - VRM (3D) but relevant for avatar pipeline
+
+**Useful Patterns**:
+- Model loading strategies (lazy, progressive)
+- Motion management (priority queue, blending)
+- Expression system (parameter blending)
+- Physics integration (Cubism Physics SDK)
 
 ---
 
-## 10. Implementation Phases
+## 10. Performance Budget
+
+| Metric | Target | Strategy |
+|--------|--------|----------|
+| **Model Load (iki first)** | < 2s | Progressive: textures → physics → expressions |
+| **Model Load (Cubism 4 first)** | < 3s | Load .model3.json → textures → motions → motionsync |
+| **Model Switch** | < 500ms | Keep previous in memory (LRU, max 2) |
+| **Runtime Switch** | < 1s | Preload alternative runtime in background |
+| **Voice Synthesis** | < 800ms | VOICEVOX local HTTP, cache common phrases |
+| **Lip-sync Latency** | < 50ms | Pre-parse phonemes, schedule ahead |
+| **MotionSync Analysis** | < 500ms | Web Worker for audio analysis |
+| **Idle CPU (60fps)** | < 3% | WebGL2, RAF only when dirty |
+| **Active CPU** | < 10% | Physics on GPU, audio on AudioWorklet |
+| **Memory (1 model iki)** | < 50MB | Texture compression, dispose unused |
+| **Memory (1 model Cubism 4)** | < 80MB | Motion data + textures + audio |
+| **Bundle Size (mascot)** | < 150KB gz | Code-split: core, iki, cubism4, voice, behavior, ui |
+
+---
+
+## 11. Implementation Phases
 
 ### Phase 1: Foundation (Week 1-2)
-- [ ] Setup iki runtime wrapper
+- [ ] Setup iki runtime wrapper (primary)
 - [ ] Setup VOICEVOX client + phoneme parser
 - [ ] Create 1 character (Haru) via VRoid → iki pipeline
-- [ ] Basic load → speak → animate loop
+- [ ] Basic load → speak → animate loop (iki)
 - [ ] SpeechScheduler sync (audio + viseme + motion)
 
-### Phase 2: Dialog & Behavior (Week 2-3)
+### Phase 2: Cubism 4 Integration (Week 2-3)
+- [ ] Setup Live2D Cubism 4 Core SDK (npm: `live2dcubismcore`)
+- [ ] Setup MotionSync wrapper (liyao1520)
+- [ ] Setup LipSync wrapper (Maski0 → WebGL adapter)
+- [ ] Create Haru Cubism 4 model (Cubism Editor 4)
+- [ ] Generate .motionsync3.json via MotionSync CLI
+- [ ] Runtime factory + switching (iki ↔ Cubism 4)
+
+### Phase 3: Dialog & Behavior (Week 3-4)
 - [ ] DialogEngine with 100 pilot dialogs
 - [ ] BehaviorEngine with context provider
 - [ ] Affinity system
-- [ ] All 3 characters created + registered
-- [ ] Settings panel (tabs)
+- [ ] All 3 characters created + registered (both formats)
+- [ ] Settings panel (tabs, runtime selector)
 
-### Phase 3: Polish & Features (Week 3-4)
+### Phase 4: Polish & Features (Week 4-5)
 - [ ] Full 300+ dialog database
 - [ ] Customization: outfits, accessories, colors
 - [ ] Mini-games (1-2)
@@ -702,7 +875,7 @@ public/mascot/
 - [ ] Seasonal events
 - [ ] Accessibility features
 
-### Phase 4: Advanced (Week 4+)
+### Phase 5: Advanced (Week 5+)
 - [ ] Character commission (pro art)
 - [ ] Custom VOICEVOX style training (Style-BERT-VITS2)
 - [ ] Social features (visit, mood sync)
@@ -710,13 +883,16 @@ public/mascot/
 
 ---
 
-## 11. Risk & Mitigation
+## 12. Risk & Mitigation
 
 | Risk | Probability | Impact | Mitigation |
 |------|-------------|--------|------------|
 | VOICEVOX API changes | Low | High | Pin version, vendor binary |
-| iki WebGL2 not supported | Low | High | Fallback: PNGTuber mode (static frames) |
-| Character art quality | Medium | High | Commission artist for Phase 4, use VRoid for v1 |
+| iki WebGL2 not supported | Low | High | Fallback: Cubism 4 / PNGTuber mode |
+| Cubism 4 license cost | Medium | High | Keep iki as primary, Cubism 4 optional |
+| MotionSync accuracy | Medium | Medium | Manual motion authoring as fallback |
+| LipSync PixiJS → WebGL adapter | Medium | Medium | Write custom viseme applier (simple) |
+| Character art quality | Medium | High | Commission artist for Phase 5, use VRoid for v1 |
 | Audio latency on mobile | Medium | Medium | Pre-warm AudioContext, use AudioWorklet |
 | Bundle size bloat | Medium | Medium | Aggressive code-split, lazy-load all assets |
 | Japanese dialog quality | Medium | Medium | Native review, start with translated templates |
@@ -724,7 +900,7 @@ public/mascot/
 
 ---
 
-## 12. Success Metrics
+## 13. Success Metrics
 
 | Metric | Baseline | 3-Month Target |
 |--------|----------|----------------|
@@ -732,29 +908,41 @@ public/mascot/
 | Avg interactions/session | 3 | 15 |
 | Voice enabled rate | N/A | 70% |
 | Character switch rate | 5% | 30% |
+| Runtime switch rate (iki→Cubism) | N/A | 10% |
 | Affinity > 50 (any char) | N/A | 25% users |
 | Daily voice synth calls | N/A | 500+ |
 | Achievement unlock rate | N/A | 40% users |
 
 ---
 
-## 13. Immediate Next Steps
+## 14. Immediate Next Steps
 
-1. **Approve this design** → Confirm character archetypes
+1. **Approve this design** → Confirm character archetypes + dual-runtime approach
 2. **Setup dev environment**:
    ```bash
    # VOICEVOX
    docker run -d -p 50021:50021 voicevox/voicevox:latest
    
-   # iki
+   # iki (Primary)
    git clone https://github.com/zeikar/iki
    cd iki && npm install && npm run build
+   
+   # Live2D Cubism 4 SDK (Alternative)
+   npm install live2dcubismcore
+   
+   # MotionSync
+   git clone https://github.com/liyao1520/live2d-motionSync
+   
+   # LipSync (reference for WebGL adapter)
+   git clone https://github.com/Maski0/Live2D-lipSync-Pixijs
    ```
-3. **Create Haru prototype** via VRoid Studio → iki auto-rig
-4. **Test voice pipeline**: Text → VOICEVOX → Phonemes → iki visemes
-5. **Build DialogEngine** with 20 pilot dialogs
-6. **Integrate into Yas-Hub** behind feature flag
+3. **Create Haru prototype (iki)**: VRoid Studio → export PSD → iki auto-rig
+4. **Create Haru prototype (Cubism 4)**: VRoid → VRM → Cubism Editor 4 → setup motions/physics/expressions → export .model3.json
+5. **Test voice pipeline**: Text → VOICEVOX → Phonemes → iki visemes + Cubism 4 LipSync
+6. **Test MotionSync**: Audio → MotionSync CLI → .motionsync3.json → scheduled motions
+7. **Build DialogEngine** with 20 pilot dialogs
+8. **Integrate into Yas-Hub** behind feature flag (`mascotV3Enabled`)
 
 ---
 
-*Document Version: 3.0 | Stack: iki + VOICEVOX + Original Characters*
+*Document Version: 3.1 | Stack: iki (Primary) + Live2D Cubism 4 + MotionSync + LipSync + VOICEVOX + Original Characters*
