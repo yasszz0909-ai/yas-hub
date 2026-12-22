@@ -3,8 +3,9 @@
 import { useState } from "react"
 import StyleSwitcher from "@/components/skins/StyleSwitcher"
 import AppearanceStudio from "@/components/settings/AppearanceStudio"
+import { MascotSettings } from "@/components/mascot/MascotSettings"
 
-type SettingsTab = "skins" | "studio"
+type SettingsTab = "skins" | "studio" | "mascot"
 
 export default function SkinSettingsTabs() {
   const [tab, setTab] = useState<SettingsTab>("skins")
@@ -42,9 +43,24 @@ export default function SkinSettingsTabs() {
         >
           Studio Kustom & Cloud Sync
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "mascot"}
+          onClick={() => setTab("mascot")}
+          className={
+            tab === "mascot"
+              ? "ui-button cursor-pointer px-4 py-2 text-xs"
+              : "cursor-pointer rounded-[var(--radius-control)] px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+          }
+        >
+          Maskot
+        </button>
       </div>
 
-      {tab === "skins" ? <StyleSwitcher /> : <AppearanceStudio />}
+      {tab === "skins" && <StyleSwitcher />}
+      {tab === "studio" && <AppearanceStudio />}
+      {tab === "mascot" && <MascotSettings />}
     </div>
   )
 }
