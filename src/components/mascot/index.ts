@@ -16,4 +16,5 @@ export {
   HiyoriDialogEngine,
 } from "./HiyoriDialogs";
 
-export * from "./VoicevoxClient";
+// Character Voice System (pre-recorded voice files, not TTS)
+export { hiyoriVoice, playCharacterVoice, queueCharacterVoice, type VoiceLine } from "./HiyoriVoice";
