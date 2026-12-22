@@ -111,6 +111,11 @@ class HiyoriVoicePlayer {
     }
     const arrayBuffer = await response.arrayBuffer();
     const audioBuffer = await this.audioContext!.decodeAudioData(arrayBuffer);
+    // LRU: evict oldest entry when cache exceeds 100.
+    if (this.audioCache.size >= 100) {
+      const firstKey = this.audioCache.keys().next().value;
+      if (firstKey) this.audioCache.delete(firstKey);
+    }
     this.audioCache.set(url, audioBuffer);
     return audioBuffer;
   }
@@ -122,6 +127,8 @@ class HiyoriVoicePlayer {
   }
 
   async play(dialogId: string, options?: { volume?: number; onEnd?: () => void }): Promise<boolean> {
+    // Stop any currently playing voice to prevent overlap.
+    this.stop();
     const manifest = VOICE_MANIFEST[dialogId];
     if (!manifest) {
       console.log(`[HiyoriVoice] No voice manifest for: ${dialogId}`);

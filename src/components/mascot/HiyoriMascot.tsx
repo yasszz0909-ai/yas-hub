@@ -39,6 +39,7 @@ function loadScript(src: string): Promise<void> {
     const s = document.createElement("script");
     s.src = src;
     s.async = true;
+    if (src.endsWith("waifu-tips.js")) s.type = "module";
     s.onload = () => resolve();
     s.onerror = () => reject(new Error(`Failed to load ${src}`));
     document.head.appendChild(s);
@@ -118,10 +119,10 @@ export default function HiyoriMascot({
     const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
     const vh = typeof window !== "undefined" ? window.innerHeight : 800;
     switch (settings.position) {
-      case "bottom-right": return { x: vw - canvasW - margin, y: vh - canvasH - margin };
+      case "bottom-right": return { x: vw - canvasW - margin, y: margin };
       case "top-left": return { x: margin, y: margin + 64 };
       case "top-right": return { x: vw - canvasW - margin, y: margin + 64 };
-      default: return { x: margin, y: vh - canvasH - margin };
+      default: return { x: margin, y: margin };
     }
   }, [settings.position, settings.size, savedPosition]);
 
@@ -174,7 +175,7 @@ export default function HiyoriMascot({
         await waitForInitWidget();
         if (cancelled) return;
 
-        const waifuPath = "/models/live2d/hiyori/Hiyori.model3.json";
+        const waifuPath = "/live2d-widget/waifu-tips.json";
         console.log("[Hiyori] Initializing widget with model:", waifuPath);
 
         // @ts-ignore
@@ -253,6 +254,9 @@ export default function HiyoriMascot({
       opacity: settings.opacity / 100,
       zIndex: 9999,
       pointerEvents: "auto",
+      width: `${canvasSize.w}px`,
+      height: `${canvasSize.h}px`,
+      overflow: "hidden",
     });
 
     // Also set canvas size

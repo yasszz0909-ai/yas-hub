@@ -1,4 +1,3 @@
-export { default as Live2DMascot } from "./Live2DMascot";
 export { default as MascotSettings } from "./MascotSettings";
 export { default as HiyoriMascot } from "./HiyoriMascot";
 export { HiyoriSettingsPanel } from "./HiyoriSettings";
@@ -19,3 +18,8 @@ export {
 
 // Character Voice System (pre-recorded voice files, not TTS)
 export { hiyoriVoice, playCharacterVoice, queueCharacterVoice, type VoiceLine } from "./HiyoriVoice";
+
+// Shared types & base
+export * from "./types";
+export { useMascotBase } from "./MascotBase";
+export * from "./utils";
