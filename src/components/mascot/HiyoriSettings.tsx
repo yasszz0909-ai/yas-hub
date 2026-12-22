@@ -336,6 +336,22 @@ function GeneralTab({ settings, onChange }: { settings: HiyoriSettings; onChange
   return (
     <div className="space-y-6">
       <section>
+        <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">🎭 Character</h3>
+        <div className="grid grid-cols-3 gap-2">
+          {["Haru", "Hiyori", "Mao", "Natori", "Rice", "Senko"].map((name, idx) => (
+            <button
+              key={name}
+              onClick={() => {
+                try { (window as any).__switchMascotCharacter?.(idx); } catch {}
+              }}
+              className="p-2 rounded-lg border-2 text-sm transition-all border-gray-200 hover:border-pink-300"
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section>
         <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">👁️ Visibility & Position</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer">
@@ -359,24 +375,9 @@ function GeneralTab({ settings, onChange }: { settings: HiyoriSettings; onChange
         </div>
 
         <div className="space-y-4">
-          <label className="block">
-            <span className="text-sm font-medium text-gray-700 mb-1 block">Position</span>
-            <div className="grid grid-cols-4 gap-2">
-              {["bottom-left", "bottom-right", "top-left", "top-right"].map(pos => (
-                <button
-                  key={pos}
-                  onClick={() => onChange("position", pos as any)}
-                  className={`p-3 rounded-lg border-2 text-sm transition-all ${
-                    settings.position === pos
-                      ? "border-pink-500 bg-pink-50 text-pink-700"
-                      : "border-gray-200 hover:border-gray-300"
-                  }`}
-                >
-                  {pos.replace("-", " ").replace(/\b\w/g, c => c.toUpperCase())}
-                </button>
-              ))}
-            </div>
-          </label>
+          <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
+            Positioning is done by dragging the mascot. Drag it anywhere on screen.
+          </div>
 
           <label className="block">
             <span className="text-sm font-medium text-gray-700 mb-1 block">Size: {SIZE_MAP[settings.size].label}</span>

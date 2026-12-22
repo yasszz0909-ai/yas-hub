@@ -555,10 +555,45 @@
   },
   "models": [
     {
+      "name": "Haru",
+      "message": "Haru desu ~",
+      "paths": [
+        "/models/haru/Haru.model3.json"
+      ]
+    },
+    {
       "name": "Hiyori",
       "message": "Hiyori desu ~",
       "paths": [
-        "/models/live2d/hiyori/Hiyori.model3.json"
+        "/models/hiyori/Hiyori.model3.json"
+      ]
+    },
+    {
+      "name": "Mao",
+      "message": "Mao desu ~",
+      "paths": [
+        "/models/mao/Mao.model3.json"
+      ]
+    },
+    {
+      "name": "Natori",
+      "message": "Natori desu ~",
+      "paths": [
+        "/models/natori/Natori.model3.json"
+      ]
+    },
+    {
+      "name": "Rice",
+      "message": "Rice desu ~",
+      "paths": [
+        "/models/rice/Rice.model3.json"
+      ]
+    },
+    {
+      "name": "Senko",
+      "message": "Senko desu ~",
+      "paths": [
+        "/models/senko/senko.model3.json"
       ]
     }
   ]

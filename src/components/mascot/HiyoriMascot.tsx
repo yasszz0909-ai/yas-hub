@@ -26,7 +26,11 @@ declare global {
     live2dWidget: {
       showMessage: (text: string, duration?: number, priority?: number) => void;
       hideMessage: () => void;
+      modelId: number;
+      loadModel: (msg?: string) => void;
+      loadNextModel: () => void;
     };
+    __switchMascotCharacter: (idx: number) => void;
   }
 }
 
@@ -103,6 +107,30 @@ export default function HiyoriMascot({
   const widgetInitializedRef = useRef(false);
   const lastClickTimeRef = useRef(0);
   const clickCountRef = useRef(0);
+  const dragStartRef = useRef<{ mx: number; my: number; ox: number; oy: number } | null>(null);
+  const didDragRef = useRef(false);
+
+  const CHARACTERS = [
+    { name: "Haru", message: "Haru desu ~" },
+    { name: "Hiyori", message: "Hiyori desu ~" },
+    { name: "Mao", message: "Mao desu ~" },
+    { name: "Natori", message: "Natori desu ~" },
+    { name: "Rice", message: "Rice desu ~" },
+    { name: "Senko", message: "Senko desu ~" },
+  ];
+
+  // Expose character switcher for settings panel
+  useEffect(() => {
+    (window as any).__switchMascotCharacter = (idx: number) => {
+      const w = (window as any).live2dWidget;
+      if (!w) return;
+      try {
+        w.modelId = idx;
+        w.loadModel(CHARACTERS[idx].message);
+      } catch (e) { console.warn("switch char failed", e); }
+    };
+    return () => { delete (window as any).__switchMascotCharacter; };
+  }, []);
 
   const canvasSize = useMemo(() => ({
     small: { w: 150, h: 180 },
@@ -119,10 +147,10 @@ export default function HiyoriMascot({
     const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
     const vh = typeof window !== "undefined" ? window.innerHeight : 800;
     switch (settings.position) {
-      case "bottom-right": return { x: vw - canvasW - margin, y: margin };
+      case "bottom-right": return { x: vw - canvasW - margin, y: vh - canvasH - margin };
       case "top-left": return { x: margin, y: margin + 64 };
       case "top-right": return { x: vw - canvasW - margin, y: margin + 64 };
-      default: return { x: margin, y: margin };
+      default: return { x: margin, y: vh - canvasH - margin };
     }
   }, [settings.position, settings.size, savedPosition]);
 
@@ -141,6 +169,41 @@ export default function HiyoriMascot({
       setSavedPosition(pos);
     } catch (e) { console.error("Failed to save position:", e); }
   }, []);
+
+  // Custom drag handling for the mascot (widget drag disabled)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onMove = (e: MouseEvent) => {
+      if (!dragStartRef.current) return;
+      const d = dragStartRef.current;
+      const dx = e.clientX - d.mx;
+      const dy = e.clientY - d.my;
+      if (Math.abs(dx) + Math.abs(dy) > 4) didDragRef.current = true;
+      const waifu = document.getElementById("waifu");
+      if (!waifu) return;
+      const nx = d.ox + dx;
+      const ny = d.oy + dy;
+      waifu.style.left = `${nx}px`;
+      waifu.style.top = `${ny}px`;
+      waifu.style.bottom = "auto";
+    };
+    const onUp = () => {
+      if (!dragStartRef.current) return;
+      const waifu = document.getElementById("waifu");
+      if (waifu) {
+        const pos = { x: parseInt(waifu.style.left) || 0, y: parseInt(waifu.style.top) || 0 };
+        savePosition(pos);
+      }
+      dragStartRef.current = null;
+      setTimeout(() => { didDragRef.current = false; }, 0);
+    };
+    document.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseup", onUp);
+    return () => {
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
+    };
+  }, [savePosition]);
 
   // Update affinity state periodically
   useEffect(() => {
@@ -183,7 +246,7 @@ export default function HiyoriMascot({
           waifuPath,
           cubism5Path: "/live2d-widget/live2d.min.js",
           modelId: 0,
-          drag: true,
+          drag: false,
           showToggleAfterQuit: true,
           logLevel: settings.debugMode ? "debug" : "error",
         });
@@ -212,6 +275,28 @@ export default function HiyoriMascot({
         }
 
         widgetInitializedRef.current = true;
+        // Resize the widget canvas to the configured size and disable its pointer capture
+        // so clicks pass through to other UI. Interaction happens via our hit region.
+        try {
+          const waifu = document.getElementById("waifu");
+          const live2d = document.getElementById("live2d");
+          if (waifu) {
+            waifu.style.width = "240px";
+            waifu.style.height = "240px";
+            waifu.style.pointerEvents = "none";
+            waifu.style.overflow = "hidden";
+          }
+          if (live2d) {
+            live2d.style.width = "240px";
+            live2d.style.height = "240px";
+            live2d.style.pointerEvents = "none";
+          }
+          // Restore saved drag position
+          const pos = savedPosition || basePosition;
+          waifu.style.bottom = "auto";
+          waifu.style.top = `${pos.y}px`;
+          waifu.style.left = `${pos.x}px`;
+        } catch (e) { console.warn("resize failed", e); }
         setModelLoaded(true);
         console.log("[Hiyori] Widget initialized successfully");
       } catch (e) {
@@ -239,33 +324,25 @@ export default function HiyoriMascot({
     if (!waifu) return;
 
     const pos = savedPosition || basePosition;
-    const positions: Record<string, { top?: string; bottom?: string; left?: string; right?: string }> = {
-      "bottom-left": { bottom: `${pos.y}px`, left: `${pos.x}px` },
-      "bottom-right": { bottom: `${pos.y}px`, right: `${pos.x}px` },
-      "top-left": { top: `${pos.y}px`, left: `${pos.x}px` },
-      "top-right": { top: `${pos.y}px`, right: `${pos.x}px` },
-    };
-
-    const style = positions[settings.position];
     Object.assign(waifu.style, {
-      ...style,
-      transform: "none",
+      top: `${pos.y}px`,
+      left: `${pos.x}px`,
+      bottom: "auto",
+      right: "auto",
       transition: settings.reducedMotion ? "none" : "transform 0.2s ease",
       opacity: settings.opacity / 100,
       zIndex: 9999,
-      pointerEvents: "auto",
-      width: `${canvasSize.w}px`,
-      height: `${canvasSize.h}px`,
+      pointerEvents: "none",
+      width: "240px",
+      height: "240px",
       overflow: "hidden",
     });
 
-    // Also set canvas size
+    // Keep the widget's native canvas size (800x800) for correct rendering;
+    // visual size is handled by the scale transform on #waifu.
     const canvas = waifu.querySelector("#live2d") as HTMLCanvasElement;
     if (canvas) {
-      canvas.width = canvasSize.w * (window.devicePixelRatio || 1);
-      canvas.height = canvasSize.h * (window.devicePixelRatio || 1);
-      canvas.style.width = `${canvasSize.w}px`;
-      canvas.style.height = `${canvasSize.h}px`;
+      canvas.style.pointerEvents = "none";
     }
 
     // Hide the default toggle button since we have our own UI
@@ -502,6 +579,44 @@ export default function HiyoriMascot({
             @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
           `}</style>
         </div>
+      )}
+      {/* Hit region for click/drag (pointer-events auto); rest passes through */}
+      {modelLoaded && (
+        <div
+          id="hiyori-hit-region"
+          style={{
+            position: "fixed",
+            top: (savedPosition || basePosition).y,
+            left: (savedPosition || basePosition).x,
+            width: 240,
+            height: 240,
+            pointerEvents: "auto",
+            cursor: "grab",
+            zIndex: 10001,
+            background: "transparent",
+          }}
+          onMouseDown={(e) => {
+            didDragRef.current = false;
+            const waifu = document.getElementById("waifu");
+            if (!waifu) return;
+            dragStartRef.current = {
+              mx: e.clientX,
+              my: e.clientY,
+              ox: parseInt(waifu.style.left) || 0,
+              oy: parseInt(waifu.style.top) || 0,
+            };
+          }}
+          onClick={() => {
+            if (didDragRef.current) { didDragRef.current = false; return; }
+            // Tap interaction
+            hiyoriAffinity.addPoints("gentle_click", 1);
+            setAffinityState(hiyoriAffinity.getState());
+            const context = buildDialogContext();
+            const dialog = hiyoriDialogEngine.selectDialog(context);
+            if (dialog) speak(dialog);
+          }}
+          title="Sentuh maskot"
+        />
       )}
       {settings.showNameTag && (
         <div
