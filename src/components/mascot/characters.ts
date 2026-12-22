@@ -77,7 +77,6 @@ export const CHARACTERS: Record<MascotCharacterId, MascotCharacter> = {
       name: "あみたろの声素材工房",
       url: "https://amitaro.net/",
     },
-    voiceSource: "haru",
   },
   shizuku: {
     id: "shizuku",
@@ -89,7 +88,6 @@ export const CHARACTERS: Record<MascotCharacterId, MascotCharacter> = {
       name: "雛乃木まや",
       url: "https://hinanogimaya.com/",
     },
-    voiceSource: "izumi",
   },
   koharu: {
     id: "koharu",
@@ -101,7 +99,6 @@ export const CHARACTERS: Record<MascotCharacterId, MascotCharacter> = {
       name: "あみたろの声素材工房",
       url: "https://amitaro.net/",
     },
-    voiceSource: "haru",
   },
 };
 
