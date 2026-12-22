@@ -1,5 +1,7 @@
 export { default as Live2DMascot } from "./Live2DMascot";
 export { default as HiyoriMascot } from "./HiyoriMascot";
+export { HiyoriSettingsPanel } from "./HiyoriSettings";
+export { hiyoriAffinity, type AffinityState, type AffinityThreshold, type AffinityUnlock, getAffinityColor, getAffinityEmoji } from "./HiyoriAffinity";
 
 // Re-export everything from HiyoriDialogs except VoiceParams (to avoid conflict)
 export {
