@@ -11,7 +11,6 @@ import {
   Menu,
   Settings,
   Shield,
-  Smile,
   Sparkles,
   User,
   X,
@@ -31,7 +30,6 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/akun", label: "Akun", icon: User },
   { href: "/admin", label: "Admin Center", icon: Shield, role: "admin" },
   { href: "/pengaturan", label: "Pengaturan", icon: Settings },
-  { href: "/maskot", label: "Maskot", icon: Smile },
 ];
 
 export function FloatingNav({ userRole }: { userRole?: string | null }) {
