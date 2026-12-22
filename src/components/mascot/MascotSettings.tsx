@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 
 const MODELS = [
-  { name: "kanna", label: "Kanna" },
-  { name: "miku", label: "Hatsune Miku" },
-  { name: "koharu", label: "Koharu" },
-  { name: "tsumiki", label: "Tsumiki" },
-  { name: "wanko", label: "Wanko" },
-  { name: "shizuku", label: "Shizuku" },
+  { name: "haru", label: "Haru" },
+  { name: "hiyori", label: "Hiyori" },
+  { name: "mao", label: "Mao" },
+  { name: "natori", label: "Natori" },
+  { name: "rice", label: "Rice" },
+  { name: "senko", label: "Senko" },
 ];
 
 export default function MascotSettings() {
-  const [selected, setSelected] = useState<string>("kanna");
+  const [selected, setSelected] = useState<string>("haru");
   const [hidden, setHidden] = useState<boolean>(false);
 
   useEffect(() => {
@@ -45,7 +45,8 @@ export default function MascotSettings() {
       <div>
         <h2 className="ui-heading mb-2 text-xl font-semibold">Pilih Karakter</h2>
         <p className="ui-muted mb-4 text-sm">
-          Karakter yang dipilih akan dimuat saat halaman dibuka ulang.
+          Karakter anime perempuan yang dipilih akan dimuat saat halaman dibuka
+          ulang.
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {MODELS.map((m) => (
