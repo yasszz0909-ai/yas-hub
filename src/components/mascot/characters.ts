@@ -98,10 +98,10 @@ export const CHARACTERS: Record<MascotCharacterId, MascotCharacter> = {
     description: "SD chibi, ringan dan lembut.",
     modelPath: "/live2d/models/koharu/koharu.model3.json",
     voiceCredit: {
-      name: "雛乃木まや",
-      url: "https://hinanogimaya.com/",
+      name: "あみたろの声素材工房",
+      url: "https://amitaro.net/",
     },
-    voiceSource: "izumi",
+    voiceSource: "haru",
   },
 };
 
