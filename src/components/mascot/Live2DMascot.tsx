@@ -246,7 +246,8 @@ export function Live2DMascot() {
   ) {
     const current = settingsRef.current;
     if (!current.enabled) return;
-    const voice = voiceManifestRef.current?.characters[current.characterId];
+    const voiceCharacterId = CHARACTERS[current.characterId].voiceSource ?? current.characterId;
+    const voice = voiceManifestRef.current?.characters[voiceCharacterId];
     if (!voice?.clips?.length) return;
 
     const nowMs = Date.now();

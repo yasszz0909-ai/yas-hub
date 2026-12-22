@@ -20,6 +20,14 @@ manusia asli (bukan AI/TTS). Sumber tiap klip tercatat di `voices/manifest.json`
 - `models/izumi/` — Sample model Izumi PRO, varian ilustrasi
   (`izumi_illust`). Lisensi: Live2D Free Material License (Live2D Original
   Character). Lihat `models/izumi/ReadMe.txt`.
+- `models/nito/` — Sample model Nito (varian `nito` saja, 2-kepala chibi).
+  Lisensi: Live2D Free Material License (Live2D Original Character). Syarat
+  khusus: tetap berbentuk kepala sebesar badan. Sumber suara: Amitaro.
+- `models/shizuku/` — Sample model Shizuku. Lisensi: Live2D Free Material
+  License (Live2D Original Character). Syarat khusus: nama & setting tidak
+  boleh diubah. Sumber suara: Hinanogimaya.
+- `models/koharu/` — Sample model Koharu (SD chibi). Lisensi: Live2D Free
+  Material License (Live2D Original Character). Sumber suara: Hinanogimaya.
 - Data suara resmi sampel Live2D (`sounds/*.wav`) dan referensi `"Sound"` di
   `*.model3.json` sudah dihapus, sesuai §2.1.3 lisensi Free Material License.
 - Info lisensi: https://www.live2d.com/download/sample-data/
