@@ -1,0 +1,104 @@
+{
+  "summary": {
+    "missingBefore": 2993,
+    "checked": 3,
+    "accepted": 3,
+    "episodesOnly": false,
+    "results": [
+      {
+        "id": 20,
+        "value": "M|20|Naruto",
+        "streams": 4
+      },
+      {
+        "id": 20954,
+        "value": "M|20954|A Silent Voice",
+        "streams": 4
+      },
+      {
+        "id": 1735,
+        "value": "M|1735|Naruto: Shippuden",
+        "streams": 4
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": 20,
+      "titles": [
+        "NARUTO",
+        "Naruto",
+        "NARUTO -ナルト-",
+        "נארוטו",
+        "ناروتو",
+        "火影忍者",
+        "นารูโตะ นินจาจอมคาถา",
+        "Наруто"
+      ],
+      "episodes": 220,
+      "format": "TV",
+      "year": 2002,
+      "status": "FINISHED",
+      "ok": true,
+      "episodeId": "watch/bee/20/sub/anikoto-1",
+      "streams": 4,
+      "sourceTitle": "Naruto"
+    },
+    {
+      "id": 20954,
+      "titles": [
+        "Koe no Katachi",
+        "A Silent Voice",
+        "聲の形",
+        "The Shape of Voice",
+        "A Voz do Silêncio",
+        "A Forma da Voz",
+        "La Forma della Voce",
+        "צורתו של קול",
+        "声之形",
+        "الحزن الصامت",
+        "Una voz silenciosa",
+        "La Forme de la voix",
+        "Форма голоса",
+        "Форма голосу",
+        "Tylus balsas",
+        "Balss forma",
+        "Дауыс пішіні",
+        "Sakit səs",
+        "รักไร้เสียง",
+        "Dáng hình thanh âm"
+      ],
+      "episodes": 1,
+      "format": "MOVIE",
+      "year": 2016,
+      "status": "FINISHED",
+      "ok": true,
+      "episodeId": "watch/bee/20954/sub/anikoto-1",
+      "streams": 4,
+      "sourceTitle": "A Silent Voice"
+    },
+    {
+      "id": 1735,
+      "titles": [
+        "NARUTO: Shippuuden",
+        "Naruto: Shippuden",
+        "NARUTO -ナルト- 疾風伝",
+        "Naruto Shippuuden",
+        "Naruto Shippuden",
+        "נארוטו שיפודן",
+        "火影忍者 疾风传",
+        "นารูโตะ ตำนานวายุสลาตัน",
+        "ناروتو شيبودن",
+        "Наруто: Ураганные хроники"
+      ],
+      "episodes": 500,
+      "format": "TV",
+      "year": 2007,
+      "status": "FINISHED",
+      "ok": true,
+      "episodeId": "watch/bee/1735/sub/anikoto-1",
+      "streams": 4,
+      "sourceTitle": "Naruto: Shippuden"
+    }
+  ]
+}

@@ -1224,6 +1224,8 @@ function findAdapterByCode(code: string): StreamAdapter | undefined {
       ? "Samehadaku"
       : code === "N"
       ? "Nimegami"
+      : code === "M"
+      ? "Miruro"
       : code === "X"
       ? "Anivexa"
       : code === "D" || code === "A"
