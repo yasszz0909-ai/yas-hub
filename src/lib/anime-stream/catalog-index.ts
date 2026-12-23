@@ -15,7 +15,7 @@ import { parseNimegamiSitemap, normalizeTitle, seasonSignature } from "./resolve
 
 const INDEX_TTL_MS = 6 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 15000;
-const MATCH_THRESHOLD = 0.55;
+const MATCH_THRESHOLD = 0.70;
 const MATCH_GOOD_ENOUGH = 0.92;
 
 const USER_AGENT =
@@ -327,7 +327,7 @@ export function matchSourceTitle(
       if (score < 0.3) continue;
       // Musim/bagian berbeda adalah anime yang berbeda.
       if (querySig !== entry.seasonSig) {
-        score *= querySig === "" || entry.seasonSig === "" ? 0.8 : 0.45;
+        score *= querySig === "" || entry.seasonSig === "" ? 0.8 : 0.3;
       }
       if (!best || score > best.score) {
         best = { source: entry.source, id: entry.id, title: entry.rawTitle, score };

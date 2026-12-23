@@ -58,6 +58,7 @@ export interface AnimePlayerProps {
   onEpisodeChange?: (episode: number) => void;
   onEpisodesChange?: (episodes: number[]) => void;
   onPlaylistChange?: (videoIds: string[], index: number) => void;
+  onMatchedTitle?: (title?: string, score?: number) => void;
 }
 
 export interface AnimePlayerHandle {
@@ -86,6 +87,9 @@ function toPlayerSource(source: StreamSource, index: number): PlayerSource {
     label: source.label,
     isSubId: true,
     quality: source.maxQuality,
+    hasAds: false,
+    resolution: source.maxQuality ? Number(String(source.maxQuality).match(/(\d{3,4})/)?.[1]) : undefined,
+    serverGroup: source.provider,
     subtitles: [],
     status: index === 0 ? ("loading" as const) : ("idle" as const),
   };
@@ -248,6 +252,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     onEpisodeChange,
     onEpisodesChange,
     onPlaylistChange,
+    onMatchedTitle,
   },
   ref
 ) {
@@ -266,6 +271,9 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   const [hasNext, setHasNext] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState(0);
   const [fetchStatus, setFetchStatus] = useState<"idle" | "searching" | "ready" | "failed">("idle");
+  const [matchedTitle, setMatchedTitle] = useState<string | undefined>();
+  const [matchScore, setMatchScore] = useState<number | undefined>();
+  const [showEmbedSources, setShowEmbedSources] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
 
   const countdownTimerRef = useRef<number | null>(null);
@@ -280,6 +288,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     onEpisodeChange,
     onEpisodesChange,
     onPlaylistChange,
+    onMatchedTitle,
   });
   callbacksRef.current = {
     onProgress,
@@ -287,6 +296,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     onEpisodeChange,
     onEpisodesChange,
     onPlaylistChange,
+    onMatchedTitle,
   };
 
   const activeSource = sources[currentSourceIndex];
@@ -359,6 +369,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       index: currentSourceIndexRef.current,
       provider: src.provider ?? src.type,
       quality: src.quality,
+      resolution: src.resolution,
     });
   }, []);
   rememberServerRef.current = rememberActiveServer;
@@ -779,6 +790,8 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     setFetchStatus("searching");
     setPhase("loading");
     setErrorMessage("");
+    setMatchedTitle(undefined);
+    setMatchScore(undefined);
     setSources(catalog);
     setCurrentSourceIndex(chooseIndex(catalog));
 
@@ -798,11 +811,21 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
           (s: StreamCandidate, i: number) => ({
             ...s,
             provider: (s as any).provider ?? s.type,
+            hasAds: (s as any).hasAds ?? s.type === "embed",
+            resolution: (s as any).resolution,
+            serverGroup: (s as any).serverGroup ?? (s as any).provider ?? s.type,
             status: catalog.length === 0 && i === 0 ? ("loading" as const) : ("idle" as const),
           })
         );
         if (Array.isArray(data.episodes) && data.episodes.length > 0) {
           callbacksRef.current.onEpisodesChange?.(data.episodes);
+        }
+        if (typeof data.matchedTitle === "string") {
+          setMatchedTitle(data.matchedTitle);
+          callbacksRef.current.onMatchedTitle?.(data.matchedTitle, typeof data.matchScore === "number" ? data.matchScore : undefined);
+        }
+        if (typeof data.matchScore === "number") {
+          setMatchScore(data.matchScore);
         }
         const merged = [...catalog, ...scraped];
         if (merged.length > 0) {
@@ -894,6 +917,19 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     [sources.length]
   );
 
+  const switchServerAndQuality = useCallback(
+    (serverGroup: string, quality?: string) => {
+      const match = sources.find(
+        (s) => s.serverGroup === serverGroup && (!quality || s.quality === quality)
+      );
+      if (match) {
+        const idx = sources.indexOf(match);
+        if (idx >= 0) setCurrentSourceIndex(idx);
+      }
+    },
+    [sources]
+  );
+
   const playVideoAt = useCallback((index: number) => {
     // Untuk YouTube playlist
     if (youtubeRef.current && typeof youtubeRef.current.playVideoAt === "function") {
@@ -983,42 +1019,115 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
   return (
     <div className="space-y-3">
-      {/* Source selector */}
+      {/* Source selector: Server + Resolusi */}
       {sources.length > 1 && fetchStatus === "ready" && (
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-[var(--yh-text-secondary)]">Server:</span>
-          {sources.map((src, idx) => {
-            const isActive = currentSourceIndex === idx;
-            const statusColor =
-              src.status === "active"
-                ? "text-emerald-600 border-emerald-600 bg-emerald-500/10"
-                : src.status === "failed"
-                  ? "text-amber-600 border-amber-600 bg-amber-500/10"
-                  : src.status === "loading"
-                    ? "text-[var(--yh-accent)] border-[var(--yh-accent)] bg-[var(--yh-accent-soft)]"
-                    : "text-[var(--yh-text-secondary)] border-[var(--yh-border-surface)]";
-            return (
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-xs font-medium text-[var(--yh-text-secondary)]">
+            Server:
+            <select
+              value={activeSource?.serverGroup ?? ""}
+              onChange={(e) => {
+                const group = e.target.value;
+                const first = sources.find((s) => s.serverGroup === group);
+                if (first) {
+                  const idx = sources.indexOf(first);
+                  if (idx >= 0) setCurrentSourceIndex(idx);
+                }
+              }}
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
+            >
+              {Array.from(new Set((showEmbedSources || !sources.some((s) => !s.hasAds) ? sources : sources.filter((s) => !s.hasAds)).map((s) => s.serverGroup).filter(Boolean))).map((group) => (
+                <option key={group} value={group}>
+                  {group} {sources.some((s) => s.serverGroup === group && s.hasAds) ? "(mungkin ada iklan)" : "(tanpa iklan)"}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex items-center gap-2 text-xs font-medium text-[var(--yh-text-secondary)]">
+            Resolusi:
+            <select
+              value={activeSource?.quality ?? ""}
+              onChange={(e) => {
+                const quality = e.target.value;
+                const group = activeSource?.serverGroup;
+                const match = sources.find((s) => s.serverGroup === group && s.quality === quality);
+                if (match) {
+                  const idx = sources.indexOf(match);
+                  if (idx >= 0) setCurrentSourceIndex(idx);
+                }
+              }}
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
+            >
+              {Array.from(
+                new Set(
+                  (showEmbedSources || !sources.some((s) => !s.hasAds) ? sources : sources.filter((s) => !s.hasAds))
+                    .filter((s) => s.serverGroup === activeSource?.serverGroup)
+                    .map((s) => s.quality)
+                    .filter(Boolean)
+                )
+              ).map((q) => (
+                <option key={q} value={q}>
+                  {q}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {sources.some((s) => s.hasAds) && sources.some((s) => !s.hasAds) && (
+            <button
+              type="button"
+              onClick={() => setShowEmbedSources((v) => !v)}
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2.5 py-1 text-xs text-[var(--yh-text-secondary)]"
+            >
+              {showEmbedSources ? "Sembunyikan sumber embed" : "Tampilkan sumber embed"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {matchedTitle && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-2.5 py-0.5 font-medium text-[var(--yh-text-secondary)]">
+            Sumber: {matchedTitle}
+            {typeof matchScore === "number" && (
+              <span className="ml-1 text-[var(--yh-text-muted)]">({Math.round(matchScore * 100)}%)</span>
+            )}
+          </span>
+        </div>
+      )}
+
+      {matchedTitle &&
+        matchedTitle.trim().toLowerCase() !== title.trim().toLowerCase() && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-[var(--yh-radius-control)] border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <div className="space-y-1">
+              <span>
+                Sumber yang diputar ({matchedTitle}) berbeda dari judul yang diminta ({title}).
+              </span>
               <button
-                key={`${src.id}-${idx}`}
                 type="button"
-                onClick={() => switchSource(idx)}
-                aria-pressed={isActive}
-                disabled={src.status === "failed"}
-                className={`rounded-[var(--yh-radius-control)] border px-2.5 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] ${statusColor}`}
+                onClick={() => setRetryToken((t) => t + 1)}
+                className="inline-flex items-center gap-1 text-xs font-medium underline"
               >
-                {serverLabel(idx, src.quality)}
-                {src.status === "loading" && (
-                  <span className="ml-1 h-2 w-2 animate-spin rounded-full border-2 border-current border-transparent border-current" />
-                )}
-                {src.status === "active" && (
-                  <span className="ml-1 h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                )}
-                {src.status === "failed" && (
-                  <Slash className="ml-1 h-3 w-3" aria-hidden="true" />
-                )}
+                Coba sumber lain
               </button>
-            );
-          })}
+            </div>
+          </div>
+        )}
+
+      {typeof matchScore === "number" && matchScore < 0.85 && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-[var(--yh-radius-control)] border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            Kecocokan sumber rendah ({Math.round(matchScore * 100)}%). Pilih server lain secara manual.
+          </span>
         </div>
       )}
 
@@ -1027,6 +1136,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         className="relative aspect-video w-full overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-black"
       >
         <div ref={containerRef} className="absolute inset-0 h-full w-full" />
+
+        {!isUnavailable && hasSource && activeSource?.quality && (
+          <span className="pointer-events-none absolute right-2 top-2 z-20 rounded-[var(--yh-radius-pill)] bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
+            {activeSource.quality} {activeSource.hasAds ? "· iklan" : "· tanpa iklan"}
+          </span>
+        )}
 
         {!isUnavailable && (fetchStatus === "searching" || (hasSource && phase === "loading")) && (
           <div
@@ -1072,7 +1187,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         <p
           role="status"
           aria-live="polite"
-          className="flex items-center gap-2 text-xs text-[var(--yh-text-secondary)]"
+          className="flex flex-wrap items-center gap-2 text-xs text-[var(--yh-text-secondary)]"
         >
           <span
             className={`inline-block h-2 w-2 rounded-full ${
@@ -1081,6 +1196,14 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
             aria-hidden="true"
           />
           {statusLabel[phase]}
+          <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-2 py-0.5 font-medium">
+            {activeSource?.hasAds ? "Mungkin ada iklan" : "Tanpa iklan"}
+          </span>
+          {activeSource?.quality && (
+            <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-2 py-0.5 font-medium">
+              {activeSource.quality}
+            </span>
+          )}
         </p>
       )}
 
@@ -1101,7 +1224,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       )}
 
       <p className="text-xs text-[var(--yh-text-muted)]">
-        Video diputar lewat pemutar AnimeHub. Iklan dari pihak ketiga dapat tetap muncul.
+        Sumber langsung (MP4/HLS) diprioritaskan; sumber embed mungkin menampilkan iklan.
       </p>
     </div>
   );

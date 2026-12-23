@@ -1,0 +1,52 @@
+{
+  "threshold": 0.9,
+  "total": 5,
+  "mismatch": 3,
+  "results": [
+    {
+      "id": 1,
+      "value": "O|https://otakudesu.digital/anime/cowboy-bebop-sub-indo",
+      "anilistTitle": "Cowboy Bebop",
+      "sourceTitle": "cowboy bebop",
+      "score": 1,
+      "ok": true,
+      "error": null
+    },
+    {
+      "id": 5,
+      "value": "O|https://otakudesu.digital/anime/cowboy-bebop-sub-indo",
+      "anilistTitle": "Cowboy Bebop: Tengoku no Tobira",
+      "sourceTitle": "cowboy bebop",
+      "score": 0.5950000000000001,
+      "ok": false,
+      "error": null
+    },
+    {
+      "id": 6,
+      "value": "O|https://otakudesu.digital/anime/trigun-stampede-sub-indo",
+      "anilistTitle": "TRIGUN",
+      "sourceTitle": "trigun stampede",
+      "score": 0.5736842105263158,
+      "ok": false,
+      "error": null
+    },
+    {
+      "id": 16,
+      "value": "O|https://otakudesu.digital/anime/hachimitsu-to-clover-sub-indo",
+      "anilistTitle": "Hachimitsu to Clover",
+      "sourceTitle": "hachimitsu to clover",
+      "score": 1,
+      "ok": true,
+      "error": null
+    },
+    {
+      "id": 19,
+      "value": "O|https://otakudesu.digital/anime/remonster-sub-indo",
+      "anilistTitle": "MONSTER",
+      "sourceTitle": "remonster",
+      "score": 0.8714285714285713,
+      "ok": false,
+      "error": null
+    }
+  ]
+}

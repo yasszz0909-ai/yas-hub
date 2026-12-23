@@ -15,6 +15,7 @@
 import type {
   StreamAdapter,
   StreamCandidate,
+  SubtitleTrack,
   StreamResolverResult,
   ResolverOptions,
   StreamType,
@@ -29,8 +30,10 @@ const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 const FETCH_TIMEOUT_MS = 9000;
-const MATCH_THRESHOLD = 0.55;
+const MATCH_THRESHOLD = 0.70;
 const MATCH_GOOD_ENOUGH = 0.92;
+const MATCH_ACCEPT_SCORE = 0.85;
+const VERIFIED_MATCH_SCORE = 0.9;
 
 function envBaseUrl(name: string, fallback: string): string {
   const raw = (process.env[name] || "").trim();
@@ -58,6 +61,34 @@ async function fetchText(
   return res.text();
 }
 
+/** Ambil judul dari slug URL sumber terverifikasi. */
+export function titleFromVerifiedUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const slug = decodeURIComponent(parsed.pathname.split("/").filter(Boolean).pop() ?? "");
+    return slug
+      .replace(/-sub-indo.*$/i, "")
+      .replace(/-bd$/i, "")
+      .replace(/-/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  } catch {
+    return "";
+  }
+}
+
+function qualityToResolution(quality?: string): number | undefined {
+  if (!quality) return undefined;
+  const match = quality.match(/(\d{3,4})p/i);
+  return match ? Number(match[1]) : undefined;
+}
+
+function inferServerGroup(label?: string): string | undefined {
+  if (!label) return undefined;
+  const first = label.trim().split(/\s+/)[0];
+  return first || undefined;
+}
+
 /** Normalisasi judul untuk pencocokan: huruf kecil, hanya a-z dan 0-9. */
 export function normalizeTitle(value: string): string {
   return value
@@ -76,11 +107,19 @@ function bigrams(value: string): Map<string, number> {
 }
 
 /** Dice coefficient atas bigram, 0..1. Ringan dan cukup akurat untuk judul. */
-export function titleSimilarity(a: string, b: string): number {
+function titleSimilarity(a: string, b: string): number {
   const na = normalizeTitle(a);
   const nb = normalizeTitle(b);
   if (!na || !nb) return 0;
   if (na === nb) return 1;
+  // Tolak pasangan yang tidak memiliki token kata yang sama (mencegah false positive).
+  const STOP = new Set(["no", "the", "of", "to", "and", "a", "an", "in", "on", "for", "is", "wa", "ga", "ni", "wo"]);
+  const wordsA = na.split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w));
+  const wordsB = nb.split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w));
+  if (wordsA.length > 0 && wordsB.length > 0) {
+    const setB = new Set(wordsB);
+    if (!wordsA.some((w) => setB.has(w))) return 0;
+  }
   if (na.length < 2 || nb.length < 2) return na === nb ? 1 : 0;
   const ba = bigrams(na);
   const bb = bigrams(nb);
@@ -148,7 +187,7 @@ function pickBestMatch(
       // Judul dengan musim/bagian berbeda adalah anime yang berbeda.
   // Jika salah satu tidak memiliki penanda musim, penalti lebih ringan.
   if (querySig !== resultSig) {
-    score *= querySig === "" || resultSig === "" ? 0.8 : 0.45;
+    score *= querySig === "" || resultSig === "" ? 0.8 : 0.3;
   }
       if (!best || score > best.score) {
         best = { score, result, query };
@@ -166,9 +205,9 @@ function pickBestMatch(
 export function toOtakudesuDirectVideoUrl(embedUrl: string): string | null {
   try {
     const parsed = new URL(embedUrl);
-    if (!/(^|\.)otakudesu\.digital$/i.test(parsed.hostname)) return null;
     const match = parsed.pathname.match(/\/e\/(v1\.[^/]+)/);
     if (!match) return null;
+    // Host bisa otakudesu.digital atau CDN (mis. moldocloud.com); gunakan origin yang sama.
     return `${parsed.origin}/v/${match[1]}`;
   } catch {
     return null;
@@ -238,7 +277,16 @@ class OtakudesuAdapter implements StreamAdapter {
     }
   }
 
-  async getEpisodes(slug: string): Promise<{ episode: number; url: string }[]> {
+  async getEpisodes(input: string): Promise<{ episode: number; url: string }[]> {
+    // Terima slug atau URL penuh (peta sumber terverifikasi menyimpan URL).
+    let slug = input;
+    try {
+      const parsed = new URL(input);
+      const match = parsed.pathname.match(/\/anime\/([^/]+)/);
+      if (match) slug = decodeURIComponent(match[1]);
+    } catch {
+      // input sudah slug biasa.
+    }
     try {
       const html = await fetchText(`${this.baseUrl}/anime/${slug}`);
       const build = (numbers: number[]) =>
@@ -616,14 +664,462 @@ class NimegamiAdapter implements StreamAdapter {
 }
 
 // ============================================================================
-// Resolver utama
+// Adapter 4: Anivexa (bashapi.tech) — aggregator berbasis AniList ID
 // ============================================================================
 
+interface AnivexaEpisodeItem {
+  id: string;
+  number: number;
+  audio?: string;
+}
+
+interface AnivexaStreamItem {
+  url: string;
+  type?: string;
+  server?: string;
+  embed?: string;
+  key?: string;
+  playlist_key?: string;
+  subtitles?: Array<{ url: string; language?: string; label?: string }>;
+}
+
+class AnivexaAdapter implements StreamAdapter {
+  name = "Anivexa";
+  priority = 0;
+  private baseUrl = envBaseUrl("ANIVEXA_BASE_URL", "https://bashapi.tech");
+
+  async search(title: string): Promise<SearchResult[]> {
+    try {
+      const query =
+        "query($search:String){Page(perPage:8){media(search:$search,type:ANIME){id title{romaji english native}synonyms}}}";
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: {
+          "User-Agent": USER_AGENT,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ query, variables: { search: title } }),
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) return [];
+      const data = (await res.json()) as {
+        data?: {
+          Page?: {
+            media?: Array<{
+              id: number;
+              title?: { romaji?: string; english?: string; native?: string };
+              synonyms?: string[];
+            }>;
+          };
+        };
+      };
+      const media = data.data?.Page?.media ?? [];
+      return media
+        .map((m) => {
+          const variants = [
+            m.title?.romaji,
+            m.title?.english,
+            ...(m.synonyms ?? []),
+          ].filter((v): v is string => Boolean(v));
+          // Pilih bentuk judul yang paling mirip dengan query agar validasi lolos.
+          let bestTitle = variants[0] || title;
+          let bestScore = -1;
+          for (const v of variants) {
+            const s = titleSimilarity(title, v);
+            if (s > bestScore) {
+              bestScore = s;
+              bestTitle = v;
+            }
+          }
+          return { id: String(m.id), title: bestTitle };
+        })
+        .filter((m) => m.id && m.title);
+    } catch {
+      return [];
+    }
+  }
+
+  async getEpisodes(animeId: string): Promise<{ episode: number; url: string }[]> {
+    try {
+      const raw = await fetchText(
+        `${this.baseUrl}/episodes/reanime/${encodeURIComponent(animeId)}?map=false`,
+        { Accept: "application/json" },
+        FETCH_TIMEOUT_MS
+      );
+      const data = JSON.parse(raw) as {
+        reanime?: { episodes?: { sub?: AnivexaEpisodeItem[]; dub?: AnivexaEpisodeItem[] } };
+      };
+      const sub = data.reanime?.episodes?.sub ?? [];
+      const dub = data.reanime?.episodes?.dub ?? [];
+      const list = sub.length > 0 ? sub : dub;
+      const seen = new Set<number>();
+      const result: { episode: number; url: string }[] = [];
+      for (const ep of list) {
+        const num = Number(ep.number);
+        if (!Number.isInteger(num) || num <= 0 || seen.has(num)) continue;
+        seen.add(num);
+        result.push({ episode: num, url: `${this.baseUrl}/${ep.id}` });
+      }
+      return result.sort((a, b) => a.episode - b.episode);
+    } catch {
+      return [];
+    }
+  }
+
+  async resolveStreams(episodeUrl: string): Promise<StreamCandidate[]> {
+    try {
+      const raw = await fetchText(episodeUrl, { Accept: "application/json" }, FETCH_TIMEOUT_MS);
+      const data = JSON.parse(raw) as { streams?: AnivexaStreamItem[] };
+      const streams = data.streams ?? [];
+      const candidates: StreamCandidate[] = [];
+      const seen = new Set<string>();
+      for (const stream of streams) {
+        const key = stream.key || stream.playlist_key || "";
+        const proxied = `/api/anime/flix?url=${encodeURIComponent(stream.url)}&key=${encodeURIComponent(key)}`;
+        if (seen.has(proxied)) continue;
+        seen.add(proxied);
+        const langSubs = (stream.subtitles ?? []).map((s) => ({
+          label: s.label || s.language || "Subtitle",
+          url: s.url,
+          lang: /indones/i.test(s.language || s.label || "") ? ("id" as const) : ("en" as const),
+        }));
+        candidates.push({
+          id: `anivexa-${stream.server || "stream"}-${candidates.length}`.replace(/\s+/g, "-").toLowerCase(),
+          label: `${stream.server || "Anivexa"} (hls)`,
+          type: "hls",
+          url: proxied,
+          quality: undefined,
+          isSubId: true,
+          hasAds: false,
+          resolution: undefined,
+          serverGroup: stream.server || "Anivexa",
+          subtitles: langSubs,
+        });
+      }
+      return candidates.slice(0, 8);
+    } catch {
+      return [];
+    }
+  }
+}
+
+
+// ============================================================================
+// Adapter 5: AnimeDoc (api.animedoc.cloud) — katalog + media sources berbasis API key
+// ============================================================================
+
+interface AnimeDocDownload {
+  id?: string;
+  url?: string;
+  resolution?: number;
+  vipLocked?: boolean;
+}
+
+interface AnimeDocCaption {
+  id?: string;
+  url?: string;
+  lan?: string;
+  lanName?: string;
+}
+
+class AnimeDocAdapter implements StreamAdapter {
+  name = "AnimeDoc";
+  priority = 0;
+  private apiKey = (
+    process.env.ANIMEDOC_API_KEY ||
+    process.env.ANIME_DOC_API_KEY ||
+    process.env.ANIMEDOC_KEY ||
+    ""
+  ).trim();
+  private baseUrl = envBaseUrl("ANIMEDOC_BASE_URL", "https://api.animedoc.cloud");
+
+  private hasKey(): boolean {
+    return this.apiKey.length > 0;
+  }
+
+  async search(title: string): Promise<SearchResult[]> {
+    if (!this.hasKey()) return [];
+    try {
+      const res = await fetch(`${this.baseUrl}/api/v2/anime/search/`, {
+        method: "POST",
+        headers: {
+          "User-Agent": USER_AGENT,
+          "X-API-Key": this.apiKey,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ keyword: title, page: 1, perPage: 15, subjectType: 0 }),
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) return [];
+      const data = (await res.json()) as {
+        data?: {
+          items?: Array<{
+            subjectId?: string;
+            detailPath?: string;
+            title?: string;
+            hasResource?: boolean;
+          }>;
+        };
+      };
+      const items = data.data?.items ?? [];
+      const results: SearchResult[] = [];
+      for (const item of items) {
+        if (!item.subjectId || !item.detailPath || !item.title) continue;
+        if (item.hasResource === false) continue;
+        results.push({ id: `${item.subjectId}::${item.detailPath}`, title: item.title });
+      }
+      return results.slice(0, 20);
+    } catch {
+      return [];
+    }
+  }
+
+  async getEpisodes(animeId: string): Promise<{ episode: number; url: string }[]> {
+    if (!this.hasKey()) return [];
+    const [subjectId, detailPath] = animeId.split("::");
+    if (!subjectId || !detailPath) return [];
+    try {
+      const params = new URLSearchParams({ detailPath });
+      const raw = await fetchText(
+        `${this.baseUrl}/api/v2/anime/detail/?${params.toString()}`,
+        { "X-API-Key": this.apiKey },
+        FETCH_TIMEOUT_MS
+      );
+      const data = JSON.parse(raw) as {
+        data?: { resource?: { seasons?: Array<{ se?: number; maxEp?: number }> } };
+      };
+      const seasons = data.data?.resource?.seasons ?? [];
+      const result: { episode: number; url: string }[] = [];
+      const seen = new Set<string>();
+      for (const season of seasons) {
+        const se = Number(season.se ?? 0);
+        const maxEp = Number(season.maxEp ?? 0);
+        if (maxEp > 0) {
+          for (let ep = 1; ep <= maxEp && ep <= 5000; ep++) {
+            const key = `${se}:${ep}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            result.push({ episode: ep, url: `${subjectId}::${detailPath}::${se}::${ep}` });
+          }
+        } else {
+          const key = `${se}:0`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            result.push({ episode: 1, url: `${subjectId}::${detailPath}::${se}::0` });
+          }
+        }
+      }
+      if (result.length === 0) {
+        result.push({ episode: 1, url: `${subjectId}::${detailPath}::1::1` });
+      }
+      return result;
+    } catch {
+      return [];
+    }
+  }
+
+  async resolveStreams(episodeUrl: string): Promise<StreamCandidate[]> {
+    if (!this.hasKey()) return [];
+    const parts = episodeUrl.split("::");
+    if (parts.length < 4) return [];
+    const [subjectId, detailPath, seStr, epStr] = parts;
+    const se = Number(seStr);
+    const ep = Number(epStr);
+    if (!Number.isFinite(se) || !Number.isFinite(ep)) return [];
+    try {
+      const params = new URLSearchParams({
+        subjectId,
+        detailPath,
+        se: String(se),
+        ep: String(ep),
+      });
+      const raw = await fetchText(
+        `${this.baseUrl}/api/v2/anime/media-sources/?${params.toString()}`,
+        { "X-API-Key": this.apiKey },
+        FETCH_TIMEOUT_MS
+      );
+      const data = JSON.parse(raw) as {
+        data?: {
+          downloads?: AnimeDocDownload[];
+          captions?: AnimeDocCaption[];
+          playable?: boolean;
+        };
+      };
+      if (data.data?.playable === false) return [];
+      const downloads = data.data?.downloads ?? [];
+      const captions = data.data?.captions ?? [];
+      const subtitles = captions
+        .filter((c): c is AnimeDocCaption & { url: string } => Boolean(c.url))
+        .map((c) => ({
+          label: c.lanName || c.lan || "Subtitle",
+          url: c.url,
+          lang: /indones/i.test(c.lanName || c.lan || "") ? ("id" as const) : ("en" as const),
+        }));
+      const candidates: StreamCandidate[] = [];
+      const seen = new Set<string>();
+      for (const dl of downloads) {
+        if (!dl.url || dl.vipLocked) continue;
+        if (seen.has(dl.url)) continue;
+        seen.add(dl.url);
+        const resolution = typeof dl.resolution === "number" ? dl.resolution : undefined;
+        const quality = resolution ? `${resolution}p` : "720p";
+        candidates.push({
+          id: `animedoc-${dl.id || candidates.length}`.replace(/\s+/g, "-").toLowerCase(),
+          label: `AnimeDoc MP4 (${quality})`,
+          type: "mp4",
+          url: `/api/anime/animedoc?url=${encodeURIComponent(dl.url)}`,
+          quality,
+          isSubId: true,
+          hasAds: false,
+          resolution,
+          serverGroup: "AnimeDoc",
+          subtitles,
+        });
+      }
+      return candidates.slice(0, 8);
+    } catch {
+      return [];
+    }
+  }
+}
+
+// ============================================================================
+
+class MiruroAdapter implements StreamAdapter {
+  name = "Miruro";
+  priority = 4;
+  private baseUrl = "https://api.hiyori.tv";
+  private searchCache = new Map<string, { data: { id: string; title: string }[]; at: number }>();
+  private episodeCache = new Map<string, { episodes: { episode: number; url: string }[]; at: number }>();
+
+  async search(title: string): Promise<{ id: string; title: string }[]> {
+    const cached = this.searchCache.get(title);
+    const now = Date.now();
+    if (cached && now - cached.at < 3 * 60 * 60 * 1000) return cached.data;
+    try {
+      const res = await fetchText(`${this.baseUrl}/search?query=${encodeURIComponent(title)}`, undefined, 15000);
+      const data = JSON.parse(res) as { results?: Array<{ id: number; title?: { english?: string; romaji?: string; native?: string }; format?: string; episodes?: number | null }> };
+      const results = (data.results ?? [])
+        .map((item) => ({
+          id: String(item.id),
+          title: item.title?.english || item.title?.romaji || item.title?.native || String(item.id),
+          _format: item.format || "",
+          _episodes: item.episodes || 0,
+        }))
+        .sort((a, b) => {
+          // Prioritaskan judul yang paling mirip, dengan bonus kecil untuk serial TV
+          // agar query pendek (mis. "Boruto") tidak memilih film.
+          const scoreA = titleSimilarity(title, a.title) + (a._format === "TV" ? 0.1 : 0);
+          const scoreB = titleSimilarity(title, b.title) + (b._format === "TV" ? 0.1 : 0);
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          return b._episodes - a._episodes;
+        })
+        .slice(0, 8)
+        .map(({ _format, _episodes, ...rest }) => rest);
+      this.searchCache.set(title, { data: results, at: now });
+      return results;
+    } catch {
+      return [];
+    }
+  }
+
+  async getEpisodes(animeId: string): Promise<{ episode: number; url: string }[]> {
+    const cached = this.episodeCache.get(animeId);
+    const now = Date.now();
+    if (cached && now - cached.at < 3 * 60 * 60 * 1000) return cached.episodes;
+    try {
+      const res = await fetchText(`${this.baseUrl}/episodes/${encodeURIComponent(animeId)}`, undefined, 20000);
+      const data = JSON.parse(res) as {
+        providers?: Record<string, { episodes?: { sub?: Array<{ id: string; number: number }> } }>;
+      };
+      const episodes: { episode: number; url: string }[] = [];
+      const seen = new Set<number>();
+      for (const provider of Object.keys(data.providers ?? {})) {
+        const subs = data.providers?.[provider]?.episodes?.sub ?? [];
+        for (const ep of subs) {
+          if (seen.has(ep.number)) continue;
+          seen.add(ep.number);
+          episodes.push({ episode: ep.number, url: `${this.baseUrl}/${ep.id}` });
+        }
+      }
+      if (episodes.length > 0) {
+        if (this.episodeCache.size >= 100) {
+          const oldestKey = this.episodeCache.keys().next().value;
+          if (oldestKey) this.episodeCache.delete(oldestKey);
+        }
+        this.episodeCache.set(animeId, { episodes, at: now });
+      }
+      return episodes;
+    } catch {
+      return [];
+    }
+  }
+
+  async resolveStreams(episodeUrl: string): Promise<StreamCandidate[]> {
+    try {
+      const res = await fetchText(episodeUrl, undefined, 15000);
+      const data = JSON.parse(res) as {
+        streams?: Array<{ url: string; type: string; server?: string; quality?: string; referer?: string }>;
+        subtitles?: Array<{ file: string; label?: string; kind?: string }>;
+      };
+      const subtitles: SubtitleTrack[] = (data.subtitles ?? []).map((s) => ({
+        label: s.label || "Subtitle",
+        url: s.file,
+        lang: "en",
+      }));
+      const candidates: StreamCandidate[] = [];
+      for (const stream of data.streams ?? []) {
+        if (stream.type === "hls" && stream.url) {
+          const referer = stream.referer || "https://megaplay.buzz/";
+          candidates.push({
+            id: `miruro-${stream.server || "hls"}-${stream.quality || "auto"}`.toLowerCase().replace(/\s+/g, "-"),
+            label: `Miruro ${stream.server || "HLS"} (${stream.quality || "auto"})`,
+            type: "hls",
+            url: `/api/anime/animedoc?url=${encodeURIComponent(stream.url)}&referer=${encodeURIComponent(referer)}`,
+            quality: stream.quality,
+            isSubId: true,
+            hasAds: false,
+            serverGroup: "Miruro",
+            subtitles,
+          });
+        } else if (stream.type === "embed" && stream.url) {
+          candidates.push({
+            id: `miruro-embed-${stream.server || "embed"}`.toLowerCase().replace(/\s+/g, "-"),
+            label: `Miruro Embed (${stream.server || "embed"})`,
+            type: "embed",
+            url: stream.url,
+            isSubId: true,
+            hasAds: true,
+            serverGroup: "Miruro",
+            subtitles,
+          });
+        }
+      }
+      // Deduplikasi URL yang identik.
+      const seen = new Set<string>();
+      return candidates.filter((c) => {
+        if (seen.has(c.url)) return false;
+        seen.add(c.url);
+        return true;
+      });
+    } catch {
+      return [];
+    }
+  }
+}
+
 const adapters: StreamAdapter[] = [
+  new AnimeDocAdapter(),
+  // Anivexa dinonaktifkan: key.bin upstream mengembalikan 403, stream belum bisa diputar.
+  // new AnivexaAdapter(),
   new OtakudesuAdapter(),
   new SamehadakuAdapter(),
   new NimegamiAdapter(),
+  new MiruroAdapter(),
 ].sort((a, b) => a.priority - b.priority);
+
 
 const resolverCache = new Map<string, { data: StreamResolverResult; at: number }>();
 const RESOLVER_CACHE_TTL_MS = 3 * 60 * 60 * 1000; // 3 jam
@@ -635,7 +1131,17 @@ function getCacheKey(options: ResolverOptions): string {
 
 function findAdapterByCode(code: string): StreamAdapter | undefined {
   const name =
-    code === "O" ? "Otakudesu" : code === "S" ? "Samehadaku" : code === "N" ? "Nimegami" : "";
+    code === "O"
+      ? "Otakudesu"
+      : code === "S"
+      ? "Samehadaku"
+      : code === "N"
+      ? "Nimegami"
+      : code === "X"
+      ? "Anivexa"
+      : code === "D" || code === "A"
+      ? "AnimeDoc"
+      : "";
   return adapters.find((a) => a.name === name);
 }
 
@@ -678,6 +1184,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
 
   let allCandidates: StreamCandidate[] = [];
   let matchedTitle: string | undefined;
+  let matchScore: number | undefined;
   let sourceName: string | undefined;
   let episodeNumbers: number[] = [];
 
@@ -685,10 +1192,19 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   // sudah diuji mengembalikan stream.
   const verified = options.animeId ? VERIFIED_SOURCE_MAP[options.animeId] : undefined;
   if (verified) {
-    const sep = verified.indexOf("|");
-    const adapter = findAdapterByCode(verified.slice(0, sep));
-    const url = verified.slice(sep + 1);
-    if (adapter) {
+    const parts = verified.split("|");
+    const adapter = findAdapterByCode(parts[0]);
+    const url = parts[1];
+    // Judul yang disimpulkan dari slug URL sumber, untuk validasi kecocokan.
+    const sourceTitle = (parts[2] && parts[2].trim()) || titleFromVerifiedUrl(url);
+    // Validasi similarity: sumber terverifikasi harus sangat cocok (>= 0.9).
+    let verifiedScore = 0;
+    if (sourceTitle) {
+      const best = pickBestMatch(queryTitles, [{ id: url, title: sourceTitle }]);
+      verifiedScore = best ? best.score : 0;
+    }
+    if (adapter && verifiedScore >= VERIFIED_MATCH_SCORE) {
+
       try {
         const episodes = await adapter.getEpisodes(url);
         const targetEpisode = episodes.find((e) => e.episode === options.episode);
@@ -696,7 +1212,8 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
           const streams = await adapter.resolveStreams(targetEpisode.url);
           if (streams.length > 0) {
             allCandidates = streams;
-            matchedTitle = options.title;
+            matchedTitle = sourceTitle || options.title;
+            matchScore = verifiedScore;
             sourceName = adapter.name;
             episodeNumbers = episodes.map((e) => e.episode);
           }
@@ -707,32 +1224,98 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     }
   }
 
-  // Jalur cepat: cocokkan judul ke indeks sumber (berisi URL halaman anime)
-  // agar resolve tidak bergantung pada endpoint pencarian yang sering gagal.
-  if (allCandidates.length === 0) {
-    try {
-      const { getSourceTitleIndex, matchSourceTitle } = await import("./catalog-index");
-      const index = await getSourceTitleIndex();
-      const match = matchSourceTitle(queryTitles, index);
-      if (match) {
-        const adapter = adapters.find((a) => a.name === match.source);
-        if (adapter) {
-          const episodes = await adapter.getEpisodes(match.id);
+  // Jalur langsung: jika ada AniList ID, coba Miruro (exact ID) sebelum indeks judul.
+  if (allCandidates.length === 0 && options.animeId) {
+    const miruro = adapters.find((a) => a.name === "Miruro");
+    if (miruro) {
+      try {
+        const episodes = await miruro.getEpisodes(String(options.animeId));
+        const targetEpisode = episodes.find((e) => e.episode === options.episode);
+        if (targetEpisode) {
+          const streams = await miruro.resolveStreams(targetEpisode.url);
+          if (streams.length > 0) {
+            allCandidates.push(...streams);
+            if (!matchedTitle) {
+              matchedTitle = options.title;
+              matchScore = 1;
+              sourceName = miruro.name;
+              episodeNumbers = episodes.map((e) => e.episode);
+            }
+          }
+        }
+      } catch {
+        // Abaikan; lanjut ke sumber lain.
+      }
+    }
+  }
+
+  // Jalur langsung: jika ada AniList ID, coba Anivexa (exact ID) sebelum indeks judul.
+  if (allCandidates.length === 0 && options.animeId) {
+    const anivexa = adapters.find((a) => a.name === "Anivexa");
+    if (anivexa) {
+      try {
+        // Ambil judul sumber dari bashapi untuk validasi kecocokan.
+        const baseUrl = envBaseUrl("ANIVEXA_BASE_URL", "https://bashapi.tech");
+        let sourceTitle = options.title;
+        try {
+          const raw = await fetchText(`${baseUrl}/episodes/reanime/${encodeURIComponent(String(options.animeId))}`);
+          const data = JSON.parse(raw) as { mappings?: { title?: string } };
+          if (data.mappings?.title) sourceTitle = data.mappings.title;
+        } catch {
+          // Jika gagal ambil judul sumber, pakai judul yang diminta.
+        }
+        const best = pickBestMatch(queryTitles, [{ id: String(options.animeId), title: sourceTitle }]);
+        const score = best ? best.score : 0;
+        if (score >= MATCH_ACCEPT_SCORE) {
+          const episodes = await anivexa.getEpisodes(String(options.animeId));
           const targetEpisode = episodes.find((e) => e.episode === options.episode);
           if (targetEpisode) {
-            const streams = await adapter.resolveStreams(targetEpisode.url);
+            const streams = await anivexa.resolveStreams(targetEpisode.url);
             if (streams.length > 0) {
-              allCandidates = streams;
+              allCandidates.push(...streams);
+              if (!matchedTitle) {
+                matchedTitle = best?.result.title || sourceTitle;
+                matchScore = score;
+                sourceName = anivexa.name;
+                episodeNumbers = episodes.map((e) => e.episode);
+              }
+            }
+          }
+        }
+      } catch {
+        // Abaikan; lanjut ke indeks judul.
+      }
+    }
+  }
+
+  // Jalur cepat: cocokkan judul ke indeks sumber (berisi URL halaman anime)
+  // agar resolve tidak bergantung pada endpoint pencarian yang sering gagal.
+  try {
+    const { getSourceTitleIndex, matchSourceTitle } = await import("./catalog-index");
+    const index = await getSourceTitleIndex();
+    const match = matchSourceTitle(queryTitles, index);
+    // Validasi runtime: tolak jika kecocokan terlalu rendah.
+    if (match && match.score >= MATCH_ACCEPT_SCORE) {
+      const adapter = adapters.find((a) => a.name === match.source);
+      if (adapter) {
+        const episodes = await adapter.getEpisodes(match.id);
+        const targetEpisode = episodes.find((e) => e.episode === options.episode);
+        if (targetEpisode) {
+          const streams = await adapter.resolveStreams(targetEpisode.url);
+          if (streams.length > 0) {
+            allCandidates.push(...streams);
+            if (!matchedTitle) {
               matchedTitle = match.title;
+              matchScore = match.score;
               sourceName = adapter.name;
               episodeNumbers = episodes.map((e) => e.episode);
             }
           }
         }
       }
-    } catch {
-      // Abaikan; lanjut ke pencarian langsung di bawah.
     }
+  } catch {
+    // Abaikan; lanjut ke pencarian langsung di bawah.
   }
 
   if (allCandidates.length === 0) {
@@ -745,6 +1328,8 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
         if (best && best.score >= MATCH_GOOD_ENOUGH) break;
       }
       if (!best || best.score < MATCH_THRESHOLD) continue;
+      // Validasi runtime: tolak kandidat dengan kecocokan di bawah 0.85.
+      if (best.score < MATCH_ACCEPT_SCORE) continue;
 
       const episodes = await adapter.getEpisodes(best.result.id);
       const targetEpisode = episodes.find((e) => e.episode === options.episode);
@@ -755,10 +1340,38 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
 
       allCandidates = streams;
       matchedTitle = best.result.title;
+      matchScore = best.score;
       sourceName = adapter.name;
       episodeNumbers = episodes.map((e) => e.episode);
       break;
     }
+  }
+
+  // Fallback embed tanpa key: AniPm (menggunakan AniList ID).
+  if (allCandidates.length === 0 && options.animeId) {
+    const base = `https://ani.pm/embed/ani/${options.animeId}/${options.episode}`;
+    allCandidates.push(
+      {
+        id: "anipm-embed-sub",
+        label: "AniPm Embed (sub)",
+        type: "embed",
+        url: `${base}/sub`,
+        quality: "720p",
+        isSubId: true,
+        hasAds: true,
+        serverGroup: "AniPm",
+      },
+      {
+        id: "anipm-embed-dub",
+        label: "AniPm Embed (dub)",
+        type: "embed",
+        url: `${base}/dub`,
+        quality: "720p",
+        isSubId: false,
+        hasAds: true,
+        serverGroup: "AniPm",
+      }
+    );
   }
 
   const typePriority: Record<StreamType, number> = {
@@ -772,11 +1385,18 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   allCandidates.sort((a, b) => typePriority[a.type] - typePriority[b.type]);
 
   const seen = new Set<string>();
-  const uniqueCandidates = allCandidates.filter((c) => {
-    if (seen.has(c.url)) return false;
-    seen.add(c.url);
-    return true;
-  });
+  const uniqueCandidates = allCandidates
+    .filter((c) => {
+      if (seen.has(c.url)) return false;
+      seen.add(c.url);
+      return true;
+    })
+    .map((c) => ({
+      ...c,
+      hasAds: c.hasAds ?? c.type === "embed",
+      resolution: c.resolution ?? qualityToResolution(c.quality),
+      serverGroup: c.serverGroup ?? inferServerGroup(c.label),
+    }));
 
   const result: StreamResolverResult = {
     sources: uniqueCandidates,
@@ -784,6 +1404,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     checkedAt: new Date().toISOString(),
     episodes: episodeNumbers,
     matchedTitle,
+    matchScore,
     source: sourceName,
   };
 

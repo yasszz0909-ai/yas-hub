@@ -28,6 +28,8 @@ export default function WatchPage({
   const playerHandleRef = useRef<AnimePlayerHandle | null>(null);
   const lastHistoryAtRef = useRef(0);
   const historyRecordedForRef = useRef("");
+  const [matchedTitle, setMatchedTitle] = useState<string | undefined>();
+  const [matchScore, setMatchScore] = useState<number | undefined>();
   const [episode, setEpisode] = useState(() => {
     if (typeof window === "undefined") return 1;
     const ep = new URLSearchParams(window.location.search).get("ep");
@@ -162,6 +164,10 @@ export default function WatchPage({
         onProgress={handleProgress}
         onPlayingChange={handlePlayingChange}
         onEpisodesChange={handleEpisodesChange}
+        onMatchedTitle={(title, score) => {
+          setMatchedTitle(title);
+          setMatchScore(score);
+        }}
       />
 
       <section aria-labelledby="watch-info-heading" className="space-y-2">
@@ -173,6 +179,12 @@ export default function WatchPage({
             Episode {episode}
           </span>
         </p>
+        {matchedTitle && matchedTitle.trim().toLowerCase() !== anime.title.trim().toLowerCase() && (
+          <p className="text-xs text-amber-700 dark:text-amber-300">
+            Sumber: {matchedTitle}
+            {typeof matchScore === "number" ? ` (${Math.round(matchScore * 100)}%)` : ""} berbeda dari {anime.title}.
+          </p>
+        )}
         {lib.notice && (
           <p role="status" className="text-xs text-[var(--yh-text-secondary)]">
             {lib.notice}

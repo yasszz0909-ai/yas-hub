@@ -17,6 +17,8 @@ const USER_AGENT =
 const ALLOWED_HOST_SUFFIXES = [
   ".otakudesu.digital",
   "otakudesu.digital",
+  ".moldocloud.com",
+  "moldocloud.com",
   "stream-stor.berkasdrive.com",
 ];
 

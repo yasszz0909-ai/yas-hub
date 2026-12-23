@@ -18,6 +18,12 @@ export interface StreamCandidate {
   url: string;
   quality?: string;
   isSubId: boolean;
+  /** true jika sumber adalah embed (mungkin menampilkan iklan). */
+  hasAds?: boolean;
+  /** Resolusi numerik, mis. 720. */
+  resolution?: number;
+  /** Nama server/penyedia sumber, mis. Otakudesu. */
+  serverGroup?: string;
   subtitles?: SubtitleTrack[];
 }
 
@@ -29,6 +35,8 @@ export interface StreamResolverResult {
   episodes?: number[];
   /** Judul anime di sumber yang dipakai (untuk transparansi). */
   matchedTitle?: string;
+  /** Skor kecocokan matchedTitle terhadap judul yang diminta (0..1). */
+  matchScore?: number;
   /** Nama adapter/sumber yang berhasil. */
   source?: string;
 }
