@@ -69,7 +69,9 @@ function main() {
  * mengembalikan stream (episode 1). Hanya dipakai di server oleh resolver
  * agar judul terverifikasi selalu diarahkan ke sumber yang benar.
  * Format nilai: "<kode sumber>|<URL halaman anime atau ID AniList>|<judul sumber>".
- * Kode: O = Otakudesu, S = Samehadaku, N = Nimegami, M = Miruro.
+ * Kode: O = Otakudesu, S = Samehadaku, N = Nimegami, M = Miruro,
+ * P = AniPm (embed; jika API ani.pm diblokir Cloudflare, episode diambil
+ * dari AniList), G = MegaPlay.
  */
 
 `;

@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  allowedDevOrigins: ["pv-9d4162ec2841-a37l-7cfdd25f-368d-4867-a539-e7f4e3209ba9.freebuff.site"],
+  allowedDevOrigins: ["*.freebuff.site"],
   output: "standalone",
   outputFileTracingRoot: __dirname,
   images: {

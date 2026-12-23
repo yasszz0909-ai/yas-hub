@@ -20,6 +20,7 @@ const ALLOWED_HOST_SUFFIXES = [
   ".moldocloud.com",
   "moldocloud.com",
   "stream-stor.berkasdrive.com",
+  "hianime-play.halahgan.com",
 ];
 
 function isAllowedMediaUrl(raw: string): URL | null {

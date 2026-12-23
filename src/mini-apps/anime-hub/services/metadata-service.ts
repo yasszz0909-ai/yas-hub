@@ -339,8 +339,19 @@ function titleMatches(candidate: Anime, title: string): boolean {
   return animeTitleKeys(candidate).includes(want);
 }
 
-function pickBestCandidate<T extends Anime>(items: T[], title: string): T | undefined {
-  return items.find((item) => titleMatches(item, title)) ?? items[0];
+function pickBestCandidate<T extends Anime>(
+  items: T[],
+  title: string,
+  year?: number
+): T | undefined {
+  const matches = items.filter((item) => titleMatches(item, title));
+  if (matches.length === 0) return undefined;
+  // Hindari menggabungkan metadata remake/tahun lain dengan judul yang sama.
+  if (year) {
+    const sameYear = matches.find((item) => !item.year || item.year === year);
+    if (sameYear) return sameYear;
+  }
+  return matches[0];
 }
 
 function needsEnrichment(detail: AnimeDetail): boolean {
@@ -375,7 +386,7 @@ async function enrichDetail(detail: AnimeDetail): Promise<AnimeDetail> {
     tasks.push(
       (async () => {
         const search = await fetchJikanList({ search: detail.title, limit: 5, orderBy: "members" });
-        const candidate = pickBestCandidate(search.items, detail.title);
+        const candidate = pickBestCandidate(search.items, detail.title, detail.year);
         return candidate ? fetchJikanDetail(candidate.id) : null;
       })()
     );
@@ -384,7 +395,7 @@ async function enrichDetail(detail: AnimeDetail): Promise<AnimeDetail> {
     tasks.push(
       (async () => {
         const search = await fetchKitsuList({ search: detail.title, limit: 5 });
-        const candidate = pickBestCandidate(search.items, detail.title);
+        const candidate = pickBestCandidate(search.items, detail.title, detail.year);
         return candidate ? fetchKitsuDetail(candidate.id) : null;
       })()
     );
@@ -393,7 +404,7 @@ async function enrichDetail(detail: AnimeDetail): Promise<AnimeDetail> {
     tasks.push(
       (async () => {
         const search = await fetchAniListList({ search: detail.title, page: 1, perPage: 5 });
-        const candidate = pickBestCandidate(search.items, detail.title);
+        const candidate = pickBestCandidate(search.items, detail.title, detail.year);
         return candidate ? fetchAniListDetail(candidate.id) : null;
       })()
     );

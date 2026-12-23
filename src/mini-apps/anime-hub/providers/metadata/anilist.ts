@@ -61,6 +61,7 @@ const DETAIL_QUERY = `
   query ($id: Int) {
     Media(id: $id, type: ANIME, isAdult: false) {
       ${MEDIA_FIELDS}
+      nextAiringEpisode { episode airingAt }
       studios(isMain: true) { nodes { name } }
       airingSchedule(perPage: 50) { nodes { episode airingAt } }
       streamingEpisodes { title thumbnail url site }
@@ -96,6 +97,7 @@ interface AniListMedia {
   format?: string | null;
   siteUrl?: string | null;
   trailer?: { id?: string | null; site?: string | null; thumbnail?: string | null } | null;
+  nextAiringEpisode?: { episode?: number | null; airingAt?: number | null } | null;
 }
 
 export class MetadataRequestError extends Error {
@@ -418,8 +420,14 @@ export async function fetchAniListDetail(id: number): Promise<AnimeDetail> {
   const airedCount = airingNodes.filter(
     (node) => typeof node?.episode === "number" && typeof node?.airingAt === "number" && (node.airingAt as number) <= nowSeconds
   ).length;
-  if (base.status === "ongoing" && airedCount > 0 && (!base.episodes || airedCount < base.episodes)) {
-    base.episodes = airedCount;
+  const nextEpisode = toFiniteNumber(data.Media?.nextAiringEpisode?.episode);
+  if (base.status === "ongoing") {
+    // Utamakan episode berikutnya dari AniList; airingSchedule dibatasi 50 node
+    // sehingga tidak cukup untuk seri panjang seperti One Piece.
+    const latestEpisode = nextEpisode && nextEpisode > 1 ? nextEpisode - 1 : airedCount;
+    if (latestEpisode > 0 && (!base.episodes || latestEpisode < base.episodes)) {
+      base.episodes = latestEpisode;
+    }
   }
   const episodesList = airingNodes.length > 0
     ? airingNodes
