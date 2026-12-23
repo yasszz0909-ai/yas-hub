@@ -413,6 +413,14 @@ export async function fetchAniListDetail(id: number): Promise<AnimeDetail> {
 
   const airingNodes = data.Media?.airingSchedule?.nodes ?? [];
   const streamingEps = data.Media?.streamingEpisodes ?? [];
+
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const airedCount = airingNodes.filter(
+    (node) => typeof node?.episode === "number" && typeof node?.airingAt === "number" && (node.airingAt as number) <= nowSeconds
+  ).length;
+  if (base.status === "ongoing" && airedCount > 0 && (!base.episodes || airedCount < base.episodes)) {
+    base.episodes = airedCount;
+  }
   const episodesList = airingNodes.length > 0
     ? airingNodes
         .filter((n) => typeof n?.episode === "number")

@@ -418,7 +418,7 @@ async function enrichDetail(detail: AnimeDetail): Promise<AnimeDetail> {
 }
 
 export async function fetchAnimeDetail(provider: MetadataProvider, id: number): Promise<AnimeDetail> {
-  const cacheKey = `detail:v2:${provider}:${id}`;
+  const cacheKey = `detail:v3:${provider}:${id}`;
   const cached = readCache<AnimeDetail>(cacheKey);
   if (cached && typeof cached.id === "number") return cached;
 
