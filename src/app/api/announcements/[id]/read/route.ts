@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getNeonSql, isNeonConfigured } from "@/lib/neon/server";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 
 export async function POST(
   request: NextRequest,
@@ -17,7 +19,17 @@ export async function POST(
     const { id } = await context.params;
     const { searchParams } = new URL(request.url);
     const action = searchParams.get("action"); // "read" | "dismiss"
-    const userId = searchParams.get("user_id");
+
+    let userId: string | null = null;
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = await createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) userId = user.id;
+      } catch {
+        // ignore
+      }
+    }
 
     if (!action || !userId) {
       return NextResponse.json({ error: "Parameter tidak lengkap" }, { status: 400 });

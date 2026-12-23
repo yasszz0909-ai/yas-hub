@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getNeonSql, isNeonConfigured } from "@/lib/neon/server";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 
 interface Announcement {
   id: string;
@@ -75,7 +77,17 @@ export async function GET(request: NextRequest) {
     await ensureTables(sql);
 
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("user_id") || null;
+
+    let userId: string | null = null;
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = await createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) userId = user.id;
+      } catch {
+        // ignore
+      }
+    }
 
     const now = new Date().toISOString();
 
@@ -122,7 +134,17 @@ export async function POST(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     const action = searchParams.get("action"); // "read" | "dismiss"
-    const userId = searchParams.get("user_id");
+
+    let userId: string | null = null;
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = await createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) userId = user.id;
+      } catch {
+        // ignore
+      }
+    }
 
     if (!id || !action || !userId) {
       return NextResponse.json({ error: "Parameter tidak lengkap" }, { status: 400 });

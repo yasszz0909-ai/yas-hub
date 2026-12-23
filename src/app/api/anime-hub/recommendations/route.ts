@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readSafeJsonBody } from "@/lib/api-utils";
 import {
   fetchAniListCatalog,
   fetchAniListList,
@@ -29,7 +30,9 @@ function cleanIds(value: unknown, max: number): number[] {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json().catch(() => ({}))) as RecommendationBody;
+    const parsedBody = await readSafeJsonBody<RecommendationBody>(request);
+    if (!parsedBody.ok) return parsedBody.response;
+    const body = parsedBody.data;
     const historyIds = cleanIds(body.historyIds, 20);
     const seedGenres = Array.isArray(body.genres)
       ? body.genres

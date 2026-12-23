@@ -175,3 +175,9 @@ export const ANALYTICS_RATE_LIMIT: RateLimitConfig = {
   limit: 120,
   windowMs: 60_000,
 };
+
+export const ANIME_STREAM_RATE_LIMIT: RateLimitConfig = {
+  bucket: "anime-stream",
+  limit: 30,
+  windowMs: 60_000,
+};

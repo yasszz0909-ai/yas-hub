@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getNeonSql, isNeonConfigured } from "@/lib/neon/server";
+import { checkAdminStatus } from "@/lib/admin-auth";
+import { enforceRateLimit, readSafeJsonBody } from "@/lib/api-utils";
+import { ADMIN_RATE_LIMIT } from "@/lib/rate-limit";
 
 const VALID_SEVERITIES = ["info", "warning", "success", "critical"] as const;
 const VALID_ROLES = ["all", "authenticated", "admin", "developer"] as const;
@@ -54,6 +57,13 @@ async function ensureTables(sql: any): Promise<void> {
 }
 
 export async function GET(request: NextRequest) {
+  const adminCheck = await checkAdminStatus();
+  if (!adminCheck.isAdmin) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+  const rateLimited = await enforceRateLimit(request, ADMIN_RATE_LIMIT, adminCheck.userId);
+  if (rateLimited) return rateLimited;
+
   if (!isNeonConfigured()) {
     return NextResponse.json(
       { data: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } },
@@ -114,6 +124,13 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const adminCheck = await checkAdminStatus();
+  if (!adminCheck.isAdmin) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+  const rateLimited = await enforceRateLimit(request, ADMIN_RATE_LIMIT, adminCheck.userId);
+  if (rateLimited) return rateLimited;
+
   if (!isNeonConfigured()) {
     return NextResponse.json(
       { error: "Database tidak dikonfigurasi" },
@@ -125,7 +142,9 @@ export async function POST(request: NextRequest) {
     const sql = getNeonSql();
     await ensureTables(sql);
 
-    const body = await request.json();
+    const parsed = await readSafeJsonBody<Record<string, unknown>>(request);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     const {
       title,
       content,
@@ -155,7 +174,7 @@ export async function POST(request: NextRequest) {
       ) VALUES (
         ${id}, ${title}, ${content}, 'plain', ${severityVal}, ${categoryVal},
         'all', ${Boolean(isPublished)}, ${Boolean(isPinned)},
-        ${startsAt || null}, ${endsAt || null}, null, ${now}, ${now}
+        ${startsAt || null}, ${endsAt || null}, ${adminCheck.userId}, ${now}, ${now}
       )
     `;
 
@@ -166,6 +185,13 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  const adminCheck = await checkAdminStatus();
+  if (!adminCheck.isAdmin) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+  const rateLimited = await enforceRateLimit(request, ADMIN_RATE_LIMIT, adminCheck.userId);
+  if (rateLimited) return rateLimited;
+
   if (!isNeonConfigured()) {
     return NextResponse.json({ error: "Database tidak dikonfigurasi" }, { status: 503 });
   }
@@ -179,7 +205,9 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "ID wajib" }, { status: 400 });
     }
 
-    const body = await request.json();
+    const parsed = await readSafeJsonBody<Record<string, unknown>>(request);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
 
     const updatePromises: Promise<any>[] = [];
 
@@ -221,6 +249,13 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const adminCheck = await checkAdminStatus();
+  if (!adminCheck.isAdmin) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+  const rateLimited = await enforceRateLimit(request, ADMIN_RATE_LIMIT, adminCheck.userId);
+  if (rateLimited) return rateLimited;
+
   if (!isNeonConfigured()) {
     return NextResponse.json({ error: "Database tidak dikonfigurasi" }, { status: 503 });
   }

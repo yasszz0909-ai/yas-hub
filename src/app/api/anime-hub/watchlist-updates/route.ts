@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { isSupabaseSchemaMissingError } from "@/lib/api-utils";
+import { isSupabaseSchemaMissingError, readSafeJsonBody } from "@/lib/api-utils";
 import {
   fetchAniListAiringInfo,
   type AniListAiringInfo,
@@ -30,7 +30,9 @@ interface WatchlistUpdateResult {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json().catch(() => ({}))) as { items?: WatchlistUpdateInput[] };
+    const parsedBody = await readSafeJsonBody<{ items?: WatchlistUpdateInput[] }>(request);
+    if (!parsedBody.ok) return parsedBody.response;
+    const body = parsedBody.data;
     const rawItems = Array.isArray(body.items) ? body.items : [];
     const items = rawItems
       .filter(

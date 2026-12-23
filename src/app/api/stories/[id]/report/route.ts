@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { enforceRateLimit, isSupabaseSchemaMissingError } from "@/lib/api-utils";
+import { enforceRateLimit, isSupabaseSchemaMissingError, readSafeJsonBody } from "@/lib/api-utils";
 import { USER_MUTATION_RATE_LIMIT } from "@/lib/rate-limit";
 import { getNeonSql, isNeonConfigured } from "@/lib/neon/server";
 
@@ -16,8 +16,8 @@ export async function POST(
     if (!UUID_REGEX.test(id)) {
       return NextResponse.json({ error: "ID tidak valid" }, { status: 400 });
     }
-    const body = (await request.json().catch(() => ({}))) as { reason?: string };
-    const reason = (body.reason || "").trim();
+    const parsedBody = await readSafeJsonBody<{ reason?: string }>(request);
+    const reason = (parsedBody.ok ? (parsedBody.data?.reason || "") : "").trim();
     if (reason.length < 3) {
       return NextResponse.json({ error: "Alasan laporan minimal 3 karakter." }, { status: 400 });
     }
@@ -36,6 +36,9 @@ export async function POST(
       return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     }
 
+    const rateLimited = await enforceRateLimit(request, USER_MUTATION_RATE_LIMIT, userId);
+    if (rateLimited) return rateLimited;
+
     try {
       if (isNeonConfigured()) {
         const sql = getNeonSql();
@@ -48,8 +51,6 @@ export async function POST(
 
       if (isSupabaseConfigured()) {
         const supabase = await createClient();
-        const rateLimited = await enforceRateLimit(request, USER_MUTATION_RATE_LIMIT, userId);
-        if (rateLimited) return rateLimited;
         const { error } = await supabase.from("yas_story_reports").insert({
           story_id: id,
           reporter_id: userId,

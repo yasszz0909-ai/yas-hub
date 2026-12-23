@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getNeonSql, isNeonConfigured } from "@/lib/neon/server";
+import { checkAdminStatus } from "@/lib/admin-auth";
+import { enforceRateLimit, readSafeJsonBody } from "@/lib/api-utils";
+import { ADMIN_RATE_LIMIT } from "@/lib/rate-limit";
 
 interface ChangelogVersion {
   version: string;
@@ -112,6 +115,13 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const adminCheck = await checkAdminStatus();
+  if (!adminCheck.isAdmin) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+  const rateLimited = await enforceRateLimit(request, ADMIN_RATE_LIMIT, adminCheck.userId);
+  if (rateLimited) return rateLimited;
+
   if (!isNeonConfigured()) {
     return NextResponse.json(
       { error: "Database tidak dikonfigurasi" },
@@ -123,7 +133,9 @@ export async function POST(request: NextRequest) {
     const sql = getNeonSql();
     await ensureTables(sql);
 
-    const body = await request.json();
+    const parsed = await readSafeJsonBody<Record<string, unknown>>(request);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     const {
       version,
       release_date,
@@ -141,13 +153,13 @@ export async function POST(request: NextRequest) {
 
     // Insert version
     await sql`
-      INSERT INTO changelog_versions (version, release_date, description, is_major, created_at)
-      VALUES (${version}, ${release_date}, ${description || null}, ${Boolean(is_major)}, NOW())
+      INSERT INTO changelog_versions (version, release_date, description, is_major, created_by, created_at)
+      VALUES (${version}, ${release_date}, ${description || null}, ${Boolean(is_major)}, ${adminCheck.userId}, NOW())
       ON CONFLICT (version) DO UPDATE SET
         release_date = EXCLUDED.release_date,
         description = EXCLUDED.description,
         is_major = EXCLUDED.is_major,
-        updated_at = NOW()
+        created_by = EXCLUDED.created_by
     `;
 
     // Insert entries
@@ -175,6 +187,13 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  const adminCheck = await checkAdminStatus();
+  if (!adminCheck.isAdmin) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+  const rateLimited = await enforceRateLimit(request, ADMIN_RATE_LIMIT, adminCheck.userId);
+  if (rateLimited) return rateLimited;
+
   if (!isNeonConfigured()) {
     return NextResponse.json({ error: "Database tidak dikonfigurasi" }, { status: 503 });
   }
@@ -188,7 +207,9 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Versi wajib" }, { status: 400 });
     }
 
-    const body = await request.json();
+    const parsed = await readSafeJsonBody<Record<string, unknown>>(request);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     const updatePromises: Promise<any>[] = [];
 
     if (body.release_date !== undefined) {
@@ -212,6 +233,13 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const adminCheck = await checkAdminStatus();
+  if (!adminCheck.isAdmin) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+  const rateLimited = await enforceRateLimit(request, ADMIN_RATE_LIMIT, adminCheck.userId);
+  if (rateLimited) return rateLimited;
+
   if (!isNeonConfigured()) {
     return NextResponse.json({ error: "Database tidak dikonfigurasi" }, { status: 503 });
   }

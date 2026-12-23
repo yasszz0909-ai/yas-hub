@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { isSupabaseSchemaMissingError, enforceRateLimit } from "@/lib/api-utils";
+import { isSupabaseSchemaMissingError, enforceRateLimit, readSafeJsonBody } from "@/lib/api-utils";
 import { USER_MUTATION_RATE_LIMIT } from "@/lib/rate-limit";
 import type { LibraryItem } from "@/mini-apps/anime-hub/types";
 
@@ -139,7 +139,9 @@ export async function POST(request: NextRequest) {
     const rateLimited = await enforceRateLimit(request, USER_MUTATION_RATE_LIMIT, user.id);
     if (rateLimited) return rateLimited;
 
-    const payload = (await request.json().catch(() => ({}))) as LibraryMutationPayload;
+    const parsedPayload = await readSafeJsonBody<LibraryMutationPayload>(request);
+    if (!parsedPayload.ok) return parsedPayload.response;
+    const payload = parsedPayload.data;
     const { kind, action, item } = payload;
 
     if (!kind || !action || !item || typeof item.animeId !== "number" || !item.provider) {

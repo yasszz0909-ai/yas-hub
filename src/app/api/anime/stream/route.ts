@@ -8,11 +8,16 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { resolveAnimeStream } from "@/lib/anime-stream/resolver";
+import { enforceRateLimit } from "@/lib/api-utils";
+import { ANIME_STREAM_RATE_LIMIT } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
+  const rateLimited = await enforceRateLimit(request, ANIME_STREAM_RATE_LIMIT);
+  if (rateLimited) return rateLimited;
+
   try {
     const { searchParams } = new URL(request.url);
     const title = searchParams.get("title");
@@ -60,10 +65,10 @@ export async function GET(request: NextRequest) {
         "Access-Control-Allow-Headers": "Content-Type",
       },
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Gagal resolve stream",
+        error: "Gagal resolve stream",
         sources: [],
         cached: false,
         checkedAt: new Date().toISOString(),

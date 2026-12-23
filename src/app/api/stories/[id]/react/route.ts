@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { enforceRateLimit, isSupabaseSchemaMissingError } from "@/lib/api-utils";
+import { enforceRateLimit, isSupabaseSchemaMissingError, readSafeJsonBody } from "@/lib/api-utils";
 import { USER_MUTATION_RATE_LIMIT } from "@/lib/rate-limit";
 import { getNeonSql, isNeonConfigured } from "@/lib/neon/server";
 
@@ -29,8 +29,14 @@ export async function POST(
     return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   }
 
-  const parsed = await request.json().catch(() => ({}));
-  const emoji = typeof parsed?.emoji === "string" ? parsed.emoji : "";
+  const rateLimited = await enforceRateLimit(request, USER_MUTATION_RATE_LIMIT, userId);
+  if (rateLimited) return rateLimited;
+
+  const parsedBody = await readSafeJsonBody<Record<string, unknown>>(request);
+  const emoji =
+    parsedBody.ok && typeof parsedBody.data?.emoji === "string"
+      ? parsedBody.data.emoji
+      : "";
   if (!ALLOWED_EMOJIS.includes(emoji)) {
     return NextResponse.json({ error: "Reaksi tidak valid" }, { status: 400 });
   }
@@ -38,10 +44,13 @@ export async function POST(
   try {
     if (isNeonConfigured()) {
       const sql = getNeonSql();
-      const rows = await sql`SELECT reactions FROM yas_stories WHERE id = ${id}::uuid`;
-      const current = (rows[0]?.reactions as Record<string, number> | null) ?? {};
-      const next = { ...current, [emoji]: (current[emoji] ?? 0) + 1 };
-      await sql`UPDATE yas_stories SET reactions = ${JSON.stringify(next)}::jsonb WHERE id = ${id}::uuid`;
+      const rows = await sql`
+        UPDATE yas_stories
+        SET reactions = COALESCE(reactions, '{}'::jsonb) || jsonb_build_object(${emoji}::text, COALESCE((reactions->>${emoji}::text)::int, 0) + 1)
+        WHERE id = ${id}::uuid
+        RETURNING reactions
+      `;
+      const next = (rows[0]?.reactions as Record<string, number> | null) ?? {};
       return NextResponse.json({ reactions: next });
     }
 

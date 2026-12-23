@@ -4,16 +4,19 @@ import { isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   enforceRateLimit,
   isSupabaseSchemaMissingError,
+  readSafeJsonBody,
 } from "@/lib/api-utils";
 import { USER_MUTATION_RATE_LIMIT } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json().catch(() => ({}))) as {
+    const parsedBody = await readSafeJsonBody<{
       name?: string;
       email?: string;
       message?: string;
-    };
+    }>(request);
+    if (!parsedBody.ok) return parsedBody.response;
+    const body = parsedBody.data;
 
     const message = (body.message || "").trim();
     if (message.length < 5) {

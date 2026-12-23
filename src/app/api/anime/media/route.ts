@@ -52,13 +52,37 @@ async function handle(request: NextRequest, method: "GET" | "HEAD") {
   if (ifRange) headers["If-Range"] = ifRange;
 
   try {
-    const upstream = await fetch(target.toString(), {
-      method,
-      headers,
-      redirect: "follow",
-      cache: "no-store",
-      signal: AbortSignal.timeout(30000),
-    });
+    let currentUrl = target.toString();
+    let upstream: Response | null = null;
+    for (let redirectCount = 0; redirectCount < 5; redirectCount++) {
+      upstream = await fetch(currentUrl, {
+        method,
+        headers,
+        redirect: "manual",
+        cache: "no-store",
+        signal: AbortSignal.timeout(30000),
+      });
+
+      if (upstream.status >= 300 && upstream.status < 400) {
+        const location = upstream.headers.get("location");
+        if (!location) break;
+        const nextUrl = new URL(location, currentUrl);
+        const allowed = isAllowedMediaUrl(nextUrl.toString());
+        if (!allowed) {
+          return NextResponse.json(
+            { error: "Redirect media tidak diizinkan" },
+            { status: 502 }
+          );
+        }
+        currentUrl = allowed.toString();
+        continue;
+      }
+      break;
+    }
+
+    if (!upstream) {
+      return NextResponse.json({ error: "Gagal mengambil media" }, { status: 502 });
+    }
 
     if (!upstream.ok && upstream.status !== 206) {
       return NextResponse.json(
