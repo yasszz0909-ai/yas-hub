@@ -30,6 +30,10 @@ const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 const FETCH_TIMEOUT_MS = 9000;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 const MATCH_THRESHOLD = 0.70;
 const MATCH_GOOD_ENOUGH = 0.92;
 const MATCH_ACCEPT_SCORE = 0.85;
@@ -993,13 +997,96 @@ class MiruroAdapter implements StreamAdapter {
   private baseUrl = "https://api.hiyori.tv";
   private searchCache = new Map<string, { data: { id: string; title: string }[]; at: number }>();
   private episodeCache = new Map<string, { episodes: { episode: number; url: string }[]; at: number }>();
+  private textCache = new Map<string, { text: string; at: number }>();
+  private inFlight = new Map<string, Promise<string>>();
+  private failureCache = new Map<string, number>();
+  private requestChain: Promise<void> = Promise.resolve();
+  private lastRequestAt = 0;
+
+  private cacheTtlFor(url: string): number {
+    return url.includes("/search") || url.includes("/episodes/")
+      ? 3 * 60 * 60 * 1000
+      : 30 * 60 * 1000;
+  }
+
+  private async requestText(url: string): Promise<string> {
+    const cached = this.textCache.get(url);
+    if (cached && Date.now() - cached.at < this.cacheTtlFor(url)) {
+      return cached.text;
+    }
+
+    const failedUntil = this.failureCache.get(url);
+    if (failedUntil && failedUntil > Date.now()) {
+      throw new Error("Miruro request sedang dibatasi");
+    }
+
+    const existing = this.inFlight.get(url);
+    if (existing) return existing;
+
+    const task = this.enqueueRequest(url)
+      .then((text) => {
+        this.failureCache.delete(url);
+        this.textCache.delete(url);
+        this.textCache.set(url, { text, at: Date.now() });
+        if (this.textCache.size > 300) {
+          const oldest = this.textCache.keys().next().value;
+          if (oldest) this.textCache.delete(oldest);
+        }
+        return text;
+      })
+      .catch((error) => {
+        this.failureCache.set(url, Date.now() + 30_000);
+        throw error;
+      })
+      .finally(() => {
+        this.inFlight.delete(url);
+      });
+
+    this.inFlight.set(url, task);
+    return task;
+  }
+
+  private enqueueRequest(url: string): Promise<string> {
+    const run = this.requestChain.then(() => this.fetchWithRetry(url));
+    this.requestChain = run.then(
+      () => undefined,
+      () => undefined
+    );
+    return run;
+  }
+
+  private async fetchWithRetry(url: string): Promise<string> {
+    let lastStatus = 0;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      // Batasi laju request ke Miruro agar tidak cepat terkena HTTP 429.
+      const wait = Math.max(0, 700 - (Date.now() - this.lastRequestAt));
+      if (wait > 0) await delay(wait);
+      this.lastRequestAt = Date.now();
+
+      const res = await fetch(url, {
+        headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.ok) return res.text();
+      lastStatus = res.status;
+
+      if (res.status !== 429 || attempt === 2) break;
+      const retryAfter = Number(res.headers.get("retry-after"));
+      const backoff =
+        Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 10000)
+          : 1500 * (attempt + 1);
+      await delay(backoff);
+    }
+    throw new Error(`Miruro HTTP ${lastStatus}`);
+  }
 
   async search(title: string): Promise<{ id: string; title: string }[]> {
     const cached = this.searchCache.get(title);
     const now = Date.now();
     if (cached && now - cached.at < 3 * 60 * 60 * 1000) return cached.data;
     try {
-      const res = await fetchText(`${this.baseUrl}/search?query=${encodeURIComponent(title)}`, undefined, 15000);
+      const res = await this.requestText(`${this.baseUrl}/search?query=${encodeURIComponent(title)}`);
       const data = JSON.parse(res) as { results?: Array<{ id: number; title?: { english?: string; romaji?: string; native?: string }; format?: string; episodes?: number | null }> };
       const results = (data.results ?? [])
         .map((item) => ({
@@ -1030,7 +1117,7 @@ class MiruroAdapter implements StreamAdapter {
     const now = Date.now();
     if (cached && now - cached.at < 3 * 60 * 60 * 1000) return cached.episodes;
     try {
-      const res = await fetchText(`${this.baseUrl}/episodes/${encodeURIComponent(animeId)}`, undefined, 20000);
+      const res = await this.requestText(`${this.baseUrl}/episodes/${encodeURIComponent(animeId)}`);
       const data = JSON.parse(res) as {
         providers?: Record<string, { episodes?: { sub?: Array<{ id: string; number: number }> } }>;
       };
@@ -1059,7 +1146,7 @@ class MiruroAdapter implements StreamAdapter {
 
   async resolveStreams(episodeUrl: string): Promise<StreamCandidate[]> {
     try {
-      const res = await fetchText(episodeUrl, undefined, 15000);
+      const res = await this.requestText(episodeUrl);
       const data = JSON.parse(res) as {
         streams?: Array<{ url: string; type: string; server?: string; quality?: string; referer?: string }>;
         subtitles?: Array<{ file: string; label?: string; kind?: string }>;
