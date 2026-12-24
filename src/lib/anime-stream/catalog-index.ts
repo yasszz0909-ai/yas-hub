@@ -11,7 +11,12 @@
  * memakai sumber statis PLAYABLE_CATALOG).
  */
 
-import { parseNimegamiSitemap, normalizeTitle, seasonSignature } from "./resolver";
+import {
+  parseNimegamiSitemap,
+  normalizeTitle,
+  seasonSignature,
+  titleMarkerSignature,
+} from "./resolver";
 
 const INDEX_TTL_MS = 6 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 15000;
@@ -336,6 +341,126 @@ export function matchSourceTitle(
     if (best && best.score >= MATCH_GOOD_ENOUGH) break;
   }
   return best && best.score >= MATCH_THRESHOLD ? best : null;
+}
+
+/**
+ * Cari kecocokan EXACT (judul ternormalisasi sama persis) untuk setiap sumber.
+ * Dipakai resolver untuk sumber tambahan agar tidak salah ambil sekuel/OVA
+ * yang judulnya hanya mirip.
+ */
+export function matchExactSourceTitles(
+  titles: Array<string | undefined | null>,
+  index: SourceTitleIndex,
+  requiredTitles?: Array<string | undefined | null>
+): SourceMatch[] {
+  if (index.entries.length === 0) return [];
+  const queries = new Set(
+    titles.map((title) => normalizeTitle(title ?? "")).filter((title) => title.length > 0)
+  );
+  if (queries.size === 0) return [];
+  const bestBySource = new Map<SourceName, SourceMatch>();
+  for (const entry of index.entries) {
+    if (!queries.has(entry.title)) continue;
+    if (requiredTitles && !isTitleCompatibleTitles(requiredTitles, entry.rawTitle)) continue;
+    const current = bestBySource.get(entry.source);
+    if (!current) {
+      bestBySource.set(entry.source, {
+        source: entry.source,
+        id: entry.id,
+        title: entry.rawTitle,
+        score: 1,
+      });
+    }
+  }
+  return Array.from(bestBySource.values());
+}
+
+/**
+ * Cari kecocokan judul terbaik untuk SETIAP sumber di indeks.
+ * Dipakai resolver agar semua sumber (Otakudesu, Samehadaku, Nimegami)
+ * bisa dipakai bersamaan, bukan hanya satu sumber terbaik.
+ */
+function isTitleCompatibleTitles(
+  requestedTitles: Array<string | undefined | null>,
+  candidateTitle: string
+): boolean {
+  const requestedSigs = new Set(
+    requestedTitles
+      .map((title) => seasonSignature(normalizeTitle(title ?? "")))
+      .filter((sig): sig is string => Boolean(sig))
+  );
+  const candidateSig = seasonSignature(normalizeTitle(candidateTitle));
+  if (requestedSigs.size > 0) {
+    if (!(candidateSig !== "" && requestedSigs.has(candidateSig))) return false;
+  } else if (candidateSig !== "") {
+    return false;
+  }
+  const candidateMarkers = titleMarkerSignature(candidateTitle);
+  return requestedTitles.some(
+    (title) => titleMarkerSignature(title ?? "") === candidateMarkers
+  );
+}
+
+export function matchSourceTitles(
+  titles: Array<string | undefined | null>,
+  index: SourceTitleIndex,
+  requiredTitles?: Array<string | undefined | null>
+): SourceMatch[] {
+  if (index.entries.length === 0) return [];
+  const compatible = (candidateTitle: string) =>
+    !requiredTitles || isTitleCompatibleTitles(requiredTitles, candidateTitle);
+  const queries = Array.from(
+    new Set(
+      titles
+        .map((title) => normalizeTitle(title ?? ""))
+        .filter((title) => title.length > 0)
+    )
+  );
+  const bestBySource = new Map<SourceName, SourceMatch>();
+  const consider = (match: SourceMatch) => {
+    const current = bestBySource.get(match.source);
+    if (!current || match.score > current.score) bestBySource.set(match.source, match);
+  };
+
+  for (const query of queries) {
+    const hit = index.exact.get(query);
+    if (hit && compatible(hit.rawTitle)) {
+      consider({ source: hit.source, id: hit.id, title: hit.rawTitle, score: 1 });
+    }
+  }
+
+  for (const query of queries) {
+    const querySig = seasonSignature(query);
+    const queryBigrams = bigrams(query);
+    for (const entry of index.entries) {
+      const current = bestBySource.get(entry.source);
+      if (current && current.score >= MATCH_GOOD_ENOUGH) continue;
+      if (!compatible(entry.rawTitle)) continue;
+      const maxLength = Math.max(query.length, entry.title.length);
+      if (
+        Math.abs(query.length - entry.title.length) > maxLength * 0.9 &&
+        !query.includes(entry.title) &&
+        !entry.title.includes(query)
+      ) {
+        continue;
+      }
+      let score = similarityFromBigrams(query, queryBigrams, entry.title, entry.bigrams);
+      if (score < 0.3) continue;
+      // Musim/bagian berbeda adalah anime yang berbeda.
+      if (querySig !== entry.seasonSig) {
+        score *= querySig === "" || entry.seasonSig === "" ? 0.8 : 0.3;
+      }
+      consider({ source: entry.source, id: entry.id, title: entry.rawTitle, score });
+    }
+    if (
+      bestBySource.size === 3 &&
+      Array.from(bestBySource.values()).every((match) => match.score >= MATCH_GOOD_ENOUGH)
+    ) {
+      break;
+    }
+  }
+
+  return Array.from(bestBySource.values()).filter((match) => match.score >= MATCH_THRESHOLD);
 }
 
 /** Statistik indeks untuk debug/verifikasi. */

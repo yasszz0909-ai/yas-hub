@@ -49,6 +49,10 @@ export interface AnimePlayerProps {
   animeId?: number;
   /** ID MyAnimeList (opsional) */
   malId?: number;
+  /** Total episode dari metadata (opsional) */
+  totalEpisodes?: number;
+  /** Format dari metadata, mis. TV / MOVIE (opsional) */
+  format?: string;
   /** Detik awal untuk resume tontonan */
   startSeconds?: number;
   /** Otomatis putar episode berikutnya saat selesai */
@@ -122,10 +126,8 @@ const PROGRESS_INTERVAL_MS = 20000;
 const FAILOVER_TIMEOUT_MS = 8000; // 8 detik failover per sumber
 const LOAD_TIMEOUT_MS = 25000; // pindah server bila video tidak kunjung siap
 
-const serverLabel = (index: number, quality?: string): string => {
-  const q = quality?.trim();
-  return q ? `Server ${index + 1} [${q}]` : `Server ${index + 1}`;
-};
+const serverGroupOf = (source: PlayerSource): string =>
+  source.serverGroup ?? source.provider ?? source.type;
 
 /**
  * Muat Artplayer dari CDN (tidak perlu npm install).
@@ -245,6 +247,8 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     episode,
     animeId,
     malId,
+    totalEpisodes,
+    format,
     startSeconds,
     autoPlayNext = true,
     onProgress,
@@ -800,6 +804,8 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         const params = new URLSearchParams({ title, episode: String(episode) });
         if (malId) params.set("malId", String(malId));
         if (animeId) params.set("animeId", String(animeId));
+        if (totalEpisodes && totalEpisodes > 0) params.set("episodes", String(totalEpisodes));
+        if (format) params.set("format", format);
         for (const alt of titlesKey ? titlesKey.split("|") : []) {
           if (alt && alt !== title) params.append("alt", alt);
         }
@@ -855,7 +861,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     return () => {
       cancelled = true;
     };
-  }, [title, titleKey, episode, malId, animeId, titlesKey, catalogKey, retryToken]);
+  }, [title, titleKey, episode, malId, animeId, totalEpisodes, format, titlesKey, catalogKey, retryToken]);
 
   // Initialize player when source changes
   const activeSourceKey = activeSource
@@ -1004,6 +1010,34 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     [playVideoAt, nextVideo, previousVideo, reload]
   );
 
+  // Urutan server mengikuti urutan prioritas dari resolver: Server 1 = terbaik.
+  const serverGroups = useMemo(
+    () => Array.from(new Set(sources.map(serverGroupOf).filter(Boolean))),
+    [sources]
+  );
+  const activeServerGroup = activeSource ? serverGroupOf(activeSource) : "";
+  const visibleSources = useMemo(
+    () =>
+      showEmbedSources || !sources.some((s) => !s.hasAds)
+        ? sources
+        : sources.filter((s) => !s.hasAds),
+    [showEmbedSources, sources]
+  );
+  const qualityOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          visibleSources
+            .filter((s) => serverGroupOf(s) === activeServerGroup)
+            .map((s) => s.quality)
+            .filter((q): q is string => Boolean(q))
+        )
+      ),
+    [visibleSources, activeServerGroup]
+  );
+  const showServerSelect = serverGroups.length > 1;
+  const showQualitySelect = qualityOptions.length > 1;
+
   const isUnavailable =
     phase === "unavailable" || phase === "error" || (!hasSource && fetchStatus === "failed");
 
@@ -1019,60 +1053,58 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
   return (
     <div className="space-y-3">
-      {/* Source selector: Server + Resolusi */}
-      {sources.length > 1 && fetchStatus === "ready" && (
+      {/* Pemilih server & resolusi: nama sumber tidak ditampilkan, hanya Server N. */}
+      {fetchStatus === "ready" && (showServerSelect || showQualitySelect) && (
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-xs font-medium text-[var(--yh-text-secondary)]">
-            Server:
-            <select
-              value={activeSource?.serverGroup ?? ""}
-              onChange={(e) => {
-                const group = e.target.value;
-                const first = sources.find((s) => s.serverGroup === group);
-                if (first) {
-                  const idx = sources.indexOf(first);
-                  if (idx >= 0) setCurrentSourceIndex(idx);
-                }
-              }}
-              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
-            >
-              {Array.from(new Set(sources.map((s) => s.serverGroup).filter(Boolean))).map((group) => (
-                <option key={group} value={group}>
-                  {group} {sources.some((s) => s.serverGroup === group && s.hasAds) ? "(mungkin ada iklan)" : "(tanpa iklan)"}
-                </option>
-              ))}
-            </select>
-          </label>
+          {showServerSelect && (
+            <label className="flex items-center gap-2 text-xs font-medium text-[var(--yh-text-secondary)]">
+              Server:
+              <select
+                value={activeServerGroup}
+                onChange={(e) => {
+                  const group = e.target.value;
+                  const first = sources.find((s) => serverGroupOf(s) === group);
+                  if (first) {
+                    const idx = sources.indexOf(first);
+                    if (idx >= 0) setCurrentSourceIndex(idx);
+                  }
+                }}
+                className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
+              >
+                {serverGroups.map((group, index) => (
+                  <option key={group} value={group}>
+                    {`Server ${index + 1}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
-          <label className="flex items-center gap-2 text-xs font-medium text-[var(--yh-text-secondary)]">
-            Resolusi:
-            <select
-              value={activeSource?.quality ?? ""}
-              onChange={(e) => {
-                const quality = e.target.value;
-                const group = activeSource?.serverGroup;
-                const match = sources.find((s) => s.serverGroup === group && s.quality === quality);
-                if (match) {
-                  const idx = sources.indexOf(match);
-                  if (idx >= 0) setCurrentSourceIndex(idx);
-                }
-              }}
-              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
-            >
-              {Array.from(
-                new Set(
-                  (showEmbedSources || !sources.some((s) => !s.hasAds) ? sources : sources.filter((s) => !s.hasAds))
-                    .filter((s) => s.serverGroup === activeSource?.serverGroup)
-                    .map((s) => s.quality)
-                    .filter(Boolean)
-                )
-              ).map((q) => (
-                <option key={q} value={q}>
-                  {q}
-                </option>
-              ))}
-            </select>
-          </label>
+          {showQualitySelect && (
+            <label className="flex items-center gap-2 text-xs font-medium text-[var(--yh-text-secondary)]">
+              Resolusi:
+              <select
+                value={activeSource?.quality ?? ""}
+                onChange={(e) => {
+                  const quality = e.target.value;
+                  const match = sources.find(
+                    (s) => serverGroupOf(s) === activeServerGroup && s.quality === quality
+                  );
+                  if (match) {
+                    const idx = sources.indexOf(match);
+                    if (idx >= 0) setCurrentSourceIndex(idx);
+                  }
+                }}
+                className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
+              >
+                {qualityOptions.map((q) => (
+                  <option key={q} value={q}>
+                    {q}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           {sources.some((s) => s.hasAds) && sources.some((s) => !s.hasAds) && (
             <button
@@ -1096,7 +1128,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
         {!isUnavailable && hasSource && activeSource?.quality && (
           <span className="pointer-events-none absolute right-2 top-2 z-20 rounded-[var(--yh-radius-pill)] bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
-            {activeSource.quality} {activeSource.hasAds ? "· iklan" : "· tanpa iklan"}
+            {activeSource.quality}
           </span>
         )}
 

@@ -159,6 +159,8 @@ export default function WatchPage({
         episode={episode}
         animeId={anime.provider === "anilist" ? anime.id : undefined}
         malId={anime.provider === "jikan" ? anime.id : undefined}
+        totalEpisodes={anime.episodes}
+        format={anime.format}
         startSeconds={resumeEntry?.positionSeconds}
         autoPlayNext={autoNext}
         onProgress={handleProgress}

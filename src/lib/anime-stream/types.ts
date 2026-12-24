@@ -57,6 +57,10 @@ export interface ResolverOptions {
   animeId?: number;
   /** Judul alternatif (english, synonyms) untuk pencocokan yang lebih akurat. */
   titles?: string[];
+  /** Total episode menurut metadata (mis. AniList), untuk menolak sumber yang jelas beda format. */
+  totalEpisodes?: number;
+  /** Format menurut metadata (mis. TV, MOVIE, OVA). */
+  format?: string;
 }
 
 export interface DomainConfig {

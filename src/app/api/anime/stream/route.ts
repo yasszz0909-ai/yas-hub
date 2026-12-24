@@ -24,6 +24,8 @@ export async function GET(request: NextRequest) {
     const episodeRaw = searchParams.get("episode");
     const malIdRaw = searchParams.get("malId");
     const animeIdRaw = searchParams.get("animeId");
+    const episodesRaw = searchParams.get("episodes");
+    const formatRaw = searchParams.get("format");
 
     if (!title || title.trim() === "") {
       return NextResponse.json(
@@ -42,6 +44,8 @@ export async function GET(request: NextRequest) {
 
     const malId = malIdRaw ? parseInt(malIdRaw, 10) : undefined;
     const animeId = animeIdRaw ? parseInt(animeIdRaw, 10) : undefined;
+    const totalEpisodes = episodesRaw ? parseInt(episodesRaw, 10) : undefined;
+    const format = formatRaw?.trim() || undefined;
     const alt = searchParams.getAll("alt").map((v) => v.trim()).filter(Boolean);
     const titlesRaw = searchParams.get("titles");
     const titles = [
@@ -54,6 +58,11 @@ export async function GET(request: NextRequest) {
       episode,
       malId: Number.isFinite(malId) ? malId : undefined,
       animeId: Number.isFinite(animeId) ? animeId : undefined,
+      totalEpisodes:
+        totalEpisodes !== undefined && Number.isFinite(totalEpisodes) && totalEpisodes > 0
+          ? totalEpisodes
+          : undefined,
+      format,
       titles: titles.length > 0 ? titles : undefined,
     });
 
