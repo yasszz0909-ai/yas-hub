@@ -18,6 +18,7 @@ export type SourceAdapterKind =
   | "megaplay"
   | "anime-doc"
   | "anivexa"
+  | "archive"
   | "rules";
 
 /**
@@ -36,20 +37,36 @@ export type SourceMatchStrategy =
   | "index"
   | "search";
 
+/**
+ * Mode embed berbasis ID: sumber tidak punya halaman HTML yang bisa dibaca.
+ * URL embed dibentuk langsung dari ID AniList/MAL dan nomor episode, dan
+ * jumlah episode diambil dari AniList.
+ */
+export interface SourceEmbedMode {
+  /** Template URL embed; placeholder {base}, {id}, {episode}, {sub}. */
+  path: string;
+  /** Label mutu yang dilaporkan, mis. "auto". */
+  quality?: string;
+  /** Jalur audio yang dicoba, urut. Default: ["sub"]. */
+  subs?: Array<"sub" | "dub">;
+}
+
 /** Aturan deklaratif untuk adapter "rules" (tanpa kode adapter). */
 export interface SourceRules {
   /** URL pencarian; placeholder {base} dan {query}. */
-  searchUrl: string;
+  searchUrl?: string;
   /** Regex dengan grup bernama `id` dan `title`. */
-  searchItemPattern: string;
+  searchItemPattern?: string;
   /** URL halaman anime; placeholder {base} dan {id}. */
-  episodeUrl: string;
+  episodeUrl?: string;
   /** Regex dengan grup bernama `episode` dan `url`. */
-  episodeItemPattern: string;
+  episodeItemPattern?: string;
   /** Regex dengan grup bernama `url` dan opsional `quality`. */
-  streamPattern: string;
+  streamPattern?: string;
   streamType?: "mp4" | "hls" | "embed" | "archive" | "proxy" | "youtube";
   defaultQuality?: string;
+  /** Bila diisi, sumber ini hanya membentuk URL embed dari ID (tanpa HTML). */
+  embedMode?: SourceEmbedMode;
 }
 
 export interface AnimeSourceConfig {
@@ -197,13 +214,53 @@ export const ANIME_SOURCE_CONFIG: readonly AnimeSourceConfig[] = Object.freeze([
     },
   },
   {
+    id: "vidlink",
+    name: "VidLink",
+    priority: 8,
+    // Nonaktif karena pemutar anime VidLink sendiri masih error (lihat notes).
+    enabled: false,
+    refreshMinutes: 180,
+    hosts: ["vidlink.pro"],
+    // Sumber embed pihak ketiga: tanpa API, tanpa key. URL dibentuk dari ID
+    // AniList + nomor episode. Bisa mati tanpa pemberitahuan.
+    adapter: "rules",
+    codes: ["V"],
+    baseUrl: "https://vidlink.pro",
+    baseUrlEnv: "VIDLINK_BASE_URL",
+    match: "anilist",
+    idFormat: { anilist: "{id}" },
+    // Uji 24 Des 2026: halaman embed terbuka, tetapi pemutar anime VidLink
+    // memanggil http://localhost:8080 dan api.jikan.moe, lalu menampilkan
+    // "We Coudn't Find This Episode". Rute film juga gagal memuat video.
+    notes:
+      "Embed iframe; butuh ID AniList. Batas pemakaian tidak diumumkan. Pemutar anime masih error di sisi VidLink.",
+    rules: {
+      embedMode: {
+        path: "/anime/{id}/{episode}/{sub}",
+        quality: "auto",
+        subs: ["sub"],
+      },
+    },
+  },
+  {
     id: "archive",
     name: "Internet Archive",
     priority: 7,
     enabled: true,
     refreshMinutes: 1440,
-    hosts: ["archive.org"],
-    notes: "Domain publik / Creative Commons. Belum punya adapter stream.",
+    hosts: [
+      "archive.org",
+      // File dialihkan (302) ke node regional; tetap milik archive.org.
+      "us.archive.org",
+      "ca.archive.org",
+      "eu.archive.org",
+    ],
+    adapter: "archive",
+    match: "search",
+    baseUrl: "https://archive.org",
+    baseUrlEnv: "ARCHIVE_BASE_URL",
+    notes:
+      "Domain publik / Creative Commons. API JSON resmi, tanpa key. Stream MP4 langsung dari archive.org.",
   },
 ]);
 
@@ -250,6 +307,7 @@ export const KNOWN_ADAPTER_KINDS: readonly SourceAdapterKind[] = Object.freeze([
   "megaplay",
   "anime-doc",
   "anivexa",
+  "archive",
   "rules",
 ]);
 
@@ -321,7 +379,9 @@ export function validateSourceConfig(
     if (adapter === "rules") {
       const rules = source.rules;
       if (!rules) errors.push(`rules kosong: ${source.id}`);
-      else {
+      else if (rules.embedMode) {
+        if (!rules.embedMode.path) errors.push(`rules.embedMode.path kosong: ${source.id}`);
+      } else {
         for (const key of ["searchUrl", "searchItemPattern", "episodeUrl", "episodeItemPattern", "streamPattern"] as const) {
           if (!rules[key]) errors.push(`rules.${key} kosong: ${source.id}`);
         }

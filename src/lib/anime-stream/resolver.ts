@@ -27,6 +27,20 @@ import { VERIFIED_SOURCE_MAP } from "./verified-sources";
 import { queuedFetch } from "./request-queue";
 import { RuleBasedAdapter } from "./rule-adapter";
 import {
+  buildArchiveDownloadUrl,
+  buildArchiveSearchQuery,
+  episodeNumberFromArchiveTitle,
+  findArchiveSubtitles,
+  groupArchiveDocs,
+  normalizeArchiveKey,
+  pickArchiveVideoFiles,
+  qualityFromArchiveName,
+  seriesTitleFromArchiveTitle,
+  type ArchiveDoc,
+  type ArchiveFile,
+  type ArchiveSeriesGroup,
+} from "./archive-parse";
+import {
   ANIME_SOURCE_CONFIG,
   buildSourceAdapterPlans,
   fillSourceTemplate,
@@ -1946,6 +1960,182 @@ class MegaPlayAdapter implements StreamAdapter {
   }
 }
 
+// ============================================================================
+// Adapter 7: Internet Archive (archive.org) — MP4 langsung, API JSON resmi
+// ============================================================================
+
+const ARCHIVE_ITEM_PREFIX = "archive::";
+
+class ArchiveAdapter implements StreamAdapter {
+  name: string;
+  priority: number;
+  private baseUrl: string;
+  private searchCache = new Map<string, { groups: ArchiveSeriesGroup[]; at: number }>();
+  private fileCache = new Map<string, { files: ArchiveFile[]; at: number }>();
+
+  constructor(source: AdapterIdentity = {}) {
+    this.name = source.name ?? "Internet Archive";
+    this.priority = source.priority ?? 7;
+    this.baseUrl =
+      source.baseUrl ?? envBaseUrl("ARCHIVE_BASE_URL", "https://archive.org");
+  }
+
+  private async fetchJson<T>(url: string): Promise<T> {
+    const raw = await fetchText(url, { Accept: "application/json" }, 15000);
+    return JSON.parse(raw) as T;
+  }
+
+  /** Cari item lalu kelompokkan per seri; hasil disimpan 6 jam. */
+  private async searchGroups(title: string): Promise<ArchiveSeriesGroup[]> {
+    const key = normalizeArchiveKey(title);
+    const now = Date.now();
+    const cached = this.searchCache.get(key);
+    if (cached && now - cached.at < 6 * 60 * 60 * 1000) return cached.groups;
+    const params = new URLSearchParams({
+      q: buildArchiveSearchQuery(title),
+      rows: "50",
+      page: "1",
+      output: "json",
+    });
+    params.append("fl[]", "identifier");
+    params.append("fl[]", "title");
+    params.append("fl[]", "year");
+    const data = await this.fetchJson<{ response?: { docs?: ArchiveDoc[] } }>(
+      `${this.baseUrl}/advancedsearch.php?${params.toString()}`
+    );
+    const groups = groupArchiveDocs(data.response?.docs ?? []);
+    if (groups.length > 0) {
+      if (this.searchCache.size >= 100) {
+        const oldest = this.searchCache.keys().next().value;
+        if (oldest) this.searchCache.delete(oldest);
+      }
+      this.searchCache.set(key, { groups, at: now });
+    }
+    return groups;
+  }
+
+  private async loadFiles(identifier: string): Promise<ArchiveFile[]> {
+    const now = Date.now();
+    const cached = this.fileCache.get(identifier);
+    if (cached && now - cached.at < 6 * 60 * 60 * 1000) return cached.files;
+    const data = await this.fetchJson<{ files?: ArchiveFile[] }>(
+      `${this.baseUrl}/metadata/${encodeURIComponent(identifier)}`
+    );
+    const files = Array.isArray(data.files) ? data.files : [];
+    if (files.length > 0) {
+      if (this.fileCache.size >= 200) {
+        const oldest = this.fileCache.keys().next().value;
+        if (oldest) this.fileCache.delete(oldest);
+      }
+      this.fileCache.set(identifier, { files, at: now });
+    }
+    return files;
+  }
+
+  async search(title: string): Promise<SearchResult[]> {
+    try {
+      const groups = await this.searchGroups(title);
+      return groups
+        .map((group) => ({ id: `series::${group.title}`, title: group.title }))
+        .slice(0, 10);
+    } catch {
+      return [];
+    }
+  }
+
+  async getEpisodes(animeId: string): Promise<{ episode: number; url: string }[]> {
+    const series = animeId.replace(/^series::/i, "").trim();
+    if (!series) return [];
+    try {
+      const groups = await this.searchGroups(series);
+      if (groups.length === 0) return [];
+      const key = normalizeArchiveKey(seriesTitleFromArchiveTitle(series) || series);
+      const group =
+        groups.find((candidate) => normalizeArchiveKey(candidate.title) === key) ?? groups[0];
+      const episodes = new Map<number, string>();
+      const unnumbered = group.items.filter((item) => !item.episode);
+      for (const item of group.items) {
+        if (!item.episode) continue;
+        if (!episodes.has(item.episode)) {
+          episodes.set(item.episode, `${ARCHIVE_ITEM_PREFIX}${item.identifier}`);
+        }
+      }
+      // Item tanpa nomor di judul biasanya satu seri utuh dalam satu item.
+      for (const item of unnumbered.slice(0, 4)) {
+        let files: ArchiveFile[] = [];
+        try {
+          files = await this.loadFiles(item.identifier);
+        } catch {
+          continue;
+        }
+        const videos = pickArchiveVideoFiles(files);
+        if (videos.length === 0) continue;
+        if (videos.length === 1) {
+          // Satu file = satu movie/OVA; jangan menimpa episode bernomor.
+          if (episodes.size === 0 && !episodes.has(1)) {
+            episodes.set(1, `${ARCHIVE_ITEM_PREFIX}${item.identifier}`);
+          }
+          continue;
+        }
+        videos.forEach((file, index) => {
+          const number = episodeNumberFromArchiveTitle(file.name) ?? index + 1;
+          if (episodes.has(number)) return;
+          episodes.set(
+            number,
+            `${ARCHIVE_ITEM_PREFIX}${item.identifier}::${file.name}`
+          );
+        });
+      }
+      return Array.from(episodes.entries())
+        .sort((a, b) => a[0] - b[0])
+        .map(([episode, url]) => ({ episode, url }));
+    } catch {
+      return [];
+    }
+  }
+
+  async resolveStreams(episodeUrl: string): Promise<StreamCandidate[]> {
+    if (!episodeUrl.startsWith(ARCHIVE_ITEM_PREFIX)) return [];
+    const rest = episodeUrl.slice(ARCHIVE_ITEM_PREFIX.length);
+    const separator = rest.indexOf("::");
+    const identifier = separator === -1 ? rest : rest.slice(0, separator);
+    const wantedName = separator === -1 ? "" : rest.slice(separator + 2);
+    if (!identifier) return [];
+    try {
+      const files = await this.loadFiles(identifier);
+      const videos = pickArchiveVideoFiles(files);
+      const chosen =
+        (wantedName ? videos.find((file) => file.name === wantedName) : undefined) ??
+        videos[0];
+      if (!chosen) return [];
+      const quality = qualityFromArchiveName(chosen.name);
+      const subtitles = findArchiveSubtitles(files, chosen.name).map((file) => ({
+        label: "Internet Archive",
+        url: buildArchiveDownloadUrl(this.baseUrl, identifier, file.name),
+        lang: "en" as const,
+      }));
+      return [
+        {
+          id: `archive-${identifier}`.replace(/\s+/g, "-").toLowerCase(),
+          label: quality
+            ? `Internet Archive MP4 (${quality})`
+            : "Internet Archive MP4",
+          type: "mp4",
+          url: buildArchiveDownloadUrl(this.baseUrl, identifier, chosen.name),
+          quality,
+          isSubId: false,
+          hasAds: false,
+          resolution: qualityToResolution(quality),
+          serverGroup: this.name,
+          subtitles,
+        },
+      ];
+    } catch {
+      return [];
+    }
+  }
+}
+
 /**
  * Adapter dibangun dari konfigurasi sumber, bukan dari daftar hardcoded.
  * Sumber yang `enabled` saja yang dipakai; urutan dari `priority`.
@@ -1961,6 +2151,7 @@ const ADAPTER_FACTORIES: Record<SourceAdapterKind, AdapterFactory> = {
   megaplay: (source) => new MegaPlayAdapter(source),
   "anime-doc": (source) => new AnimeDocAdapter(source),
   anivexa: (source) => new AnivexaAdapter(source),
+  archive: (source) => new ArchiveAdapter(source),
   rules: (source) => new RuleBasedAdapter(source),
 };
 

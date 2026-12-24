@@ -30,6 +30,52 @@ async function fetchText(url: string, accept = "text/html,application/json;q=0.9
   return res.text();
 }
 
+const EMBED_EPISODE_PREFIX = "rule-embed://";
+
+/**
+ * Jumlah episode dari AniList, dipakai mode embed yang tidak punya daftar
+ * episode sendiri.
+ */
+async function fetchAniListEpisodeTotal(
+  id: string
+): Promise<{ total: number; dub: boolean } | null> {
+  const isMal = /^mal[-:]/i.test(id);
+  const numericId = Number(id.replace(/^mal[-:]/i, ""));
+  if (!Number.isInteger(numericId) || numericId <= 0) return null;
+  const query = isMal
+    ? "query($idMal:Int){Media(idMal:$idMal,type:ANIME){episodes nextAiringEpisode{episode}}}"
+    : "query($id:Int){Media(id:$id,type:ANIME){episodes nextAiringEpisode{episode}}}";
+  try {
+    const res = await fetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: {
+        "User-Agent": USER_AGENT,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ query, variables: isMal ? { idMal: numericId } : { id: numericId } }),
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      data?: {
+        Media?: {
+          episodes?: number | null;
+          nextAiringEpisode?: { episode?: number } | null;
+        } | null;
+      };
+    };
+    const media = data.data?.Media;
+    const episodes = Number(media?.episodes ?? 0);
+    const nextEpisode = Number(media?.nextAiringEpisode?.episode ?? 0);
+    const total = episodes > 0 ? episodes : nextEpisode > 1 ? nextEpisode - 1 : media ? 1 : 0;
+    if (!Number.isInteger(total) || total <= 0) return null;
+    return { total: Math.min(total, 5000), dub: false };
+  } catch {
+    return null;
+  }
+}
+
 export class RuleBasedAdapter implements StreamAdapter {
   name: string;
   priority: number;
@@ -48,6 +94,10 @@ export class RuleBasedAdapter implements StreamAdapter {
   }
 
   async search(title: string): Promise<{ id: string; title: string }[]> {
+    // Mode embed tidak punya pencarian; ID datang dari AniList.
+    if (this.rules.embedMode || !this.rules.searchUrl || !this.rules.searchItemPattern) {
+      return [];
+    }
     try {
       const html = await fetchText(this.fill(this.rules.searchUrl, { query: encodeURIComponent(title) }));
       return collectRuleMatches(html, this.rules.searchItemPattern, this.baseUrl)
@@ -58,7 +108,21 @@ export class RuleBasedAdapter implements StreamAdapter {
     }
   }
 
+  /** Mode embed: daftar episode dari AniList, URL embed dibentuk saat resolve. */
+  private async buildEmbedEpisodes(
+    animeId: string
+  ): Promise<{ episode: number; url: string }[]> {
+    const info = await fetchAniListEpisodeTotal(animeId.trim());
+    if (!info) return [];
+    return Array.from({ length: info.total }, (_, index) => ({
+      episode: index + 1,
+      url: `${EMBED_EPISODE_PREFIX}${encodeURIComponent(animeId.trim())}/${index + 1}`,
+    }));
+  }
+
   async getEpisodes(animeId: string): Promise<{ episode: number; url: string }[]> {
+    if (this.rules.embedMode) return this.buildEmbedEpisodes(animeId);
+    if (!this.rules.episodeUrl || !this.rules.episodeItemPattern) return [];
     try {
       const url = /^https?:\/\//i.test(animeId)
         ? animeId
@@ -77,7 +141,44 @@ export class RuleBasedAdapter implements StreamAdapter {
     }
   }
 
+  private resolveEmbed(episodeUrl: string): StreamCandidate[] {
+    const embedMode = this.rules.embedMode;
+    if (!embedMode) return [];
+    const rest = episodeUrl.slice(EMBED_EPISODE_PREFIX.length);
+    const slash = rest.lastIndexOf("/");
+    if (slash <= 0) return [];
+    const id = decodeURIComponent(rest.slice(0, slash));
+    const episode = Number(rest.slice(slash + 1));
+    if (!id || !Number.isInteger(episode) || episode <= 0) return [];
+    const quality = embedMode.quality;
+    const candidates: StreamCandidate[] = [];
+    for (const sub of embedMode.subs ?? (["sub"] as const)) {
+      const template = this.fill(embedMode.path, {
+        id: encodeURIComponent(id),
+        episode,
+        sub,
+      });
+      // Path boleh relatif terhadap baseUrl, mis. "/anime/{id}/{episode}/{sub}".
+      const path = /^https?:\/\//i.test(template)
+        ? template
+        : `${this.baseUrl}${template.startsWith("/") ? "" : "/"}${template}`;
+      candidates.push({
+        id: `${this.name}-${id}-${episode}-${sub}`.toLowerCase().replace(/\s+/g, "-"),
+        label: `${this.name} Embed (${sub})`,
+        type: "embed",
+        url: path,
+        quality,
+        isSubId: sub === "sub",
+        hasAds: true,
+        serverGroup: this.name,
+      });
+    }
+    return candidates;
+  }
+
   async resolveStreams(episodeUrl: string): Promise<StreamCandidate[]> {
+    if (episodeUrl.startsWith(EMBED_EPISODE_PREFIX)) return this.resolveEmbed(episodeUrl);
+    if (!this.rules.streamPattern) return [];
     try {
       const html = await fetchText(episodeUrl);
       const type = this.rules.streamType ?? "mp4";

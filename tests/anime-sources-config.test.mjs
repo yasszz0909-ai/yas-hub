@@ -24,12 +24,22 @@ test("adapter plans are built from enabled config in priority order", () => {
   // Anivexa dan AnimeDoc dinonaktifkan di konfigurasi, jadi tidak dimuat.
   assert.ok(!names.includes("Anivexa"));
   assert.ok(!names.includes("AnimeDoc"));
-  // Sumber tanpa adapter stream (archive) tidak membuat adapter.
-  assert.ok(!names.includes("Internet Archive"));
+  // Sumber tanpa adapter stream tidak membuat adapter.
+  assert.ok(!names.includes("Anivexa"));
   assert.deepEqual(
     names,
-    ["Otakudesu", "Samehadaku", "Nimegami", "Miruro", "AniPm", "MegaPlay"]
+    [
+      "Otakudesu",
+      "Samehadaku",
+      "Nimegami",
+      "Miruro",
+      "AniPm",
+      "MegaPlay",
+      "Internet Archive",
+    ]
   );
+  // VidLink dinonaktifkan karena pemutarnya masih error.
+  assert.ok(!names.includes("VidLink"));
   const priorities = plans.map((plan) => plan.priority);
   assert.deepEqual(priorities, [...priorities].sort((a, b) => a - b));
   assert.equal(plans.find((plan) => plan.name === "MegaPlay")?.baseUrl, "https://megaplay.buzz");
@@ -59,6 +69,16 @@ test("a rules source is added by configuration only", () => {
   assert.equal(plans[0].name, "Demo");
   assert.equal(plans[0].priority, 99);
   assert.equal(plans[0].kind, "rules");
+});
+
+test("VidLink is a rules source in embed mode at the lowest priority", () => {
+  const source = ANIME_SOURCE_CONFIG.find((item) => item.id === "vidlink");
+  assert.ok(source);
+  assert.equal(source.adapter, "rules");
+  assert.equal(source.match, "anilist");
+  assert.equal(source.rules.embedMode.path, "/anime/{id}/{episode}/{sub}");
+  assert.equal(source.enabled, false);
+  assert.equal(source.priority, Math.max(...ANIME_SOURCE_CONFIG.map((item) => item.priority)));
 });
 
 test("config templates fill ids and URLs", () => {
