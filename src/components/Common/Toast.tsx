@@ -4,29 +4,42 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import { X, CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { X, CheckCircle2, AlertCircle, Info, RotateCcw } from "lucide-react";
 
 export type ToastType = "success" | "error" | "info" | "warning";
+
+export interface ToastAction {
+  label: string;
+  onAction: () => void;
+}
 
 export interface ToastItem {
   id: string;
   type: ToastType;
   message: string;
   duration?: number;
+  action?: ToastAction;
 }
 
 interface ToastContextType {
-  show: (message: string, type?: ToastType, duration?: number) => void;
+  show: (message: string, type?: ToastType, duration?: number) => string;
+  /** Tampilkan toast dengan tombol aksi, mis. "Urungkan" untuk hapus. */
+  showWithAction: (
+    message: string,
+    actionLabel: string,
+    onAction: () => void,
+    options?: { type?: ToastType; duration?: number }
+  ) => string;
   dismiss: (id: string) => void;
 }
 
 const ToastContext = createContext<ToastContextType>({
-  show: () => {},
+  show: () => "",
+  showWithAction: () => "",
   dismiss: () => {},
 });
 
@@ -48,18 +61,44 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const show = useCallback(
-    (message: string, type: ToastType = "info", duration = 3000) => {
+  const push = useCallback(
+    (item: Omit<ToastItem, "id">): string => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      setToasts((prev) => [...prev, { id, type, message, duration }]);
-      if (duration && duration > 0) {
-        window.setTimeout(() => dismiss(id), duration);
+      setToasts((prev) => [...prev, { ...item, id }]);
+      if (item.duration && item.duration > 0) {
+        window.setTimeout(() => dismiss(id), item.duration);
       }
+      return id;
     },
     [dismiss]
   );
 
-  const value = useMemo(() => ({ show, dismiss }), [show, dismiss]);
+  const show = useCallback(
+    (message: string, type: ToastType = "info", duration = 3000) =>
+      push({ message, type, duration }),
+    [push]
+  );
+
+  const showWithAction = useCallback(
+    (
+      message: string,
+      actionLabel: string,
+      onAction: () => void,
+      options?: { type?: ToastType; duration?: number }
+    ) =>
+      push({
+        message,
+        type: options?.type ?? "info",
+        duration: options?.duration ?? 8000,
+        action: { label: actionLabel, onAction },
+      }),
+    [push]
+  );
+
+  const value = useMemo(
+    () => ({ show, showWithAction, dismiss }),
+    [show, showWithAction, dismiss]
+  );
 
   return (
     <ToastContext.Provider value={value}>
@@ -78,6 +117,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <p className="flex-1 text-sm text-[var(--yh-text-primary)]">
               {toast.message}
             </p>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.action?.onAction();
+                  dismiss(toast.id);
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2 py-1 text-xs font-semibold text-[var(--yh-accent-text)] hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                {toast.action.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => dismiss(toast.id)}

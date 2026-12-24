@@ -4,6 +4,8 @@ import Link from "next/link"
 import { useState } from "react"
 import { Heart } from "lucide-react"
 import { useAuth } from "@/app/providers"
+import { useToast } from "@/components/Common/Toast"
+import { getMiniAppReleaseTag } from "@/lib/miniapp-release"
 import type { MiniApp } from "@/mini-apps/registry"
 import {
   AVAILABILITY_STATUS_LABELS,
@@ -22,6 +24,8 @@ export default function MiniAppCard({
   onFavoriteChange?: (miniAppId: string, favorited: boolean) => void
 }) {
   const { user } = useAuth()
+  const toast = useToast()
+  const releaseTag = getMiniAppReleaseTag(app)
   const [favorited, setFavorited] = useState(initialFavorited)
   const [prevInitialFavorited, setPrevInitialFavorited] = useState(initialFavorited)
   const [busy, setBusy] = useState(false)
@@ -65,6 +69,24 @@ export default function MiniAppCard({
 
       setFavorited(nextState)
       onFavoriteChange?.(app.id, nextState)
+
+      if (!nextState) {
+        // Toast dengan tombol Urungkan: pulihkan favorit tanpa konfirmasi ulang.
+        toast.showWithAction(
+          `${app.name} dihapus dari favorit.`,
+          "Urungkan",
+          () => {
+            setFavorited(true)
+            onFavoriteChange?.(app.id, true)
+            void fetch("/api/favorites", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ miniAppId: app.id }),
+            }).catch(() => {})
+          },
+          { type: "success" }
+        )
+      }
 
       // Fire-and-forget privacy-safe analytics event
       fetch("/api/analytics/event", {
@@ -133,8 +155,18 @@ export default function MiniAppCard({
           prefetch={false}
           className="block rounded-[var(--yh-radius-control)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
         >
-          <h2 className="mb-2 text-lg font-semibold text-[var(--yh-text-primary)] transition-colors duration-[var(--yh-duration)] group-hover:text-[var(--yh-accent-text)]">
+          <h2 className="mb-2 flex flex-wrap items-center gap-2 text-lg font-semibold text-[var(--yh-text-primary)] transition-colors duration-[var(--yh-duration)] group-hover:text-[var(--yh-accent-text)]">
             {app.name}
+            {releaseTag === "new" && (
+              <span className="rounded-[var(--yh-radius-pill)] bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                Baru
+              </span>
+            )}
+            {releaseTag === "beta" && (
+              <span className="rounded-[var(--yh-radius-pill)] bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">
+                Beta
+              </span>
+            )}
           </h2>
           <p className="mb-4 line-clamp-2 text-sm text-[var(--yh-text-secondary)]">
             {app.description}

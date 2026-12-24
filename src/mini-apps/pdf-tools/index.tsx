@@ -1,7 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { Download, FileText, Image as ImageIcon, Loader2, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Download,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  RotateCw,
+  Upload,
+} from "lucide-react";
 import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
 
 type Tool =
@@ -73,6 +82,10 @@ export default function PdfTools() {
   const [rotateDeg, setRotateDeg] = useState("90");
   const [watermarkText, setWatermarkText] = useState("CONFIDENTIAL");
   const [everyN, setEveryN] = useState("1");
+  const [pageThumbs, setPageThumbs] = useState<string[]>([]);
+  const [pageOrder, setPageOrder] = useState<number[]>([]);
+  const [pageRotations, setPageRotations] = useState<Record<number, number>>({});
+  const [previewBusy, setPreviewBusy] = useState(false);
 
   const resetStatus = () => {
     setError(null);
@@ -88,6 +101,102 @@ export default function PdfTools() {
   const readPdf = async (file: File) => {
     const buf = await file.arrayBuffer();
     return PDFDocument.load(buf);
+  };
+
+  const pdfFile = files.find((file) => file.type === "application/pdf");
+
+  // Pratinjau halaman (maksimal 20) sebelum digabung/dipecah/diatur.
+  useEffect(() => {
+    let active = true;
+    if (!pdfFile) {
+      setPageThumbs([]);
+      setPageOrder([]);
+      setPageRotations({});
+      return;
+    }
+    setPreviewBusy(true);
+    void (async () => {
+      try {
+        const pdfjs = await import("pdfjs-dist");
+        pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+        const data = await pdfFile.arrayBuffer();
+        const pdf = await pdfjs.getDocument({ data }).promise;
+        const total = Math.min(pdf.numPages, 20);
+        const thumbs: string[] = [];
+        for (let i = 1; i <= total; i += 1) {
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale: 0.35 });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) continue;
+          await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+          thumbs.push(canvas.toDataURL("image/jpeg", 0.65));
+        }
+        if (!active) return;
+        setPageThumbs(thumbs);
+        setPageOrder(Array.from({ length: pdf.numPages }, (_, index) => index + 1));
+        setPageRotations({});
+      } catch {
+        if (active) setPageThumbs([]);
+      } finally {
+        if (active) setPreviewBusy(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [pdfFile]);
+
+  const movePage = (index: number, direction: -1 | 1) => {
+    setPageOrder((prev) => {
+      const next = [...prev];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
+  const rotatePreviewPage = (pageNumber: number) => {
+    setPageRotations((prev) => ({
+      ...prev,
+      [pageNumber]: ((prev[pageNumber] ?? 0) + 90) % 360,
+    }));
+  };
+
+  /** Terapkan urutan dan rotasi halaman yang dipilih ke PDF pertama. */
+  const applyPageLayout = async () => {
+    if (!pdfFile) {
+      setError("Pilih 1 file PDF.");
+      return;
+    }
+    setBusy(true);
+    resetStatus();
+    try {
+      const doc = await readPdf(pdfFile);
+      const order = pageOrder.length > 0 ? pageOrder : doc.getPageIndices().map((i) => i + 1);
+      const out = await PDFDocument.create();
+      const copied = await out.copyPages(
+        doc,
+        order.map((pageNumber) => pageNumber - 1)
+      );
+      copied.forEach((page, index) => {
+        const rotation = pageRotations[order[index]] ?? 0;
+        if (rotation) {
+          page.setRotation(degrees((page.getRotation().angle + rotation) % 360));
+        }
+        out.addPage(page);
+      });
+      const bytes = await out.save();
+      downloadBytes(bytes, "page-layout.pdf");
+      setMessage("Urutan dan rotasi halaman diterapkan.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal menerapkan tata letak halaman.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const mergePdfs = async () => {
@@ -434,6 +543,101 @@ export default function PdfTools() {
           </ul>
         )}
       </div>
+
+      {pdfFile && tool !== "pdf2img" && tool !== "img2pdf" && (
+        <section
+          aria-labelledby="pdf-preview-heading"
+          className="rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 id="pdf-preview-heading" className="text-sm font-semibold text-[var(--yh-text-primary)]">
+              Pratinjau & tata letak halaman
+            </h3>
+            {tool === "rotate" && pageOrder.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void applyPageLayout()}
+                className="rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-btn-primary-fg)]"
+              >
+                Terapkan urutan & rotasi
+              </button>
+            )}
+          </div>
+          {previewBusy && (
+            <p className="flex items-center gap-2 text-xs text-[var(--yh-text-secondary)]">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Menyiapkan pratinjau…
+            </p>
+          )}
+          {!previewBusy && pageThumbs.length === 0 && (
+            <p className="text-xs text-[var(--yh-text-muted)]">Pratinjau halaman tidak tersedia untuk berkas ini.</p>
+          )}
+          {pageThumbs.length > 0 && (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {pageOrder.map((pageNumber, index) => {
+                const thumb = pageThumbs[pageNumber - 1];
+                const rotation = pageRotations[pageNumber] ?? 0;
+                return (
+                  <li
+                    key={pageNumber}
+                    className="overflow-hidden rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)]"
+                  >
+                    <div className="relative bg-[var(--yh-bg-muted)]">
+                      {thumb ? (
+                        <img
+                          src={thumb}
+                          alt={`Pratinjau halaman ${pageNumber}`}
+                          className="h-36 w-full object-contain"
+                          style={{ transform: `rotate(${rotation}deg)` }}
+                        />
+                      ) : (
+                        <div className="flex h-36 items-center justify-center text-xs text-[var(--yh-text-muted)]">
+                          Halaman {pageNumber}
+                        </div>
+                      )}
+                      <span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                        {index + 1} · hal. {pageNumber}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-1 p-1.5">
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => movePage(index, -1)}
+                          disabled={index === 0}
+                          aria-label={`Naikkan halaman ${pageNumber}`}
+                          className="rounded border border-[var(--yh-border-surface)] p-1 text-[var(--yh-text-secondary)] disabled:opacity-40"
+                        >
+                          <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => movePage(index, 1)}
+                          disabled={index === pageOrder.length - 1}
+                          aria-label={`Turunkan halaman ${pageNumber}`}
+                          className="rounded border border-[var(--yh-border-surface)] p-1 text-[var(--yh-text-secondary)] disabled:opacity-40"
+                        >
+                          <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => rotatePreviewPage(pageNumber)}
+                        aria-label={`Putar halaman ${pageNumber}`}
+                        className="rounded border border-[var(--yh-border-surface)] p-1 text-[var(--yh-text-secondary)]"
+                      >
+                        <RotateCw className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="mt-2 text-[11px] text-[var(--yh-text-muted)]">
+            Pratinjau maksimal 20 halaman pertama. Gunakan alat Putar Halaman untuk menerapkan urutan dan rotasi.
+          </p>
+        </section>
+      )}
 
       {(tool === "split" || tool === "extract" || tool === "rotate" || tool === "delete") && (
         <div className="grid gap-3 sm:grid-cols-2">

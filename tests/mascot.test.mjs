@@ -77,16 +77,28 @@ test("parseStoredPosition accepts valid positions and rejects bad data", () => {
 });
 
 test("parseMascotSettings uses safe defaults and keeps valid flags", () => {
-  assert.deepEqual(parseMascotSettings(null), { hidden: false, muted: false, chatter: true });
-  assert.deepEqual(parseMascotSettings("bad"), { hidden: false, muted: false, chatter: true });
-  assert.deepEqual(parseMascotSettings('{"hidden":true,"muted":true,"chatter":false}'), {
-    hidden: true,
-    muted: true,
-    chatter: false,
-  });
-  assert.deepEqual(parseMascotSettings('{"hidden":"yes","muted":1}'), {
+  assert.deepEqual(parseMascotSettings(null), {
     hidden: false,
     muted: false,
     chatter: true,
+    size: "medium",
+  });
+  assert.deepEqual(parseMascotSettings("bad"), {
+    hidden: false,
+    muted: false,
+    chatter: true,
+    size: "medium",
+  });
+  assert.deepEqual(parseMascotSettings('{"hidden":true,"muted":true,"chatter":false,"size":"large"}'), {
+    hidden: true,
+    muted: true,
+    chatter: false,
+    size: "large",
+  });
+  assert.deepEqual(parseMascotSettings('{"hidden":"yes","muted":1,"size":"huge"}'), {
+    hidden: false,
+    muted: false,
+    chatter: true,
+    size: "medium",
   });
 });

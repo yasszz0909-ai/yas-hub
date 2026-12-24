@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchAnimeDetail } from "./services/metadata-service";
 import { getPlayableEntry } from "./catalog/playable-catalog";
 import ExplorePage from "./pages/ExplorePage";
@@ -20,11 +20,16 @@ export default function AnimeHubApp() {
     playable?: PlayableAnime;
   } | null>(null);
   const [restoring, setRestoring] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchQueryRef = useRef("");
 
   // Restore last view from URL on refresh.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    const q = params.get("q") ?? "";
+    searchQueryRef.current = q;
+    setSearchQuery(q);
     const view = params.get("view");
     const provider = params.get("p") as MetadataProvider | null;
     const idRaw = params.get("id");
@@ -93,9 +98,25 @@ export default function AnimeHubApp() {
     const params = new URLSearchParams();
     params.set("view", view);
     if (extra) for (const [k, v] of Object.entries(extra)) if (v) params.set(k, v);
+    const q = searchQueryRef.current.trim();
+    if (q) params.set("q", q);
     const url = `${window.location.pathname}?${params.toString()}`;
     window.history.replaceState(null, "", url);
   };
+
+  // Simpan kata kunci ke URL (?q=...) agar hasil bisa dibagikan dan bertahan setelah muat ulang.
+  const handleQueryChange = useCallback((next: string) => {
+    const q = next.trim();
+    searchQueryRef.current = q;
+    setSearchQuery(q);
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (q) params.set("q", q);
+    else params.delete("q");
+    if (!params.get("view")) params.set("view", "explore");
+    const qs = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+  }, []);
 
   const handleSelectAnime = (anime: Anime) => {
     setSelectedAnime(anime);
@@ -164,6 +185,8 @@ export default function AnimeHubApp() {
           onSelectAnime={handleSelectAnime}
           onWatch={handleWatch}
           onOpenSeason={handleOpenSeason}
+          initialQuery={searchQuery}
+          onQueryChange={handleQueryChange}
         />
       )}
 

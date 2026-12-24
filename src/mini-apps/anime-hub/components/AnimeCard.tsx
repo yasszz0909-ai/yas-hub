@@ -2,13 +2,21 @@
 
 import { Tv } from "lucide-react";
 import type { Anime } from "../types";
+import { highlightParts } from "../utils/search";
+import { getDisplayTitle } from "@/lib/anime-stream/title-normalizer";
 
 interface AnimeCardProps {
   anime: Anime;
   onSelect: (anime: Anime) => void;
+  /** Kata kunci aktif; bagian judul yang cocok akan disorot. */
+  query?: string;
+  /** Bahasa judul yang ditampilkan. */
+  titleLanguage?: "romaji" | "english";
 }
 
-export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
+export default function AnimeCard({ anime, onSelect, query, titleLanguage = "romaji" }: AnimeCardProps) {
+  const displayTitle = getDisplayTitle(anime, titleLanguage);
+  const titleParts = highlightParts(displayTitle, query ?? "");
   const statusLabel =
     anime.status === "upcoming"
       ? "Coming Soon"
@@ -40,7 +48,7 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
     <button
       type="button"
       onClick={() => onSelect(anime)}
-      aria-label={`Lihat detail ${anime.title}.`}
+      aria-label={`Lihat detail ${displayTitle}.`}
       className="group flex h-full w-full flex-col overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left shadow-[var(--yh-shadow-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[var(--yh-bg-muted)]">
@@ -49,9 +57,11 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={anime.coverImage}
-            alt={`Poster ${anime.title}`}
+            alt={`Poster ${displayTitle}`}
             loading="lazy"
             decoding="async"
+            width={300}
+            height={450}
             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
           />
         ) : (
@@ -68,7 +78,18 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
       </div>
       <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
         <span className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-[var(--yh-text-primary)]">
-          {anime.title}
+          {titleParts.map((part, index) =>
+            part.match ? (
+              <mark
+                key={index}
+                className="rounded-[3px] bg-[var(--yh-accent-soft)] px-0.5 text-[var(--yh-accent-text)]"
+              >
+                {part.text}
+              </mark>
+            ) : (
+              <span key={index}>{part.text}</span>
+            )
+          )}
         </span>
         <span className="text-xs text-[var(--yh-text-muted)]">
           {[anime.year, anime.episodes ? `${anime.episodes} eps` : null, anime.format]

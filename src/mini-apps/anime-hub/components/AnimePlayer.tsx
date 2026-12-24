@@ -11,11 +11,17 @@ import {
 } from "react";
 import * as LucideIcons from "lucide-react";
 import type { StreamCandidate } from "@/lib/anime-stream/types";
+import { isSafeVideoUrl } from "@/lib/anime-stream/sources-config";
 import type { StreamSource } from "@/mini-apps/anime-hub/types";
 import {
+  loadPreferredServer,
   pickPreferredSourceIndex,
   savePreferredServer,
 } from "@/mini-apps/anime-hub/services/server-preference";
+import {
+  pickDefaultQualityIndex,
+  readDefaultQuality,
+} from "@/mini-apps/anime-hub/services/quality-preference";
 import {
   YOUTUBE_PLAYER_STATES,
   buildPlayerVars,
@@ -61,6 +67,8 @@ export interface AnimePlayerProps {
   onPlayingChange?: (playing: boolean) => void;
   onEpisodeChange?: (episode: number) => void;
   onEpisodesChange?: (episodes: number[]) => void;
+  /** Dipanggil saat pengguna menekan tombol episode berikutnya setelah hitung mundur. */
+  onNextEpisode?: (nextEpisode: number) => void;
   onPlaylistChange?: (videoIds: string[], index: number) => void;
   onMatchedTitle?: (title?: string, score?: number) => void;
 }
@@ -255,6 +263,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     onPlayingChange,
     onEpisodeChange,
     onEpisodesChange,
+    onNextEpisode,
     onPlaylistChange,
     onMatchedTitle,
   },
@@ -356,8 +365,20 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     } else {
       setPhase("unavailable");
       setErrorMessage("Semua server telah dicoba. Tidak ada server yang dapat diputar. Coba lagi beberapa saat atau pilih judul lain.");
+      // Log error pemutar terstruktur untuk panel admin.
+      void fetch("/api/anime-hub/player-errors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: "all_sources_failed",
+          source: activeSourceRef.current?.label ?? "unknown",
+          episode,
+          animeTitle: title,
+        }),
+        keepalive: true,
+      }).catch(() => {});
     }
-  }, [stopAllTimers]);
+  }, [stopAllTimers, episode, title]);
 
   const startFailoverTimer = useCallback(() => {
     stopAllTimers();
@@ -451,6 +472,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
 
   const initVideoElement = useCallback((src: string, contentType: "hls" | "mp4") => {
     if (!containerRef.current) return;
+    if (!isSafeVideoUrl(src)) {
+      setPhase("error");
+      setErrorMessage("URL video tidak valid atau tidak aman.");
+      startFailoverTimer();
+      return;
+    }
     const token = ++initTokenRef.current;
 
     const mount = document.createElement("div");
@@ -481,9 +508,14 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     if (contentType === "hls") {
       loadHlsJs().then((Hls) => {
         if (!Hls.isSupported()) {
-          setPhase("unavailable");
-          setErrorMessage("Browser tidak mendukung HLS playback.");
-          startFailoverTimer();
+          // Fallback ke pemutar HTML5 native bila HLS.js tidak didukung.
+          video.src = src;
+          video.addEventListener("error", () => {
+            setPhase("error");
+            setErrorMessage("Pemutar HTML5 tidak dapat memuat video.");
+            startFailoverTimer();
+          });
+          setPhase("loading");
           return;
         }
         const hls = new Hls({
@@ -558,10 +590,26 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
           setErrorMessage("Video tidak dapat dimuat.");
           startFailoverTimer();
         });
-      }).catch((err) => {
-        setPhase("error");
-        setErrorMessage(err instanceof Error ? err.message : "Gagal memuat HLS.");
-        startFailoverTimer();
+      }).catch(() => {
+        // Fallback pemutar HTML5 native bila pustaka HLS gagal dimuat.
+        try {
+          video.src = src;
+          video.addEventListener("loadedmetadata", () => {
+            setPhase("ready");
+            rememberServerRef.current?.();
+            startProgressTimer();
+            stopAllTimers();
+          });
+          video.addEventListener("error", () => {
+            setPhase("error");
+            setErrorMessage("Pemutar gagal dimuat. Mencoba server lain…");
+            startFailoverTimer();
+          });
+        } catch {
+          setPhase("error");
+          setErrorMessage("Gagal memuat pemutar.");
+          startFailoverTimer();
+        }
       });
     } else {
       video.src = src;
@@ -727,6 +775,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
       iframe.allowFullscreen = true;
       iframe.loading = "lazy";
+      // Blokir pop-up/iklan yang tidak diinginkan dari lapisan iframe.
+      iframe.setAttribute(
+        "sandbox",
+        "allow-scripts allow-same-origin allow-presentation allow-forms"
+      );
+      iframe.setAttribute("referrerpolicy", "origin");
       mount.appendChild(iframe);
       setPhase("ready");
       stopAllTimers();
@@ -753,6 +807,11 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       setErrorMessage("URL embed video tidak tersedia.");
       return;
     }
+    if (!isSafeVideoUrl(embedUrl)) {
+      setPhase("error");
+      setErrorMessage("URL embed tidak valid atau tidak aman.");
+      return;
+    }
     setPhase("loading");
     setErrorMessage("");
     if (!containerRef.current) return;
@@ -767,6 +826,11 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     iframe.allowFullscreen = true;
     iframe.loading = "lazy";
     iframe.setAttribute("referrerpolicy", "origin");
+    // Tanpa allow-popups: iklan/pop-up tidak dapat membuka jendela baru.
+    iframe.setAttribute(
+      "sandbox",
+      "allow-scripts allow-same-origin allow-presentation allow-forms"
+    );
     mount.appendChild(iframe);
     setPhase("ready");
     stopAllTimers();
@@ -790,7 +854,12 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   useEffect(() => {
     let cancelled = false;
     const catalog = (catalogSourcesRef.current ?? []).map(toPlayerSource);
-    const chooseIndex = (list: PlayerSource[]) => pickPreferredSourceIndex(titleKey, list);
+    const defaultQuality = readDefaultQuality();
+    const chooseIndex = (list: PlayerSource[]) => {
+      const preferred = pickPreferredSourceIndex(titleKey, list);
+      if (preferred > 0 || loadPreferredServer(titleKey)) return preferred;
+      return pickDefaultQualityIndex(defaultQuality, list);
+    };
     setFetchStatus("searching");
     setPhase("loading");
     setErrorMessage("");
@@ -1196,10 +1265,22 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
         </p>
       )}
 
-      {phase === "ended" && countdownSeconds > 0 && sourceType === "youtube" && (
-        <p className="text-xs text-[var(--yh-text-muted)]">
-          Otomatis putar episode berikutnya dalam {countdownSeconds} detik
-        </p>
+      {phase === "ended" && hasNext && onNextEpisode && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNextEpisode(episode + 1)}
+            className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--yh-btn-primary-fg)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+          >
+            <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+            Putar Episode Berikutnya
+          </button>
+          {countdownSeconds > 0 && (
+            <span className="text-xs text-[var(--yh-text-muted)]" role="status">
+              Otomatis dalam {countdownSeconds} detik
+            </span>
+          )}
+        </div>
       )}
 
       {!isUnavailable && hasSource && errorMessage && (

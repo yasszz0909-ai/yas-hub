@@ -24,6 +24,19 @@ import type {
   StreamType,
 } from "./types";
 import { VERIFIED_SOURCE_MAP } from "./verified-sources";
+import { queuedFetch } from "./request-queue";
+import { RuleBasedAdapter } from "./rule-adapter";
+import {
+  ANIME_SOURCE_CONFIG,
+  buildSourceAdapterPlans,
+  fillSourceTemplate,
+  findSourceByCode,
+  formatSourceId,
+  getEnabledSources,
+  resolveSourceBaseUrl,
+  type AnimeSourceConfig,
+  type SourceAdapterKind,
+} from "./sources-config";
 
 // ============================================================================
 // Helper
@@ -53,15 +66,18 @@ async function fetchText(
   headers?: Record<string, string>,
   timeoutMs: number = FETCH_TIMEOUT_MS
 ): Promise<string> {
-  const res = await fetch(url, {
-    headers: {
-      "User-Agent": USER_AGENT,
-      Accept: "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
-      ...(headers ?? {}),
+  const res = await queuedFetch(
+    url,
+    {
+      headers: {
+        "User-Agent": USER_AGENT,
+        Accept: "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        ...(headers ?? {}),
+      },
+      redirect: "follow",
     },
-    redirect: "follow",
-    signal: AbortSignal.timeout(timeoutMs),
-  });
+    { timeoutMs, retries: 2 }
+  );
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} saat mengambil ${url}`);
   }
@@ -344,10 +360,23 @@ export function toProxiedMediaUrl(directUrl: string): string {
   return `/api/anime/media?url=${encodeURIComponent(directUrl)}`;
 }
 
+/** Nama, prioritas, dan base URL adapter selalu berasal dari konfigurasi sumber. */
+export interface AdapterIdentity {
+  name?: string;
+  priority?: number;
+  baseUrl?: string;
+}
+
 class OtakudesuAdapter implements StreamAdapter {
-  name = "Otakudesu";
-  priority = 1;
-  private baseUrl = envBaseUrl("OTAKUDESU_BASE_URL", "https://otakudesu.digital");
+  name: string;
+  priority: number;
+  private baseUrl: string;
+
+  constructor(source: AdapterIdentity = {}) {
+    this.name = source.name ?? "Otakudesu";
+    this.priority = source.priority ?? 1;
+    this.baseUrl = source.baseUrl ?? envBaseUrl("OTAKUDESU_BASE_URL", "https://otakudesu.digital");
+  }
 
   async search(title: string): Promise<SearchResult[]> {
     try {
@@ -423,9 +452,15 @@ class OtakudesuAdapter implements StreamAdapter {
 // ============================================================================
 
 class SamehadakuAdapter implements StreamAdapter {
-  name = "Samehadaku";
-  priority = 2;
-  private baseUrl = envBaseUrl("SAMEHADAKU_BASE_URL", "https://v1.samehadaku.si");
+  name: string;
+  priority: number;
+  private baseUrl: string;
+
+  constructor(source: AdapterIdentity = {}) {
+    this.name = source.name ?? "Samehadaku";
+    this.priority = source.priority ?? 2;
+    this.baseUrl = source.baseUrl ?? envBaseUrl("SAMEHADAKU_BASE_URL", "https://v1.samehadaku.si");
+  }
 
   async search(title: string): Promise<SearchResult[]> {
     try {
@@ -688,9 +723,15 @@ export function parseNimegamiEpisodes(html: string, pageUrl: string): NimegamiEp
 }
 
 class NimegamiAdapter implements StreamAdapter {
-  name = "Nimegami";
-  priority = 3;
-  private baseUrl = envBaseUrl("NIMEGAMI_BASE_URL", "https://nimegami.id");
+  name: string;
+  priority: number;
+  private baseUrl: string;
+
+  constructor(source: AdapterIdentity = {}) {
+    this.name = source.name ?? "Nimegami";
+    this.priority = source.priority ?? 3;
+    this.baseUrl = source.baseUrl ?? envBaseUrl("NIMEGAMI_BASE_URL", "https://nimegami.id");
+  }
   private indexCache: { entries: NimegamiIndexEntry[]; at: number } | null = null;
   private indexPromise: Promise<NimegamiIndexEntry[]> | null = null;
   private episodeCache = new Map<string, { episodes: NimegamiEpisode[]; at: number }>();
@@ -908,9 +949,15 @@ interface AnivexaStreamItem {
 }
 
 class AnivexaAdapter implements StreamAdapter {
-  name = "Anivexa";
-  priority = 0;
-  private baseUrl = envBaseUrl("ANIVEXA_BASE_URL", "https://bashapi.tech");
+  name: string;
+  priority: number;
+  private baseUrl: string;
+
+  constructor(source: AdapterIdentity = {}) {
+    this.name = source.name ?? "Anivexa";
+    this.priority = source.priority ?? 0;
+    this.baseUrl = source.baseUrl ?? envBaseUrl("ANIVEXA_BASE_URL", "https://bashapi.tech");
+  }
 
   async search(title: string): Promise<SearchResult[]> {
     try {
@@ -1048,15 +1095,21 @@ interface AnimeDocCaption {
 }
 
 class AnimeDocAdapter implements StreamAdapter {
-  name = "AnimeDoc";
-  priority = 0;
+  name: string;
+  priority: number;
   private apiKey = (
     process.env.ANIMEDOC_API_KEY ||
     process.env.ANIME_DOC_API_KEY ||
     process.env.ANIMEDOC_KEY ||
     ""
   ).trim();
-  private baseUrl = envBaseUrl("ANIMEDOC_BASE_URL", "https://api.animedoc.cloud");
+  private baseUrl: string;
+
+  constructor(source: AdapterIdentity = {}) {
+    this.name = source.name ?? "AnimeDoc";
+    this.priority = source.priority ?? 0;
+    this.baseUrl = source.baseUrl ?? envBaseUrl("ANIMEDOC_BASE_URL", "https://api.animedoc.cloud");
+  }
 
   private hasKey(): boolean {
     return this.apiKey.length > 0;
@@ -1212,9 +1265,15 @@ class AnimeDocAdapter implements StreamAdapter {
 // ============================================================================
 
 class MiruroAdapter implements StreamAdapter {
-  name = "Miruro";
-  priority = 4;
-  private baseUrl = "https://api.hiyori.tv";
+  name: string;
+  priority: number;
+  private baseUrl: string;
+
+  constructor(source: AdapterIdentity = {}) {
+    this.name = source.name ?? "Miruro";
+    this.priority = source.priority ?? 4;
+    this.baseUrl = source.baseUrl ?? envBaseUrl("MIRURO_BASE_URL", "https://api.hiyori.tv");
+  }
   private searchCache = new Map<string, { data: { id: string; title: string }[]; at: number }>();
   private episodeCache = new Map<string, { episodes: { episode: number; url: string }[]; at: number }>();
   private textCache = new Map<string, { text: string; at: number }>();
@@ -1484,9 +1543,15 @@ function buildAniPmEmbedUrl(
 }
 
 class AniPmAdapter implements StreamAdapter {
-  name = "AniPm";
-  priority = 5;
-  private baseUrl = envBaseUrl("ANIPM_BASE_URL", "https://ani.pm");
+  name: string;
+  priority: number;
+  private baseUrl: string;
+
+  constructor(source: AdapterIdentity = {}) {
+    this.name = source.name ?? "AniPm";
+    this.priority = source.priority ?? 5;
+    this.baseUrl = source.baseUrl ?? envBaseUrl("ANIPM_BASE_URL", "https://ani.pm");
+  }
   // API ani.pm bisa diblokir Cloudflare (403) saat diakses dari server.
   // Setelah gagal, lewati API sementara dan pakai jumlah episode dari AniList.
   private apiBlockedUntil = 0;
@@ -1705,9 +1770,15 @@ function parseMegaPlayEpisodeUrl(
 }
 
 class MegaPlayAdapter implements StreamAdapter {
-  name = "MegaPlay";
-  priority = 6;
-  private baseUrl = envBaseUrl("MEGAPLAY_BASE_URL", "https://megaplay.buzz");
+  name: string;
+  priority: number;
+  private baseUrl: string;
+
+  constructor(source: AdapterIdentity = {}) {
+    this.name = source.name ?? "MegaPlay";
+    this.priority = source.priority ?? 6;
+    this.baseUrl = source.baseUrl ?? envBaseUrl("MEGAPLAY_BASE_URL", "https://megaplay.buzz");
+  }
   private episodeCountCache = new Map<string, { total: number; at: number }>();
 
   private async fetchAniListMedia(query: string, variables: Record<string, unknown>): Promise<{
@@ -1875,17 +1946,44 @@ class MegaPlayAdapter implements StreamAdapter {
   }
 }
 
-const adapters: StreamAdapter[] = [
-  new AnimeDocAdapter(),
-  // Anivexa dinonaktifkan: key.bin upstream mengembalikan 403, stream belum bisa diputar.
-  // new AnivexaAdapter(),
-  new OtakudesuAdapter(),
-  new SamehadakuAdapter(),
-  new NimegamiAdapter(),
-  new MiruroAdapter(),
-  new AniPmAdapter(),
-  new MegaPlayAdapter(),
-].sort((a, b) => a.priority - b.priority);
+/**
+ * Adapter dibangun dari konfigurasi sumber, bukan dari daftar hardcoded.
+ * Sumber yang `enabled` saja yang dipakai; urutan dari `priority`.
+ */
+type AdapterFactory = (source: AnimeSourceConfig) => StreamAdapter;
+
+const ADAPTER_FACTORIES: Record<SourceAdapterKind, AdapterFactory> = {
+  otakudesu: (source) => new OtakudesuAdapter(source),
+  samehadaku: (source) => new SamehadakuAdapter(source),
+  nimegami: (source) => new NimegamiAdapter(source),
+  miruro: (source) => new MiruroAdapter(source),
+  anipm: (source) => new AniPmAdapter(source),
+  megaplay: (source) => new MegaPlayAdapter(source),
+  "anime-doc": (source) => new AnimeDocAdapter(source),
+  anivexa: (source) => new AnivexaAdapter(source),
+  rules: (source) => new RuleBasedAdapter(source),
+};
+
+export function createSourceAdapters(
+  sources: readonly AnimeSourceConfig[] = getEnabledSources()
+): StreamAdapter[] {
+  const built: StreamAdapter[] = [];
+  for (const plan of buildSourceAdapterPlans(sources)) {
+    const factory = ADAPTER_FACTORIES[plan.kind];
+    if (!factory) continue;
+    built.push(factory(plan.source));
+  }
+  return built.sort((a, b) => a.priority - b.priority);
+}
+
+const adapters: StreamAdapter[] = createSourceAdapters();
+
+/** Konfigurasi untuk adapter yang sedang aktif, dicari lewat namanya. */
+function findConfigForAdapter(adapter: StreamAdapter): AnimeSourceConfig | undefined {
+  return ANIME_SOURCE_CONFIG.find(
+    (source) => source.enabled && source.name === adapter.name
+  );
+}
 
 
 const resolverCache = new Map<string, { data: StreamResolverResult; at: number }>();
@@ -1911,25 +2009,9 @@ function isSourceEpisodeCountCompatible(
 }
 
 function findAdapterByCode(code: string): StreamAdapter | undefined {
-  const name =
-    code === "O"
-      ? "Otakudesu"
-      : code === "S"
-      ? "Samehadaku"
-      : code === "N"
-      ? "Nimegami"
-      : code === "M"
-      ? "Miruro"
-      : code === "P"
-      ? "AniPm"
-      : code === "G"
-      ? "MegaPlay"
-      : code === "X"
-      ? "Anivexa"
-      : code === "D" || code === "A"
-      ? "AnimeDoc"
-      : "";
-  return adapters.find((a) => a.name === name);
+  const config = findSourceByCode(code);
+  if (!config) return undefined;
+  return adapters.find((a) => a.name === config.name);
 }
 
 interface CollectedSource {
@@ -2079,36 +2161,35 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   const sourceTasks: Promise<CollectedSource | null>[] = [];
 
   for (const adapter of adapters) {
+    const sourceConfig = findConfigForAdapter(adapter);
+    const strategy = sourceConfig?.match ?? "search";
     let task: Promise<CollectedSource | null> | null = null;
 
     if (verifiedPlan && verifiedPlan.adapter.name === adapter.name) {
       task = resolveViaAdapter(adapter, verifiedPlan.url, verifiedPlan.sourceTitle, verifiedPlan.score);
-    } else if (adapter.name === "Miruro" && options.animeId) {
-      // ID AniList eksak: identitas anime sudah pasti.
-      task = resolveViaAdapter(adapter, String(options.animeId), options.title, 1);
-    } else if (adapter.name === "AniPm" && (options.animeId || options.malId)) {
-      const ids = options.animeId
-        ? [String(options.animeId), ...(options.malId ? [`mal-${options.malId}`] : [])]
-        : [`mal-${options.malId}`];
-      task = (async () => {
-        for (const id of ids) {
-          const found = await resolveViaAdapter(adapter, id, options.title, 1);
-          if (found) return found;
-        }
-        return null;
-      })();
-    } else if (adapter.name === "MegaPlay" && (options.animeId || options.malId)) {
-      const ids = options.animeId
-        ? [`ani:${options.animeId}`, ...(options.malId ? [`mal:${options.malId}`] : [])]
-        : [`mal:${options.malId}`];
-      task = (async () => {
-        for (const id of ids) {
-          const found = await resolveViaAdapter(adapter, id, options.title, 1);
-          if (found) return found;
-        }
-        return null;
-      })();
-    } else if (adapter.name === "Otakudesu" || adapter.name === "Samehadaku" || adapter.name === "Nimegami") {
+    } else if (strategy === "verified") {
+      // Sumber ini hanya dipakai lewat peta sumber terverifikasi.
+      task = null;
+    } else if (strategy === "anilist" || strategy === "mal" || strategy === "anilist-or-mal") {
+      const ids: string[] = [];
+      if (sourceConfig && options.animeId && strategy !== "mal") {
+        const formatted = formatSourceId(sourceConfig, "anilist", options.animeId);
+        if (formatted) ids.push(formatted);
+      }
+      if (sourceConfig && options.malId && strategy !== "anilist") {
+        const formatted = formatSourceId(sourceConfig, "mal", options.malId);
+        if (formatted) ids.push(formatted);
+      }
+      if (ids.length > 0) {
+        task = (async () => {
+          for (const id of ids) {
+            const found = await resolveViaAdapter(adapter, id, options.title, 1);
+            if (found) return found;
+          }
+          return null;
+        })();
+      }
+    } else if (strategy === "index") {
       task = (async () => {
         if (!skipTitleMatchedSources) {
           const indexed = await indexPromise;
@@ -2170,60 +2251,36 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   // berisi URL rusak yang nanti tersaring isValidStreamUrl).
   const hasValidCandidate = allCandidates.some((candidate) => isValidStreamUrl(candidate.url));
   if (!hasValidCandidate && (options.animeId || options.malId)) {
-    const anipmBase = envBaseUrl("ANIPM_BASE_URL", "https://ani.pm");
-    const anipmBasePath = options.animeId
-      ? `${anipmBase}/embed/ani/${options.animeId}/${options.episode}`
-      : `${anipmBase}/embed/mal/${options.malId}/${options.episode}`;
-    allCandidates.push(
-      {
-        id: "anipm-embed-sub",
-        label: "AniPm Embed (sub)",
-        type: "embed",
-        url: `${anipmBasePath}/sub`,
-        quality: "720p",
-        isSubId: true,
-        hasAds: true,
-        serverGroup: "AniPm",
-      },
-      {
-        id: "anipm-embed-dub",
-        label: "AniPm Embed (dub)",
-        type: "embed",
-        url: `${anipmBasePath}/dub`,
-        quality: "720p",
-        isSubId: false,
-        hasAds: true,
-        serverGroup: "AniPm",
+    // Embed cadangan hanya dari sumber yang punya `embedPath` di konfigurasi.
+    const idKind = options.animeId ? "anilist" : "mal";
+    const idValue = options.animeId ?? options.malId;
+    let added = 0;
+    for (const source of getEnabledSources()) {
+      if (!source.embedPath) continue;
+      const base = resolveSourceBaseUrl(source);
+      if (!base) continue;
+      const path = fillSourceTemplate(source.embedPath[idKind], {
+        id: idValue ?? "",
+        episode: options.episode,
+      });
+      for (const sub of ["sub", "dub"] as const) {
+        allCandidates.push({
+          id: `${source.id}-embed-${sub}`,
+          label: `${source.name} Embed (${sub})`,
+          type: "embed",
+          url: `${base}${path}/${sub}`,
+          quality: "720p",
+          isSubId: sub === "sub",
+          hasAds: true,
+          serverGroup: source.name,
+        });
+        added += 1;
       }
-    );
-    const megaBase = envBaseUrl("MEGAPLAY_BASE_URL", "https://megaplay.buzz");
-    const megaBasePath = options.animeId
-      ? `${megaBase}/stream/ani/${options.animeId}/${options.episode}`
-      : `${megaBase}/stream/mal/${options.malId}/${options.episode}`;
-    allCandidates.push(
-      {
-        id: "megaplay-embed-sub",
-        label: "MegaPlay Embed (sub)",
-        type: "embed",
-        url: `${megaBasePath}/sub`,
-        quality: "720p",
-        isSubId: true,
-        hasAds: true,
-        serverGroup: "MegaPlay",
-      },
-      {
-        id: "megaplay-embed-dub",
-        label: "MegaPlay Embed (dub)",
-        type: "embed",
-        url: `${megaBasePath}/dub`,
-        quality: "720p",
-        isSubId: false,
-        hasAds: true,
-        serverGroup: "MegaPlay",
-      }
-    );
-    matchedTitle = options.title;
-    matchScore = 1;
+    }
+    if (added > 0) {
+      matchedTitle = options.title;
+      matchScore = 1;
+    }
   }
 
   const typePriority: Record<StreamType, number> = {

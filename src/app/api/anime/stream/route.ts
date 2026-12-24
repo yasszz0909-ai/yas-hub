@@ -10,6 +10,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveAnimeStream } from "@/lib/anime-stream/resolver";
 import { enforceRateLimit } from "@/lib/api-utils";
 import { ANIME_STREAM_RATE_LIMIT } from "@/lib/rate-limit";
+import { expandTitleVariants } from "@/lib/anime-stream/title-normalizer";
+import { recordMatchFailure } from "@/lib/anime-stream/match-failures";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -53,6 +55,11 @@ export async function GET(request: NextRequest) {
       ...(titlesRaw ? titlesRaw.split("|").map((v) => v.trim()) : []),
     ].filter(Boolean);
 
+    // Perluas judul dengan kamus romaji/Inggris/sinonim sebelum mencocokkan.
+    const expandedTitles = expandTitleVariants([title.trim(), ...titles], 8).filter(
+      (value) => value.toLowerCase() !== title.trim().toLowerCase()
+    );
+
     const result = await resolveAnimeStream({
       title: title.trim(),
       episode,
@@ -63,8 +70,18 @@ export async function GET(request: NextRequest) {
           ? totalEpisodes
           : undefined,
       format,
-      titles: titles.length > 0 ? titles : undefined,
+      titles: expandedTitles.length > 0 ? expandedTitles : undefined,
     });
+
+    if (!Array.isArray(result.sources) || result.sources.length === 0) {
+      recordMatchFailure({
+        title: title.trim(),
+        episode,
+        animeId: Number.isFinite(animeId) ? animeId : undefined,
+        malId: Number.isFinite(malId) ? malId : undefined,
+        reason: "Tidak ada sumber yang cocok untuk judul/episode ini.",
+      });
+    }
 
     return NextResponse.json(result, {
       headers: {

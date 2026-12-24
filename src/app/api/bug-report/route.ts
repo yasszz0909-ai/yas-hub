@@ -7,6 +7,7 @@ import {
   readSafeJsonBody,
 } from "@/lib/api-utils";
 import { USER_MUTATION_RATE_LIMIT } from "@/lib/rate-limit";
+import { sendAdminWebhook } from "@/lib/admin-webhooks";
 
 export async function POST(request: NextRequest) {
   try {
@@ -60,6 +61,11 @@ export async function POST(request: NextRequest) {
           { status: 500 }
         );
       }
+      await sendAdminWebhook("bug_report.created", {
+        title: title.slice(0, 200),
+        hasUser: Boolean(user?.id),
+        url: body.url?.slice(0, 500) ?? null,
+      });
       return NextResponse.json({ ok: true, received: true, stored: true });
     } catch {
       return NextResponse.json({ ok: true, received: true, stored: false });

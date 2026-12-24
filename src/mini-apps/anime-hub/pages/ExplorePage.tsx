@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Calendar, Clock, Globe, Play, Sparkles, TrendingUp, Tv } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, Calendar, Clock, Globe, Play, RotateCcw, Sparkles, TrendingUp, Tv } from "lucide-react";
 import AnimeCard from "../components/AnimeCard";
 import AnimeFilters from "../components/AnimeFilters";
 import AnimeSearch from "../components/AnimeSearch";
@@ -25,11 +25,21 @@ import { loadResumeEntries } from "../services/resume-storage";
 import { searchArchiveAnime, type ArchiveAnime } from "../providers/streaming/internet-archive";
 import type { Anime, AnimeDetail, AnimeListFilters, MetadataProvider, PlayableAnime } from "../types";
 import { appendUniqueAnime } from "../services/metadata-merge";
+import {
+  SEARCH_DEBOUNCE_MS,
+  addRecentSearch,
+  clearRecentSearches,
+  readRecentSearches,
+} from "../utils/search";
 
 interface ExplorePageProps {
   onSelectAnime: (anime: Anime) => void;
   onWatch?: (anime: AnimeDetail, playable?: PlayableAnime) => void;
   onOpenSeason?: () => void;
+  /** Kata kunci awal dari URL (?q=...). */
+  initialQuery?: string;
+  /** Dipanggil saat kata kunci yang aktif berubah, untuk sinkronisasi URL. */
+  onQueryChange?: (query: string) => void;
 }
 
 type CatalogState = {
@@ -80,9 +90,25 @@ function SectionError({ message, onRetry }: { message: string; onRetry: () => vo
   );
 }
 
-export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: ExplorePageProps) {
-  const [queryInput, setQueryInput] = useState("");
-  const debouncedQuery = useDebouncedValue(queryInput, 450);
+export default function ExplorePage({
+  onSelectAnime,
+  onWatch,
+  onOpenSeason,
+  initialQuery = "",
+  onQueryChange,
+}: ExplorePageProps) {
+  const [queryInput, setQueryInput] = useState(initialQuery);
+  const [submittedQuery, setSubmittedQuery] = useState(initialQuery);
+  const debouncedInput = useDebouncedValue(queryInput, SEARCH_DEBOUNCE_MS);
+  // Input kosong langsung diproses. Enter atau pilih saran langsung mencari tanpa menunggu debounce.
+  const debouncedQuery =
+    queryInput.trim() === ""
+      ? ""
+      : submittedQuery === queryInput
+        ? queryInput
+        : debouncedInput;
+  const activeQuery = debouncedQuery.trim();
+  const searchMode = queryInput.trim() !== "";
   const [filters, setFilters] = useState<AnimeListFilters>({ genre: "", status: "", year: "" });
   const [listKind, setListKind] = useState<ListKind>("trending");
   const [streamingOnly, setStreamingOnly] = useState(false);
@@ -99,16 +125,75 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
   });
   const [reloadToken, setReloadToken] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [titleLanguage, setTitleLanguage] = useState<"romaji" | "english">("romaji");
+  const [popular, setPopular] = useState<
+    Array<{ anime_id: number; provider: string; title: string; views: number }>
+  >([]);
+  const requestSeq = useRef(0);
 
   const hasActiveFilters = Boolean(
-    debouncedQuery.trim() || filters.genre || filters.status || filters.year || streamingOnly
+    activeQuery || filters.genre || filters.status || filters.year || streamingOnly
   );
 
+  useEffect(() => {
+    setRecent(readRecentSearches());
+    try {
+      const stored = window.localStorage.getItem("anime-hub:title-language:v1");
+      if (stored === "english" || stored === "romaji") setTitleLanguage(stored);
+    } catch {
+      // Abaikan penyimpanan yang diblokir.
+    }
+    fetch("/api/anime-hub/popular?limit=10", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { data: [] }))
+      .then((payload: { data?: typeof popular }) => setPopular(payload.data ?? []))
+      .catch(() => {});
+  }, []);
+
+  const handleTitleLanguage = useCallback((next: "romaji" | "english") => {
+    setTitleLanguage(next);
+    try {
+      window.localStorage.setItem("anime-hub:title-language:v1", next);
+    } catch {
+      // Abaikan penyimpanan yang diblokir.
+    }
+  }, []);
+
+  const handleQuerySubmit = useCallback((next: string) => {
+    setQueryInput(next);
+    setSubmittedQuery(next);
+  }, []);
+
+  const handleClearRecent = useCallback(() => {
+    clearRecentSearches();
+    setRecent([]);
+  }, []);
+
+  const handleResetAll = useCallback(() => {
+    setQueryInput("");
+    setSubmittedQuery("");
+    setFilters({ genre: "", status: "", year: "" });
+    setStreamingOnly(false);
+  }, []);
+
+  useEffect(() => {
+    onQueryChange?.(activeQuery);
+  }, [activeQuery, onQueryChange]);
+
   const fetchCatalog = useCallback(async (page: number, append: boolean) => {
+    const seq = ++requestSeq.current;
     let result: AnimeListResult;
     try {
-      if (append) setLoadingMore(true);
-      const q = debouncedQuery.trim();
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setSearching(true);
+        setCatalog((prev) =>
+          prev.status === "error" ? { ...prev, status: "loading", error: undefined } : prev
+        );
+      }
+      const q = activeQuery;
 
       // Mode hanya streaming: pakai endpoint yang memindai katalog AniList dan
       // hanya mengembalikan judul yang cocok dengan sumber Sub Indo aktif.
@@ -127,6 +212,8 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
           nextPage: number;
           hasNextPage: boolean;
         };
+        if (seq !== requestSeq.current) return;
+        if (!append && q) setRecent(addRecentSearch(q));
         setCatalog((prev) => ({
           status: "ready",
           items: append ? appendUniqueAnime(prev.items, data.items) : data.items,
@@ -169,6 +256,8 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
       }
 
       const items = result.items;
+      if (seq !== requestSeq.current) return;
+      if (!append && q) setRecent(addRecentSearch(q));
       setCatalog((prev) => ({
         status: "ready",
         items: append ? appendUniqueAnime(prev.items, items) : items,
@@ -179,6 +268,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
           : (result.sources ?? [result.source]),
       }));
     } catch (error) {
+      if (seq !== requestSeq.current) return;
       if (append) {
         setCatalog((prev) => ({ ...prev, status: "ready" }));
       } else {
@@ -192,13 +282,20 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
         }));
       }
     } finally {
-      if (append) setLoadingMore(false);
+      if (seq === requestSeq.current) {
+        if (append) {
+          setLoadingMore(false);
+        } else {
+          setSearching(false);
+          setLoadingMore(false);
+        }
+      }
     }
-  }, [listKind, streamingOnly, debouncedQuery, filters.genre, filters.status, filters.year]);
+  }, [listKind, streamingOnly, activeQuery, filters.genre, filters.status, filters.year]);
 
   useEffect(() => {
     void fetchCatalog(1, false);
-  }, [listKind, streamingOnly, debouncedQuery, filters.genre, filters.status, filters.year, fetchCatalog]);
+  }, [listKind, streamingOnly, activeQuery, filters.genre, filters.status, filters.year, fetchCatalog]);
 
   const loadMore = useCallback(() => {
     if (!catalog.hasNextPage || loadingMore) return;
@@ -244,7 +341,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
   return (
     <div className="space-y-8">
       {/* Hero / banner trending di bagian atas */}
-      {catalog.status === "ready" && heroAnime && (
+      {catalog.status === "ready" && heroAnime && !searchMode && !searching && (
         <section
           aria-labelledby="anime-hero-heading"
           className="relative flex min-h-[240px] overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] sm:min-h-[320px]"
@@ -285,7 +382,14 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
       {/* Search + filters + streaming toggle */}
       <section aria-label="Pencarian dan filter katalog anime" className="space-y-3">
         <div className="grid gap-3 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-end">
-          <AnimeSearch value={queryInput} onChange={setQueryInput} />
+          <AnimeSearch
+            value={queryInput}
+            onChange={setQueryInput}
+            onSubmit={handleQuerySubmit}
+            searching={searching}
+            recent={recent}
+            onClearRecent={handleClearRecent}
+          />
           <AnimeFilters
             filters={filters}
             onChange={setFilters}
@@ -293,6 +397,17 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
           />
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className="flex items-center gap-2 text-xs text-[var(--yh-text-secondary)]">
+            Bahasa judul:
+            <select
+              value={titleLanguage}
+              onChange={(event) => handleTitleLanguage(event.target.value as "romaji" | "english")}
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
+            >
+              <option value="romaji">Romaji</option>
+              <option value="english">Inggris</option>
+            </select>
+          </label>
           <label className="flex items-center gap-2 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -304,13 +419,61 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
               Hanya streaming tersedia
             </span>
           </label>
-          {queryInput.trim() && queryInput !== debouncedQuery && (
-            <p className="text-xs text-[var(--yh-text-muted)]" role="status">
-              Mencari setelah Anda berhenti mengetik…
-            </p>
-          )}
         </div>
+        <p role="status" aria-live="polite" className="min-h-[1rem] text-xs text-[var(--yh-text-muted)]">
+          {searching && activeQuery
+            ? `Mencari "${activeQuery}"…`
+            : searching && (filters.genre || filters.status || filters.year || streamingOnly)
+              ? "Memuat hasil filter…"
+              : catalog.status === "ready" && activeQuery
+                ? `${visibleItems.length} hasil untuk "${activeQuery}"`
+                : ""}
+        </p>
+        {searching && catalog.status === "ready" && (
+          <div
+            role="progressbar"
+            aria-label="Memuat hasil"
+            className="h-1 w-full overflow-hidden rounded-full bg-[var(--yh-bg-muted)]"
+          >
+            <div className="search-progress-bar h-full w-1/3 rounded-full bg-[var(--yh-accent)]" />
+          </div>
+        )}
       </section>
+
+      {/* Statistik tontonan agregat anonim */}
+      {popular.length > 0 && (
+        <section aria-labelledby="popular-week-heading" className="space-y-2">
+          <h2
+            id="popular-week-heading"
+            className="flex items-center gap-2 text-base font-semibold text-[var(--yh-text-primary)]"
+          >
+            <TrendingUp className="h-4 w-4 text-[var(--yh-accent-text)]" aria-hidden="true" />
+            Populer minggu ini
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {popular.slice(0, 8).map((item) => (
+              <button
+                key={`${item.provider}:${item.anime_id}`}
+                type="button"
+                onClick={() =>
+                  onSelectAnime({
+                    id: item.anime_id,
+                    provider: item.provider as MetadataProvider,
+                    title: item.title,
+                    synonyms: [],
+                    genres: [],
+                    status: "unknown",
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-pill)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+              >
+                {item.title || `#${item.anime_id}`}
+                <span className="text-[10px] text-[var(--yh-text-muted)]">{item.views} tonton</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Continue Watching */}
       {lib.user && continueWatching.length > 0 && (
@@ -398,9 +561,14 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
       <PersonalRecommendations onSelectAnime={onSelectAnime} limit={10} />
 
       {catalog.status === "loading" && (
-        <section aria-label="Memuat katalog" className="space-y-4">
-          <div className="h-56 animate-pulse rounded-[var(--yh-radius-card)] bg-[var(--yh-bg-muted)]/70 sm:h-72" />
-          <AnimeSkeleton count={8} />
+        <section
+          aria-label={searchMode || hasActiveFilters ? "Mencari anime" : "Memuat katalog"}
+          className="space-y-4"
+        >
+          {!searchMode && !hasActiveFilters && (
+            <div className="h-56 animate-pulse rounded-[var(--yh-radius-card)] bg-[var(--yh-bg-muted)]/70 sm:h-72" />
+          )}
+          <AnimeSkeleton count={searchMode || hasActiveFilters ? 12 : 8} />
         </section>
       )}
 
@@ -408,21 +576,43 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
         <SectionError message={catalog.error || "Gagal memuat metadata."} onRetry={retry} />
       )}
 
-      {catalog.status === "ready" && visibleItems.length === 0 && (
+      {catalog.status === "ready" && !searching && visibleItems.length === 0 && (
         <div className="rounded-[var(--yh-radius-card)] border border-dashed border-[var(--yh-border-strong)] p-8 text-center">
           <p className="text-sm font-medium text-[var(--yh-text-primary)]">
-            Belum ada anime yang cocok dengan pencarian atau filter ini.
+            {activeQuery
+              ? `Tidak ada anime yang cocok dengan "${activeQuery}".`
+              : "Belum ada anime yang cocok dengan pencarian atau filter ini."}
           </p>
+          {activeQuery && (
+            <p className="mt-1 text-xs text-[var(--yh-text-secondary)]">
+              Periksa ejaan atau coba kata kunci lain. Judul Jepang dan Inggris juga bisa dicari.
+            </p>
+          )}
           {streamingOnly && (
             <p className="mt-1 text-xs text-[var(--yh-text-secondary)]">
               Coba nonaktifkan &quot;Hanya streaming tersedia&quot; untuk melihat semua katalog.
             </p>
           )}
+          {(activeQuery || filters.genre || filters.status || filters.year || streamingOnly) && (
+            <button
+              type="button"
+              onClick={handleResetAll}
+              className="mt-4 inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Hapus Semua Filter
+            </button>
+          )}
         </div>
       )}
 
       {catalog.status === "ready" && visibleItems.length > 0 && (
-        <>
+        <div
+          aria-busy={searching}
+          className={`space-y-4 transition-opacity duration-200 ${
+            searching ? "pointer-events-none opacity-50" : "opacity-100"
+          }`}
+        >
           {/* List tabs */}
           <section aria-labelledby="anime-catalog-heading" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -431,7 +621,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
                 className="flex items-center gap-2 text-lg font-semibold text-[var(--yh-text-primary)]"
               >
                 <TrendingUp className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
-                Katalog Anime
+                {activeQuery ? "Hasil Pencarian" : "Katalog Anime"}
               </h2>
             </div>
 
@@ -482,6 +672,8 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
                     key={`${anime.provider}:${anime.id}`}
                     anime={anime}
                     onSelect={onSelectAnime}
+                    query={activeQuery || undefined}
+                    titleLanguage={titleLanguage}
                   />
                 ))}
               </div>
@@ -512,7 +704,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
               </div>
             )}
           </section>
-        </>
+        </div>
       )}
 
       {/* Free legal streaming (Internet Archive) */}

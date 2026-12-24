@@ -11,14 +11,60 @@ import MiniAppChangelog from "@/components/mini-apps/MiniAppChangelog"
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<Metadata> {
   const { slug } = await params
   const app = await getDynamicMiniAppBySlug(slug)
+  if (!app) {
+    return {
+      title: "Mini-app Tidak Ditemukan",
+      description: "Mini-app yang Anda cari tidak tersedia.",
+    }
+  }
+
+  const query = await searchParams
+  const titleParam = typeof query.t === "string" ? query.t.trim() : ""
+  const isWatch = slug === "anime-hub" && query.view === "watch"
+
+  if (isWatch) {
+    const title = titleParam
+      ? `${titleParam} — Tonton di AnimeHub`
+      : "Tonton Anime di AnimeHub"
+    const description = titleParam
+      ? `Streaming ${titleParam} sub Indo di AnimeHub Yas-Hub. Pilih server, kualitas, dan lanjutkan dari episode terakhir.`
+      : "Streaming anime sub Indo di AnimeHub Yas-Hub dengan banyak sumber dan pemutar cepat."
+    const ogImage = `/api/og/anime?title=${encodeURIComponent(titleParam || "AnimeHub")}`
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        type: "video.other",
+        siteName: "Yas-Hub",
+        images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [ogImage],
+      },
+    }
+  }
+
   return {
-    title: app ? app.name : "Mini-app Tidak Ditemukan",
-    description: app ? app.description : "Mini-app yang Anda cari tidak tersedia.",
+    title: app.name,
+    description: app.description,
+    openGraph: {
+      title: `${app.name} — Yas-Hub`,
+      description: app.description,
+      type: "website",
+      siteName: "Yas-Hub",
+    },
   }
 }
 

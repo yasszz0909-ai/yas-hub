@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Search, Trash2 } from "lucide-react"
 import { useAuth } from "@/app/providers"
 import StoryStrip from "@/components/dashboard/StoryStrip"
+import WelcomeTour from "@/components/onboarding/WelcomeTour"
 
 export default function DashboardClientShell({
   activeCount,
@@ -48,6 +49,7 @@ export default function DashboardClientShell({
 
   return (
     <div className="space-y-6">
+      <WelcomeTour />
       <header className="relative isolate py-2">
         <div
           aria-hidden="true"

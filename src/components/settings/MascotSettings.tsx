@@ -3,15 +3,28 @@
 import { useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import {
+  MASCOT_SIZES,
   MASCOT_POSITION_RESET_EVENT,
   MASCOT_SETTINGS_EVENT,
   POSITION_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
   parseMascotSettings,
+  type MascotSize,
   type MascotSettings as MascotSettingsValue,
 } from "@/components/mascot/mascot-helpers";
 
-const DEFAULTS: MascotSettingsValue = { hidden: false, muted: false, chatter: true };
+const DEFAULTS: MascotSettingsValue = {
+  hidden: false,
+  muted: false,
+  chatter: true,
+  size: "medium",
+};
+
+const SIZE_LABELS: Record<MascotSize, string> = {
+  small: "Kecil",
+  medium: "Sedang",
+  large: "Besar",
+};
 
 const toggleRowClass =
   "flex cursor-pointer items-start gap-3 rounded-[var(--yh-radius-control)] border p-3.5 transition-colors";
@@ -155,6 +168,29 @@ export default function MascotSettings() {
             </span>
           </span>
         </label>
+      </div>
+
+      <div className="mt-4">
+        <p className="mb-2 text-sm font-medium text-[var(--yh-text-primary)]">
+          Ukuran maskot
+        </p>
+        <div role="group" aria-label="Ukuran maskot" className="inline-flex rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] p-1">
+          {MASCOT_SIZES.map((size) => (
+            <button
+              key={size}
+              type="button"
+              aria-pressed={settings.size === size}
+              onClick={() => update({ size })}
+              className={`rounded-[var(--yh-radius-control)] px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)] ${
+                settings.size === size
+                  ? "bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)]"
+                  : "text-[var(--yh-text-secondary)] hover:text-[var(--yh-text-primary)]"
+              }`}
+            >
+              {SIZE_LABELS[size]}
+            </button>
+          ))}
+        </div>
       </div>
 
       <button

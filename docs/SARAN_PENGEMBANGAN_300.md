@@ -16,24 +16,23 @@ Dokumen ini berisi 300 ide yang dikelompokkan per area. Setiap ide berdiri sendi
 10. Tambah cache layer untuk katalog publik dengan invalidasi otomatis saat manifest berubah.
 11. Tambah dukungan multi-bahasa (Indonesia dan Inggris) dengan pemilih bahasa di pengaturan.
 12. Tambah format tanggal, angka, dan mata uang yang mengikuti locale pengguna.
-13. Tambah mode pemeliharaan yang menampilkan jadwal selesai dan notifikasi ke pengguna.
-14. Tambah halaman `/admin/kesehatan` untuk memantau error rate, query lambat, dan ukuran bundel.
-15. Tambah integrasi Sentry source map agar stack trace produksi terbaca.
-16. Tambah skrip migrasi database yang idempoten dan tercatat di tabel `schema_migrations`.
-17. Tambah backup otomatis harian untuk tabel favorit, pengumuman, dan status mini-app.
-18. Tambah halaman `/admin/migrasi` yang menampilkan status migrasi tanpa akses SQL Editor.
-19. Tambah dukungan PWA share target agar pengguna bisa mengirim file/teks langsung ke mini-app.
-20. Tambah pintasan PWA (app shortcuts) ke AnimeHub, Favorit, dan Pengaturan.
-21. Tambah halaman offline yang menampilkan konten terakhir yang tersimpan dan tombol coba lagi.
-22. Tambah strategi caching Service Worker per rute (network-first untuk dinamis, cache-first untuk aset).
-23. Tambah tombol "Perbarui aplikasi" saat Service Worker baru menunggu aktivasi.
-24. Tambah log perubahan basis data (data diff) di Admin Center untuk audit perubahan konten.
-25. Tambah peran admin bertingkat (super admin, moderator, analis) dengan izin berbeda.
-26. Tambah sesi login perangkat yang bisa dilihat dan dicabut dari halaman `/akun`.
-27. Tambah batas ukuran unggahan dan validasi tipe file di satu modul bersama untuk semua API.
-28. Tambah wrapper `fetch` bersama dengan timeout, retry, dan penanganan error yang seragam.
-29. Tambah pengujian kontrak untuk API (`/api/*`) agar perubahan bentuk respons cepat ketahuan.
-30. Tambah dokumentasi arsitektur singkat (diagram alur Auth, mini-app, dan data) di `/developer`.
+13. Tambah halaman `/admin/kesehatan` untuk memantau error rate, query lambat, dan ukuran bundel.
+14. Tambah integrasi Sentry source map agar stack trace produksi terbaca.
+15. Tambah skrip migrasi database yang idempoten dan tercatat di tabel `schema_migrations`.
+16. Tambah backup otomatis harian untuk tabel favorit, pengumuman, dan status mini-app.
+17. Tambah halaman `/admin/migrasi` yang menampilkan status migrasi tanpa akses SQL Editor.
+18. Tambah dukungan PWA share target agar pengguna bisa mengirim file/teks langsung ke mini-app.
+19. Tambah pintasan PWA (app shortcuts) ke AnimeHub, Favorit, dan Pengaturan.
+20. Tambah halaman offline yang menampilkan konten terakhir yang tersimpan dan tombol coba lagi.
+21. Tambah strategi caching Service Worker per rute (network-first untuk dinamis, cache-first untuk aset).
+22. Tambah tombol "Perbarui aplikasi" saat Service Worker baru menunggu aktivasi.
+23. Tambah log perubahan basis data (data diff) di Admin Center untuk audit perubahan konten.
+24. Tambah peran admin bertingkat (super admin, moderator, analis) dengan izin berbeda.
+25. Tambah sesi login perangkat yang bisa dilihat dan dicabut dari halaman `/akun`.
+26. Tambah batas ukuran unggahan dan validasi tipe file di satu modul bersama untuk semua API.
+27. Tambah wrapper `fetch` bersama dengan timeout, retry, dan penanganan error yang seragam.
+28. Tambah pengujian kontrak untuk API (`/api/*`) agar perubahan bentuk respons cepat ketahuan.
+29. Tambah dokumentasi arsitektur singkat (diagram alur Auth, mini-app, dan data) di `/developer`.
 
 ## B. Pengalaman Pengguna dan UI/UX (31–60)
 
@@ -93,13 +92,12 @@ Dokumen ini berisi 300 ide yang dikelompokkan per area. Setiap ide berdiri sendi
 81. Tambah catatan pribadi per judul (tersimpan lokal).
 82. Tambah penilaian bintang pribadi per judul.
 83. Tambah pemilih episode yang lebih ringkas (lompat ke episode) di halaman tonton.
-84. Tambah tombol episode berikutnya otomatis setelah hitung mundur singkat.
-85. Tambah mode maraton dengan daftar putar episode berurutan.
-86. Tambah pengaturan kecepatan pemutaran yang diingat per pengguna.
-87. Tambah pintasan keyboard di pemutar (spasi, panah kiri/kanan, F, M).
-88. Tambah kontrol volume dan tombol bisukan yang diingat.
-89. Tambah tombol Picture-in-Picture di pemutar.
-90. Tambah penanda waktu (timestamp) pribadi di episode untuk kembali ke momen tertentu.
+84. Tambah mode maraton dengan daftar putar episode berurutan.
+85. Tambah pengaturan kecepatan pemutaran yang diingat per pengguna.
+86. Tambah pintasan keyboard di pemutar (spasi, panah kiri/kanan, F, M).
+87. Tambah kontrol volume dan tombol bisukan yang diingat.
+88. Tambah tombol Picture-in-Picture di pemutar.
+89. Tambah penanda waktu (timestamp) pribadi di episode untuk kembali ke momen tertentu.
 
 ## D. AnimeHub — Data, Integrasi, dan Pemutar (91–120)
 

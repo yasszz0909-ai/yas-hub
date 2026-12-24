@@ -3,6 +3,7 @@ import { cookies } from "next/headers"
 import { NextResponse, type NextRequest } from "next/server"
 import { isSupabaseConfigured } from "@/lib/supabase/client"
 import { getSafeRedirectPath } from "@/lib/redirect"
+import { sendAdminWebhook } from "@/lib/admin-webhooks"
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
@@ -48,6 +49,23 @@ export async function GET(request: NextRequest) {
 
   const safeNext = getSafeRedirectPath(next, request.nextUrl.origin)
   const redirectUrl = new URL(safeNext, request.nextUrl.origin)
+
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (user?.created_at) {
+      const ageMs = Date.now() - new Date(user.created_at).getTime()
+      if (ageMs >= 0 && ageMs < 10 * 60 * 1000) {
+        await sendAdminWebhook("user.created", {
+          userId: user.id,
+          provider: user.app_metadata?.provider ?? "google",
+        })
+      }
+    }
+  } catch {
+    // Kegagalan webhook tidak boleh menggagalkan login.
+  }
 
   const response = NextResponse.redirect(redirectUrl)
   pendingCookies.forEach(({ name, value, options }) => {

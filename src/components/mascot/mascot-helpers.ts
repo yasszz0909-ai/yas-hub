@@ -17,10 +17,22 @@ export interface Position {
   y: number;
 }
 
+export type MascotSize = "small" | "medium" | "large";
+
+export const MASCOT_SIZES: readonly MascotSize[] = ["small", "medium", "large"];
+
+/** Faktor skala visual maskot untuk tiap ukuran. */
+export const MASCOT_SIZE_SCALE: Record<MascotSize, number> = {
+  small: 0.75,
+  medium: 1,
+  large: 1.3,
+};
+
 export interface MascotSettings {
   hidden: boolean;
   muted: boolean;
   chatter: boolean;
+  size: MascotSize;
 }
 
 export type ReleaseGesture = "drag" | "double-tap" | "tap" | "none";
@@ -111,7 +123,12 @@ export function parseStoredPosition(raw: string | null): Position | null {
 }
 
 export function parseMascotSettings(raw: string | null): MascotSettings {
-  const defaults: MascotSettings = { hidden: false, muted: false, chatter: true };
+  const defaults: MascotSettings = {
+    hidden: false,
+    muted: false,
+    chatter: true,
+    size: "medium",
+  };
   if (!raw) return defaults;
   try {
     const parsed = JSON.parse(raw) as Partial<MascotSettings> | null;
@@ -120,6 +137,10 @@ export function parseMascotSettings(raw: string | null): MascotSettings {
       hidden: parsed.hidden === true,
       muted: parsed.muted === true,
       chatter: parsed.chatter !== false,
+      size:
+        parsed.size === "small" || parsed.size === "large" || parsed.size === "medium"
+          ? parsed.size
+          : "medium",
     };
   } catch {
     return defaults;

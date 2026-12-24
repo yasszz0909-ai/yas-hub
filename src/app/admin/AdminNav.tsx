@@ -10,6 +10,7 @@ const ADMIN_NAV_ITEMS = [
   { href: "/admin/submissions", label: "Submissions", exact: false },
   { href: "/admin/announcements", label: "Announcements", exact: false },
   { href: "/admin/users", label: "Users", exact: false },
+  { href: "/admin/anime", label: "AnimeHub", exact: false },
   { href: "/admin/monitoring", label: "Monitoring", exact: false },
   { href: "/admin/audit-logs", label: "Audit Logs", exact: false },
 ] as const;

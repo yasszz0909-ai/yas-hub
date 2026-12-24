@@ -8,6 +8,7 @@ import {
   DRAG_THRESHOLD,
   LONG_PRESS_MS,
   MASCOT_HEIGHT,
+  MASCOT_SIZE_SCALE,
   MASCOT_POSITION_RESET_EVENT,
   MASCOT_SETTINGS_EVENT,
   MASCOT_WIDTH,
@@ -55,6 +56,38 @@ const CHATTER_MESSAGES = [
   "Ketuk dua kali aku untuk kejutan~",
   "Geser aku ke mana saja!",
 ];
+
+/** Pesan obrolan sesuai halaman yang sedang dibuka. */
+function getContextualChatter(pathname: string): readonly string[] {
+  if (pathname.startsWith("/pengaturan")) {
+    return [
+      "Atur tampilan sesuai selera, ya~",
+      "Ukuran maskot bisa diubah di sini!",
+      "Coba gaya lain, siapa tahu cocok~",
+    ];
+  }
+  if (pathname.includes("/apps/anime-hub")) {
+    return [
+      "Tekan putar dan nikmati episodenya~",
+      "Kalau server macet, coba server lain ya.",
+      "Jangan lupa lanjutkan tontonan!" ,
+    ];
+  }
+  if (pathname.startsWith("/favorit")) {
+    return [
+      "Favoritmu tersimpan rapi di sini~",
+      "Hapus favorit? Tenang, bisa diurungkan.",
+    ];
+  }
+  if (pathname === "/") {
+    return [
+      "Selamat datang kembali!",
+      "Mau mulai dari MiniApp mana hari ini?",
+      "Klik pencarian untuk menemukan MiniApp.",
+    ];
+  }
+  return CHATTER_MESSAGES;
+}
 
 let widgetInitialized = false;
 let headPatched = false;
@@ -273,11 +306,12 @@ function readStoredPosition(): Position | null {
 }
 
 function readSettings(): MascotSettings {
-  if (typeof window === "undefined") return { hidden: false, muted: false, chatter: true };
+  if (typeof window === "undefined")
+    return { hidden: false, muted: false, chatter: true, size: "medium" };
   try {
     return parseMascotSettings(window.localStorage.getItem(SETTINGS_STORAGE_KEY));
   } catch {
-    return { hidden: false, muted: false, chatter: true };
+    return { hidden: false, muted: false, chatter: true, size: "medium" };
   }
 }
 
@@ -305,13 +339,19 @@ export function Live2DMascot() {
     hidden: false,
     muted: false,
     chatter: true,
+    size: "medium",
   });
   const [isDragging, setIsDragging] = useState(false);
   const [sleeping, setSleeping] = useState(false);
   const [bubble, setBubble] = useState<string | null>(null);
 
   const positionRef = useRef<Position>({ x: 0, y: 0 });
-  const settingsRef = useRef<MascotSettings>({ hidden: false, muted: false, chatter: true });
+  const settingsRef = useRef<MascotSettings>({
+    hidden: false,
+    muted: false,
+    chatter: true,
+    size: "medium",
+  });
   const syncedRef = useRef(false);
   const syncRef = useRef<() => void>(() => {});
   const resetRef = useRef<() => void>(() => {});
@@ -330,11 +370,27 @@ export function Live2DMascot() {
   const lastTapRef = useRef<number>(0);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bubbleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bubbleQueueRef = useRef<Array<{ text: string; ms: number }>>([]);
+  const bubbleActiveRef = useRef(false);
 
-  const showBubble = (text: string, ms = 2200) => {
-    setBubble(text);
+  const drainBubbleQueue = () => {
+    const next = bubbleQueueRef.current.shift();
+    if (!next) {
+      bubbleActiveRef.current = false;
+      setBubble(null);
+      return;
+    }
+    bubbleActiveRef.current = true;
+    setBubble(next.text);
     if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current);
-    bubbleTimerRef.current = setTimeout(() => setBubble(null), ms);
+    bubbleTimerRef.current = setTimeout(drainBubbleQueue, next.ms);
+  };
+
+  /** Antrekan balon obrolan agar pesan tidak saling menumpuk. */
+  const showBubble = (text: string, ms = 2200) => {
+    bubbleQueueRef.current.push({ text, ms });
+    if (bubbleQueueRef.current.length > 4) bubbleQueueRef.current.shift();
+    if (!bubbleActiveRef.current) drainBubbleQueue();
   };
 
   const moveTo = (next: Position) => {
@@ -347,6 +403,7 @@ export function Live2DMascot() {
     const widget = getWidgetElement();
     if (!widget) return;
     widget.style.display = hidden ? "none" : "";
+    widget.style.zoom = String(MASCOT_SIZE_SCALE[settingsRef.current.size] ?? 1);
     if (!hidden) applyWidgetPosition(positionRef.current);
   };
 
@@ -479,6 +536,7 @@ export function Live2DMascot() {
       setPosition(next);
       applyWidgetPosition(next);
       applyWidgetVisibility(settingsRef.current.hidden);
+      widget.style.zoom = String(MASCOT_SIZE_SCALE[settingsRef.current.size] ?? 1);
       applyModelSleepPose(sleepingRef.current);
     };
 
@@ -556,9 +614,7 @@ export function Live2DMascot() {
         now >= nextChatterAtRef.current
       ) {
         nextChatterAtRef.current = now + randomChatterDelay();
-        setBubble(pick(CHATTER_MESSAGES));
-        if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current);
-        bubbleTimerRef.current = setTimeout(() => setBubble(null), 2600);
+        showBubble(pick(getContextualChatter(window.location.pathname)), 2600);
       }
     }, 15000);
     return () => window.clearInterval(timer);

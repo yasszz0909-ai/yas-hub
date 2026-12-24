@@ -1,0 +1,86 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  ANIME_SOURCE_CONFIG,
+  buildSourceAdapterPlans,
+  fillSourceTemplate,
+  findSourceByCode,
+  formatSourceId,
+  validateSourceConfig,
+} from "../src/lib/anime-stream/sources-config.ts";
+import { collectRuleMatches } from "../src/lib/anime-stream/rule-match.ts";
+
+test("source config is valid and codes are unique", () => {
+  assert.deepEqual(validateSourceConfig(), []);
+  assert.equal(findSourceByCode("G")?.id, "megaplay");
+  assert.equal(findSourceByCode("D")?.id, "animedoc");
+  assert.equal(findSourceByCode("?") , undefined);
+});
+
+test("adapter plans are built from enabled config in priority order", () => {
+  const plans = buildSourceAdapterPlans();
+  const names = plans.map((plan) => plan.name);
+  // Anivexa dinonaktifkan di konfigurasi, jadi tidak dimuat.
+  assert.ok(!names.includes("Anivexa"));
+  // Sumber tanpa adapter stream (archive) tidak membuat adapter.
+  assert.ok(!names.includes("Internet Archive"));
+  assert.deepEqual(
+    names,
+    ["AnimeDoc", "Otakudesu", "Samehadaku", "Nimegami", "Miruro", "AniPm", "MegaPlay"]
+  );
+  const priorities = plans.map((plan) => plan.priority);
+  assert.deepEqual(priorities, [...priorities].sort((a, b) => a - b));
+  assert.equal(plans.find((plan) => plan.name === "MegaPlay")?.baseUrl, "https://megaplay.buzz");
+});
+
+test("a rules source is added by configuration only", () => {
+  const source = {
+    id: "demo",
+    name: "Demo",
+    priority: 99,
+    enabled: true,
+    refreshMinutes: 60,
+    hosts: ["demo.test"],
+    adapter: "rules",
+    match: "search",
+    baseUrl: "https://demo.test",
+    rules: {
+      searchUrl: "{base}/search?q={query}",
+      searchItemPattern: '<a href="(?<url>[^"]+)"[^>]*>(?<title>[^<]+)</a>',
+      episodeUrl: "{base}/anime/{id}",
+      episodeItemPattern: '<a href="(?<url>[^"]*-episode-(?<episode>\\d+)[^"]*)">',
+      streamPattern: '<source src="(?<url>[^"]+\\.mp4)"[^>]*data-quality="(?<quality>[^"]+)"',
+    },
+  };
+  const plans = buildSourceAdapterPlans([source]);
+  assert.equal(plans.length, 1);
+  assert.equal(plans[0].name, "Demo");
+  assert.equal(plans[0].priority, 99);
+  assert.equal(plans[0].kind, "rules");
+});
+
+test("config templates fill ids and URLs", () => {
+  const source = ANIME_SOURCE_CONFIG.find((item) => item.id === "anipm");
+  assert.ok(source);
+  assert.equal(formatSourceId(source, "anilist", 21), "21");
+  assert.equal(formatSourceId(source, "mal", 21), "mal-21");
+  assert.equal(
+    fillSourceTemplate(source.embedPath.anilist, { id: 21, episode: 3, sub: "sub" }),
+    "/embed/ani/21/3/sub"
+  );
+});
+
+test("rule matches read named groups and resolve relative URLs", () => {
+  const html =
+    '<a href="/anime/demo">Demo Show</a>' +
+    '<a href="/anime/demo-episode-2">Demo Show Episode 2</a>';
+  const links = collectRuleMatches(
+    html,
+    '<a href="(?<url>[^"]+)"[^>]*>(?<title>[^<]+)</a>',
+    "https://demo.test"
+  );
+  assert.equal(links.length, 2);
+  assert.equal(links[0].url, "https://demo.test/anime/demo");
+  assert.equal(links[0].title, "Demo Show");
+});

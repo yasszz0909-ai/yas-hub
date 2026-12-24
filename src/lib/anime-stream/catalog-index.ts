@@ -17,6 +17,7 @@ import {
   seasonSignature,
   titleMarkerSignature,
 } from "./resolver";
+import { findSourceById, resolveSourceBaseUrl } from "./sources-config";
 
 const INDEX_TTL_MS = 6 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 15000;
@@ -26,9 +27,11 @@ const MATCH_GOOD_ENOUGH = 0.92;
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
-function envBaseUrl(name: string, fallback: string): string {
-  const raw = (process.env[name] || "").trim();
-  return (raw || fallback).replace(/\/+$/, "");
+/** Base URL dari konfigurasi sumber; kosong bila sumber dinonaktifkan. */
+function configuredBaseUrl(id: string): string {
+  const source = findSourceById(id);
+  if (!source || !source.enabled) return "";
+  return resolveSourceBaseUrl(source);
 }
 
 export type SourceName = "Otakudesu" | "Samehadaku" | "Nimegami";
@@ -159,7 +162,8 @@ export function parseOtakudesuSitemapSlugs(xml: string, baseUrl: string): string
 }
 
 async function fetchOtakudesuTitles(): Promise<SourceListing[]> {
-  const baseUrl = envBaseUrl("OTAKUDESU_BASE_URL", "https://otakudesu.digital");
+  const baseUrl = configuredBaseUrl("otakudesu");
+  if (!baseUrl) return [];
   const res = await fetchWithTimeout(`${baseUrl}/sitemap.xml`);
   if (!res.ok) throw new Error(`Otakudesu sitemap HTTP ${res.status}`);
   const xml = await res.text();
@@ -172,7 +176,8 @@ async function fetchOtakudesuTitles(): Promise<SourceListing[]> {
 }
 
 async function fetchNimegamiTitles(): Promise<SourceListing[]> {
-  const baseUrl = envBaseUrl("NIMEGAMI_BASE_URL", "https://nimegami.id");
+  const baseUrl = configuredBaseUrl("nimegami");
+  if (!baseUrl) return [];
   const res = await fetchWithTimeout(`${baseUrl}/sitemap.xml`);
   if (!res.ok) throw new Error(`Nimegami sitemap HTTP ${res.status}`);
   const xml = await res.text();
@@ -182,7 +187,8 @@ async function fetchNimegamiTitles(): Promise<SourceListing[]> {
 }
 
 async function fetchSamehadakuTitles(): Promise<SourceListing[]> {
-  const baseUrl = envBaseUrl("SAMEHADAKU_BASE_URL", "https://v1.samehadaku.si");
+  const baseUrl = configuredBaseUrl("samehadaku");
+  if (!baseUrl) return [];
   const fields = "link,title";
   const first = await fetchWithTimeout(
     `${baseUrl}/wp-json/wp/v2/anime?per_page=100&page=1&_fields=${fields}`,

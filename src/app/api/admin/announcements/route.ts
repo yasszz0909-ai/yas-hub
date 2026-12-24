@@ -3,6 +3,7 @@ import { getNeonSql, isNeonConfigured } from "@/lib/neon/server";
 import { checkAdminStatus } from "@/lib/admin-auth";
 import { enforceRateLimit, readSafeJsonBody } from "@/lib/api-utils";
 import { ADMIN_RATE_LIMIT } from "@/lib/rate-limit";
+import { sendAdminWebhook } from "@/lib/admin-webhooks";
 
 const VALID_SEVERITIES = ["info", "warning", "success", "critical"] as const;
 const VALID_ROLES = ["all", "authenticated", "admin", "developer"] as const;
@@ -177,6 +178,14 @@ export async function POST(request: NextRequest) {
         ${startsAt || null}, ${endsAt || null}, ${adminCheck.userId}, ${now}, ${now}
       )
     `;
+
+    await sendAdminWebhook("announcement.created", {
+      id,
+      title: String(title).slice(0, 200),
+      severity: severityVal,
+      category: categoryVal,
+      isPublished: Boolean(isPublished),
+    });
 
     return NextResponse.json({ success: true, id }, { status: 201 });
   } catch {
