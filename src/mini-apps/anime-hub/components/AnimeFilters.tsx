@@ -37,8 +37,8 @@ export default function AnimeFilters({ filters, onChange, onReset }: AnimeFilter
   const hasAny = Boolean(filters.genre || filters.status || filters.year);
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div>
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <div className="min-w-0">
         <label htmlFor="anime-filter-genre" className="mb-1 block text-xs font-medium text-[var(--yh-text-secondary)]">
           Genre
         </label>
@@ -57,7 +57,7 @@ export default function AnimeFilters({ filters, onChange, onReset }: AnimeFilter
         </select>
       </div>
 
-      <div>
+      <div className="min-w-0">
         <label htmlFor="anime-filter-status" className="mb-1 block text-xs font-medium text-[var(--yh-text-secondary)]">
           Status
         </label>
@@ -75,7 +75,7 @@ export default function AnimeFilters({ filters, onChange, onReset }: AnimeFilter
         </select>
       </div>
 
-      <div>
+      <div className="min-w-0">
         <label htmlFor="anime-filter-year" className="mb-1 block text-xs font-medium text-[var(--yh-text-secondary)]">
           Tahun Rilis
         </label>
@@ -96,7 +96,7 @@ export default function AnimeFilters({ filters, onChange, onReset }: AnimeFilter
         </select>
       </div>
 
-      <div className="flex items-end">
+      <div className="flex min-w-0 items-end">
         <button
           type="button"
           onClick={onReset}

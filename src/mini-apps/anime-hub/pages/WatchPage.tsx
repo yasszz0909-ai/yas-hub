@@ -151,6 +151,8 @@ export default function WatchPage({
         </label>
       </div>
 
+      <div className={`grid gap-6 ${showScraperList ? "lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start" : ""}`}>
+        <div className="min-w-0 space-y-5">
       <AnimePlayer
         ref={playerHandleRef}
         title={anime.title}
@@ -194,8 +196,10 @@ export default function WatchPage({
           </p>
         )}
       </section>
+        </div>
 
       {showScraperList && (
+        <aside aria-label="Daftar episode" className="min-w-0 lg:sticky lg:top-24">
         <section
           aria-labelledby="anime-episode-list-heading"
           className="rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4"
@@ -225,7 +229,7 @@ export default function WatchPage({
               </select>
             </div>
           ) : (
-            <ol className="grid max-h-72 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+            <ol className="grid max-h-72 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:max-h-[520px] lg:grid-cols-1">
               {streamEpisodes.map((ep) => {
                 const active = ep === episode;
                 return (
@@ -249,14 +253,16 @@ export default function WatchPage({
             </ol>
           )}
         </section>
+        </aside>
       )}
+      </div>
 
       {anime.related.length > 0 && (
         <section aria-labelledby="watch-related-heading" className="space-y-3">
           <h3 id="watch-related-heading" className="text-base font-semibold text-[var(--yh-text-primary)]">
             Rekomendasi Terkait
           </h3>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5">
             {anime.related.map((rel) => (
               <button
                 key={`${rel.provider}:${rel.id}`}

@@ -48,7 +48,7 @@ export default function DashboardClientShell({
 
   return (
     <div className="space-y-6">
-      <header className="relative isolate overflow-hidden rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] sm:p-8">
+      <header className="relative isolate py-2">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-10 -top-12 -z-10 h-44 w-44 rounded-full bg-[var(--yh-accent-soft)] blur-3xl"

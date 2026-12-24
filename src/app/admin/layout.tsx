@@ -47,7 +47,7 @@ export default async function AdminLayout({
 
         <AdminNav />
 
-        <div className="rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-[var(--yh-space-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)]">
+        <div className="space-y-6">
           <Suspense fallback={null}>{children}</Suspense>
         </div>
       </div>

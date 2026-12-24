@@ -192,12 +192,10 @@ export default function RootLayout({
       data-skin="glass"
       className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${plusJakartaSans.variable} ${spaceGrotesk.variable} ${playfairDisplay.variable} ${jetbrainsMono.variable}`}
     >
-      <head>
+      <body className="min-h-screen antialiased">
         <Script id="appearance-init" strategy="beforeInteractive">
           {APPEARANCE_BOOTSTRAP_SCRIPT}
         </Script>
-      </head>
-      <body className="min-h-screen antialiased">
         <DrawerState>{children}</DrawerState>
       </body>
     </html>

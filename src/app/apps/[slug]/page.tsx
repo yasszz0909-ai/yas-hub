@@ -73,6 +73,8 @@ export default async function MiniAppPage({
     )
   }
 
+  const isAnimeHub = app.slug === "anime-hub"
+
   return (
     <MiniAppShell
       title={app.name}
@@ -81,12 +83,16 @@ export default async function MiniAppPage({
       version={app.version}
       backHref="/apps"
       backLabel="Mini-App"
+      wide={isAnimeHub}
+      hideHeader={isAnimeHub}
     >
-      <MiniAppControls
-        miniAppId={app.id}
-        miniAppName={app.name}
-        latestVersion={app.version}
-      />
+      {!isAnimeHub && (
+        <MiniAppControls
+          miniAppId={app.id}
+          miniAppName={app.name}
+          latestVersion={app.version}
+        />
+      )}
       {miniAppElement}
       <PermissionGate
         miniAppId={app.id}

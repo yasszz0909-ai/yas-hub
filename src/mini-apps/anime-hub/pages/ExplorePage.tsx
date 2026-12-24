@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Calendar, Clock, Globe, Play, Sparkles, Star, TrendingUp, Tv } from "lucide-react";
+import { AlertTriangle, Calendar, Clock, Globe, Play, Sparkles, TrendingUp, Tv } from "lucide-react";
 import AnimeCard from "../components/AnimeCard";
 import AnimeFilters from "../components/AnimeFilters";
 import AnimeSearch from "../components/AnimeSearch";
@@ -39,13 +39,6 @@ type CatalogState = {
   page: number;
   hasNextPage: boolean;
   sources?: MetadataProvider[];
-};
-
-const METADATA_SOURCE_LABELS: Record<MetadataProvider, string> = {
-  anilist: "AniList",
-  jikan: "Jikan",
-  kitsu: "Kitsu",
-  tmdb: "TMDB",
 };
 
 type FreeWatchState = {
@@ -250,17 +243,56 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
 
   return (
     <div className="space-y-8">
+      {/* Hero / banner trending di bagian atas */}
+      {catalog.status === "ready" && heroAnime && (
+        <section
+          aria-labelledby="anime-hero-heading"
+          className="relative flex min-h-[240px] overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] sm:min-h-[320px]"
+        >
+          {heroAnime.bannerImage || heroAnime.coverImage ? (
+            <img
+              src={heroAnime.bannerImage || heroAnime.coverImage}
+              alt={`Gambar sampul ${heroAnime.title}`}
+              className="absolute inset-0 h-full w-full object-cover"
+              loading="eager"
+            />
+          ) : null}
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-slate-950/30" />
+          <div className="relative flex flex-1 flex-col justify-end gap-3 p-5 text-white sm:p-8">
+            <span className="inline-flex w-fit items-center gap-1 rounded-[var(--yh-radius-pill)] bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              {LIST_LABELS[listKind]}
+            </span>
+            <h2 id="anime-hero-heading" className="text-xl font-bold sm:text-2xl">
+              {heroAnime.title}
+            </h2>
+            <p className="line-clamp-2 max-w-2xl text-sm text-slate-200">
+              {heroAnime.synopsis || "Sinopsis belum tersedia."}
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onSelectAnime(heroAnime)}
+                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                Lihat Detail
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Search + filters + streaming toggle */}
       <section aria-label="Pencarian dan filter katalog anime" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-2">
-            <AnimeSearch value={queryInput} onChange={setQueryInput} />
-            <AnimeFilters
-              filters={filters}
-              onChange={setFilters}
-              onReset={() => setFilters({ genre: "", status: "", year: "" })}
-            />
-          </div>
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-end">
+          <AnimeSearch value={queryInput} onChange={setQueryInput} />
+          <AnimeFilters
+            filters={filters}
+            onChange={setFilters}
+            onReset={() => setFilters({ genre: "", status: "", year: "" })}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <label className="flex items-center gap-2 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -292,7 +324,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
               Lanjutkan Tontonan
             </h2>
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-6">
             {continueWatching.map((item) => {
               const resumeMin = Math.floor((item.positionSeconds ?? 0) / 60);
               return (
@@ -391,46 +423,6 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
 
       {catalog.status === "ready" && visibleItems.length > 0 && (
         <>
-          {/* Hero */}
-          {heroAnime && (
-            <section
-              aria-labelledby="anime-hero-heading"
-              className="relative overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)]"
-            >
-              {heroAnime.bannerImage || heroAnime.coverImage ? (
-                <img
-                  src={heroAnime.bannerImage || heroAnime.coverImage}
-                  alt={`Gambar sampul ${heroAnime.title}`}
-                  className="absolute inset-0 h-full w-full object-cover"
-                  loading="eager"
-                />
-              ) : null}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-slate-950/30" />
-              <div className="relative flex flex-col gap-3 p-5 text-white sm:p-7">
-                <span className="inline-flex w-fit items-center gap-1 rounded-[var(--yh-radius-pill)] bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  {LIST_LABELS[listKind]}
-                </span>
-                <h2 id="anime-hero-heading" className="text-xl font-bold sm:text-2xl">
-                  {heroAnime.title}
-                </h2>
-                <p className="line-clamp-2 max-w-2xl text-sm text-slate-200">
-                  {heroAnime.synopsis || "Sinopsis belum tersedia."}
-                </p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSelectAnime(heroAnime)}
-                    className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                  >
-                    Lihat Detail
-                  </button>
-
-                </div>
-              </div>
-            </section>
-          )}
-
           {/* List tabs */}
           <section aria-labelledby="anime-catalog-heading" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -441,16 +433,6 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
                 <TrendingUp className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
                 Katalog Anime
               </h2>
-              <div className="text-right">
-                <span className="block text-xs text-[var(--yh-text-muted)]">
-                  {visibleItems.length} judul
-                </span>
-                {catalog.sources && catalog.sources.length > 0 && (
-                  <span className="block text-[10px] text-[var(--yh-text-muted)]">
-                    Metadata: {catalog.sources.map((p) => METADATA_SOURCE_LABELS[p] ?? p).join(" · ")}
-                  </span>
-                )}
-              </div>
             </div>
 
             <div role="tablist" aria-label="Kategori katalog" className="flex flex-wrap gap-2">
@@ -487,12 +469,6 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
               )}
             </div>
 
-            <p className="text-xs text-[var(--yh-text-secondary)]">
-              Badge warna pada kartu menunjukkan status tayang:
-              Coming Soon, On Going, atau Completed. Aktifkan
-              &quot;Hanya streaming tersedia&quot; untuk menjelajah ribuan judul yang bisa ditonton.
-            </p>
-
             {visibleItems.length === 0 ? (
               <div className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/50 p-8 text-center">
                 <p className="text-sm text-[var(--yh-text-secondary)]">
@@ -500,7 +476,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {visibleItems.map((anime) => (
                   <AnimeCard
                     key={`${anime.provider}:${anime.id}`}
@@ -571,7 +547,7 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
           </div>
         )}
         {freeWatch.status === "ready" && freeWatch.items.length > 0 && (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {freeWatch.items.map((item) => (
               <a
                 key={item.identifier}
@@ -615,11 +591,6 @@ export default function ExplorePage({ onSelectAnime, onWatch, onOpenSeason }: Ex
       </section>
 
       <ReleaseSchedule onSelectAnime={onSelectAnime} />
-
-      <p className="flex items-start gap-2 text-xs text-[var(--yh-text-muted)]">
-        <Star className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        Status tayang ditandai dengan badge warna pada setiap kartu.
-      </p>
     </div>
   );
 }

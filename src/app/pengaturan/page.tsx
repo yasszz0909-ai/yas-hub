@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import SkinSettingsTabs from "@/components/skins/SkinSettingsTabs"
 import LanguageSwitcher from "@/components/Common/LanguageSwitcher"
+import MascotSettings from "@/components/settings/MascotSettings"
 
 export const metadata: Metadata = {
   title: "Pengaturan & Multi-Skin Style UI",
@@ -28,6 +29,9 @@ export default function PengaturanPage() {
 
         <div className="mb-6">
           <LanguageSwitcher />
+        </div>
+        <div className="mb-6">
+          <MascotSettings />
         </div>
         <SkinSettingsTabs />
       </div>

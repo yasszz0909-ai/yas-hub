@@ -66,8 +66,8 @@ export default function AnimeCard({ anime, onSelect }: AnimeCardProps) {
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <span className="line-clamp-2 text-sm font-semibold text-[var(--yh-text-primary)]">
+      <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
+        <span className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-[var(--yh-text-primary)]">
           {anime.title}
         </span>
         <span className="text-xs text-[var(--yh-text-muted)]">

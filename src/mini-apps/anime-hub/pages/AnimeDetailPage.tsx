@@ -79,7 +79,7 @@ export default function AnimeDetailPage({
       </button>
 
       {current.bannerImage && (
-        <div className="relative h-40 w-full overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] sm:h-52">
+        <div className="relative h-36 w-full overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] sm:h-52 lg:h-64">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={current.bannerImage}
@@ -90,8 +90,8 @@ export default function AnimeDetailPage({
         </div>
       )}
 
-      <div className="grid gap-6 md:grid-cols-[220px_1fr]">
-        <div className="mx-auto w-full max-w-[220px]">
+      <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)] lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
+        <div className="mx-auto w-full max-w-[180px] md:mx-0 md:max-w-none">
           {current.coverImage ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -169,6 +169,17 @@ export default function AnimeDetailPage({
 
 
           <div className="flex flex-wrap gap-2">
+            {canWatch && (
+              <button
+                type="button"
+                onClick={() => detail && onWatch(detail, playable)}
+                disabled={!detail}
+                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Tonton Sekarang
+              </button>
+            )}
             <button
               type="button"
               onClick={() =>
@@ -192,6 +203,13 @@ export default function AnimeDetailPage({
             </button>
           </div>
 
+          {!canWatch && status === "ready" && (
+            <p className="text-sm text-[var(--yh-text-secondary)]">
+              {current.status === "upcoming"
+                ? "Anime ini belum dirilis, jadi belum ada episode yang bisa ditonton."
+                : "Streaming belum tersedia untuk judul ini."}
+            </p>
+          )}
           {lib.notice && (
             <p role="status" className="text-xs text-[var(--yh-text-secondary)]">
               {lib.notice}
@@ -213,30 +231,6 @@ export default function AnimeDetailPage({
         <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--yh-text-secondary)]">
           {current.synopsis || "Sinopsis belum tersedia untuk judul ini."}
         </p>
-      </section>
-
-      {/* Tonton */}
-      <section
-        aria-label="Tonton anime"
-        className="rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4"
-      >
-        {!canWatch ? (
-          <p className="text-sm text-[var(--yh-text-secondary)]">
-            {current.status === "upcoming"
-              ? "Anime ini belum dirilis, jadi belum ada episode yang bisa ditonton."
-              : "Streaming belum tersedia untuk judul ini."}
-          </p>
-        ) : (
-          <button
-            type="button"
-            onClick={() => detail && onWatch(detail, playable)}
-            disabled={!detail}
-            className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:opacity-60"
-          >
-            <Play className="h-4 w-4" aria-hidden="true" />
-            Tonton Sekarang
-          </button>
-        )}
       </section>
 
       {/* Detail loading / error */}
@@ -265,7 +259,7 @@ export default function AnimeDetailPage({
           <h3 id="anime-related-heading" className="text-base font-semibold text-[var(--yh-text-primary)]">
             Rekomendasi Terkait
           </h3>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5">
             {detail.related.map((rel) => (
               <button
                 key={`${rel.provider}:${rel.id}`}
