@@ -2,17 +2,17 @@
   "generatedAt": "2026-12-24T04:42:44.334Z",
   "scope": "Audit keamanan stream AnimeHub untuk 4.776 entri sumber terverifikasi",
   "mapping": {
-    "total": 4776,
+    "total": 4769,
     "mismatch": 0,
     "duplicateUrlCount": 0,
     "threshold": 0.9,
     "sourceCodes": {
-      "O": 1791,
+      "O": 1785,
       "G": 1782,
       "N": 126,
       "M": 3,
       "P": 987,
-      "S": 87
+      "S": 86
     },
     "idSourceCheck": {
       "checked": 2772,
@@ -20,17 +20,18 @@
     }
   },
   "titleMatchAudit": {
-    "entries": 4776,
+    "entries": 4769,
     "rule": "Hanya judul utama; cocok exact setelah normalisasi; validasi musim, marker judul, dan judul ambigu (skip).",
-    "matched": 2099,
+    "matched": 2096,
     "bySource": {
-      "Otakudesu": 1870,
+      "Otakudesu": 1867,
       "Nimegami": 176,
       "Samehadaku": 53
     },
     "collisions": 0,
-    "skippedAmbiguous": 81,
-    "unmatched": 2596
+    "skippedAmbiguous": 77,
+    "unmatched": 2596,
+    "sourcePages": 2096
   },
   "runtimeSample": {
     "tested": 56,
@@ -100,5 +101,19 @@
       "leakedSourceNames": []
     }
   },
-  "coverageNote": "Audit offline mencakup seluruh 4.776 entri mapping dan pencocokan judul semua sumber. Uji runtime dilakukan pada 56 ID sampel + 12 uji episode, bukan playback seluruh 4.776 entri; ketersediaan stream tetap bergantung pada sumber pihak ketiga."
+  "coverageNote": "Audit offline mencakup seluruh 4.776 entri mapping dan pencocokan judul semua sumber. Uji runtime dilakukan pada 56 ID sampel + 12 uji episode, bukan playback seluruh 4.776 entri; ketersediaan stream tetap bergantung pada sumber pihak ketiga.",
+  "sourcePageAudit": {
+    "report": "reports/audit-source-pages.json",
+    "entries": 1997,
+    "titleAutoOk": 1994,
+    "titleAliasReviewed": 3,
+    "episodeExact": 1886,
+    "episodeMismatch": 111,
+    "episodeMore": 62,
+    "episodeFewer": 45,
+    "episodeUnknown": 4,
+    "wrongMappingsRemoved": 7,
+    "wrongMappingsReplaced": 1,
+    "note": "Audit halaman sumber O/S/N asli terhadap judul dan jumlah episode AniList."
+  }
 }

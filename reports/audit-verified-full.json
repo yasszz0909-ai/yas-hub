@@ -1,6 +1,6 @@
 {
   "threshold": 0.9,
-  "total": 4776,
+  "total": 4769,
   "mismatch": 0,
   "duplicateUrlCount": 0,
   "duplicateUrls": [],
@@ -3671,16 +3671,6 @@
       "url": "743",
       "anilistTitle": "Umi ga Kikoeru",
       "sourceTitle": "Umi ga Kikoeru",
-      "score": 1,
-      "ok": true,
-      "duplicateUrl": false
-    },
-    {
-      "id": 756,
-      "code": "O",
-      "url": "https://otakudesu.digital/anime/school-days-sub-indo",
-      "anilistTitle": "School Days",
-      "sourceTitle": "school days",
       "score": 1,
       "ok": true,
       "duplicateUrl": false
@@ -12076,16 +12066,6 @@
       "duplicateUrl": false
     },
     {
-      "id": 9181,
-      "code": "O",
-      "url": "https://otakudesu.digital/anime/motto-to-love-ru-sub-indo",
-      "anilistTitle": "Motto To LOVE-Ru",
-      "sourceTitle": "motto to love ru",
-      "score": 1,
-      "ok": true,
-      "duplicateUrl": false
-    },
-    {
       "id": 9201,
       "code": "G",
       "url": "9201",
@@ -14426,16 +14406,6 @@
       "duplicateUrl": false
     },
     {
-      "id": 12079,
-      "code": "O",
-      "url": "https://otakudesu.digital/anime/black-rock-shooter-sub-indo",
-      "anilistTitle": "Black★Rock Shooter",
-      "sourceTitle": "black rock shooter",
-      "score": 1,
-      "ok": true,
-      "duplicateUrl": false
-    },
-    {
       "id": 12113,
       "code": "P",
       "url": "12113",
@@ -16511,16 +16481,6 @@
       "url": "https://otakudesu.digital/anime/dokidoki-precure-sub-indo",
       "anilistTitle": "Dokidoki! Precure",
       "sourceTitle": "dokidoki precure",
-      "score": 1,
-      "ok": true,
-      "duplicateUrl": false
-    },
-    {
-      "id": 16444,
-      "code": "O",
-      "url": "https://otakudesu.digital/anime/mondaiji-tachi-ga-isekai-kara-kuru-sou-desu-yo-onsen-manyuuki-sub-indo",
-      "anilistTitle": "Mondaiji-tachi ga Isekai kara Kuru Sou desu yo?: Onsen Manyuuki",
-      "sourceTitle": "mondaiji tachi ga isekai kara kuru sou desu yo onsen manyuuki",
       "score": 1,
       "ok": true,
       "duplicateUrl": false
@@ -29576,16 +29536,6 @@
       "duplicateUrl": false
     },
     {
-      "id": 101410,
-      "code": "O",
-      "url": "https://otakudesu.digital/anime/quanzhi-gaoshou-specials-sub-indo",
-      "anilistTitle": "Quanzhi Gaoshou Specials",
-      "sourceTitle": "quanzhi gaoshou specials",
-      "score": 1,
-      "ok": true,
-      "duplicateUrl": false
-    },
-    {
       "id": 101426,
       "code": "P",
       "url": "101426",
@@ -30041,16 +29991,6 @@
       "url": "https://otakudesu.digital/anime/yatogame-chan-kansatsu-nikki-bd-sub-indo",
       "anilistTitle": "Yatogame-chan Kansatsu Nikki",
       "sourceTitle": "yatogame chan kansatsu nikki",
-      "score": 1,
-      "ok": true,
-      "duplicateUrl": false
-    },
-    {
-      "id": 102090,
-      "code": "O",
-      "url": "https://otakudesu.digital/anime/yuru-yuri-ten-sub-indo",
-      "anilistTitle": "Yuru Yuri,",
-      "sourceTitle": "Yuru Yuri,",
       "score": 1,
       "ok": true,
       "duplicateUrl": false
@@ -30541,16 +30481,6 @@
       "url": "103555",
       "anilistTitle": "MIX: MEISEI STORY",
       "sourceTitle": "MIX: MEISEI STORY",
-      "score": 1,
-      "ok": true,
-      "duplicateUrl": false
-    },
-    {
-      "id": 103572,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/go-toubun-no-hanayome/",
-      "anilistTitle": "Go-toubun no Hanayome",
-      "sourceTitle": "Go-toubun no Hanayome *",
       "score": 1,
       "ok": true,
       "duplicateUrl": false

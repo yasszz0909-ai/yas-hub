@@ -1,0 +1,32 @@
+{
+  "generatedAt": "2026-12-24T06:57:24.471Z",
+  "baselinePath": "reports/audit-source-pages.json",
+  "baselineLoaded": true,
+  "partial": false,
+  "summary": {
+    "pageEntries": 1997,
+    "baselinePageEntries": 1997,
+    "addedMappings": 0,
+    "removedMappings": 0,
+    "changedMappings": 0,
+    "newTitleMismatches": 0,
+    "newEpisodeMismatches": 0,
+    "newEpisodeCountChanges": 0,
+    "newFetchErrors": 0,
+    "newMissingTitles": 0,
+    "newMissingEpisodes": 0,
+    "newMovieMultiEpisode": 0,
+    "newTotal": 0,
+    "newUniqueIds": 0,
+    "resolvedTotal": 0,
+    "reviewedTitleAliases": 3,
+    "reviewedEpisodeMismatches": 111
+  },
+  "mappingChanges": {
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "newToReview": [],
+  "resolved": []
+}
