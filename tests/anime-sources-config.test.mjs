@@ -21,13 +21,14 @@ test("source config is valid and codes are unique", () => {
 test("adapter plans are built from enabled config in priority order", () => {
   const plans = buildSourceAdapterPlans();
   const names = plans.map((plan) => plan.name);
-  // Anivexa dinonaktifkan di konfigurasi, jadi tidak dimuat.
+  // Anivexa dan AnimeDoc dinonaktifkan di konfigurasi, jadi tidak dimuat.
   assert.ok(!names.includes("Anivexa"));
+  assert.ok(!names.includes("AnimeDoc"));
   // Sumber tanpa adapter stream (archive) tidak membuat adapter.
   assert.ok(!names.includes("Internet Archive"));
   assert.deepEqual(
     names,
-    ["AnimeDoc", "Otakudesu", "Samehadaku", "Nimegami", "Miruro", "AniPm", "MegaPlay"]
+    ["Otakudesu", "Samehadaku", "Nimegami", "Miruro", "AniPm", "MegaPlay"]
   );
   const priorities = plans.map((plan) => plan.priority);
   assert.deepEqual(priorities, [...priorities].sort((a, b) => a - b));

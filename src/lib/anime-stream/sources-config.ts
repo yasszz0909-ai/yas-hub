@@ -85,7 +85,9 @@ export const ANIME_SOURCE_CONFIG: readonly AnimeSourceConfig[] = Object.freeze([
     id: "animedoc",
     name: "AnimeDoc",
     priority: 0,
-    enabled: true,
+    // Nonaktif secara default: playback butuh API key berbayar (paket Free
+    // tidak memberi link video). Aktifkan setelah ANIMEDOC_API_KEY diisi.
+    enabled: false,
     refreshMinutes: 180,
     hosts: ["api.animedoc.cloud"],
     adapter: "anime-doc",
