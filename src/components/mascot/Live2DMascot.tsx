@@ -33,6 +33,42 @@ const REACTIONS = [
 ];
 
 let widgetInitialized = false;
+let headPatched = false;
+
+/**
+ * live2d-widget 3.1.4 loads a chunk that runs `document.head.innerHTML += "<style>..."`.
+ * Replacing the head's innerHTML detaches every node React owns there (<meta charset>,
+ * <title>, <link>), so the next client navigation crashes with
+ * "Cannot read properties of null (reading 'removeChild')" in React's deletion phase.
+ * Intercept += on <head> and append only the new markup instead.
+ */
+function protectDocumentHead() {
+  if (headPatched || typeof document === "undefined" || !document.head) return;
+  headPatched = true;
+  const head = document.head;
+  const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+  if (!descriptor?.get || !descriptor.set) return;
+  try {
+    Object.defineProperty(head, "innerHTML", {
+      configurable: true,
+      get() {
+        return descriptor.get!.call(this);
+      },
+      set(value: string) {
+        const next = String(value);
+        const current = descriptor.get!.call(this) as string;
+        if (next.startsWith(current)) {
+          const addition = next.slice(current.length);
+          if (addition) head.insertAdjacentHTML("beforeend", addition);
+          return;
+        }
+        descriptor.set!.call(this, next);
+      },
+    });
+  } catch {
+    // If the head cannot be patched, keep the widget working as before.
+  }
+}
 
 export function Live2DMascot() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -62,6 +98,8 @@ export function Live2DMascot() {
   useEffect(() => {
     if (widgetInitialized) return;
     let cancelled = false;
+
+    protectDocumentHead();
 
     const initWidget = () => {
       if (cancelled || !window.L2Dwidget || widgetInitialized) return;
