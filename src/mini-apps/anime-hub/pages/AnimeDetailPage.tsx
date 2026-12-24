@@ -166,11 +166,7 @@ export default function AnimeDetailPage({
             </div>
           )}
 
-          {current.metadataSources && current.metadataSources.length > 0 && (
-            <p className="text-xs text-[var(--yh-text-muted)]">
-              Sumber metadata: {current.metadataSources.map((p) => metadataLabels[p] ?? p).join(" · ")}
-            </p>
-          )}
+
 
           <div className="flex flex-wrap gap-2">
             <button

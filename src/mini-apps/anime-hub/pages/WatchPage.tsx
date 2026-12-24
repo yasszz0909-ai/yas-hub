@@ -179,12 +179,7 @@ export default function WatchPage({
             Episode {episode}
           </span>
         </p>
-        {matchedTitle && matchedTitle.trim().toLowerCase() !== anime.title.trim().toLowerCase() && (
-          <p className="text-xs text-amber-700 dark:text-amber-300">
-            Sumber: {matchedTitle}
-            {typeof matchScore === "number" ? ` (${Math.round(matchScore * 100)}%)` : ""} berbeda dari {anime.title}.
-          </p>
-        )}
+
         {lib.notice && (
           <p role="status" className="text-xs text-[var(--yh-text-secondary)]">
             {lib.notice}

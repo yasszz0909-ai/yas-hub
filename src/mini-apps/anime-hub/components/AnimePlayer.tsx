@@ -1036,7 +1036,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
               }}
               className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
             >
-              {Array.from(new Set((showEmbedSources || !sources.some((s) => !s.hasAds) ? sources : sources.filter((s) => !s.hasAds)).map((s) => s.serverGroup).filter(Boolean))).map((group) => (
+              {Array.from(new Set(sources.map((s) => s.serverGroup).filter(Boolean))).map((group) => (
                 <option key={group} value={group}>
                   {group} {sources.some((s) => s.serverGroup === group && s.hasAds) ? "(mungkin ada iklan)" : "(tanpa iklan)"}
                 </option>
@@ -1080,56 +1080,13 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
               onClick={() => setShowEmbedSources((v) => !v)}
               className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2.5 py-1 text-xs text-[var(--yh-text-secondary)]"
             >
-              {showEmbedSources ? "Sembunyikan sumber embed" : "Tampilkan sumber embed"}
+              {showEmbedSources ? "Sembunyikan embed" : "Tampilkan embed"}
             </button>
           )}
         </div>
       )}
 
-      {matchedTitle && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-2.5 py-0.5 font-medium text-[var(--yh-text-secondary)]">
-            Sumber: {matchedTitle}
-            {typeof matchScore === "number" && (
-              <span className="ml-1 text-[var(--yh-text-muted)]">({Math.round(matchScore * 100)}%)</span>
-            )}
-          </span>
-        </div>
-      )}
 
-      {matchedTitle &&
-        matchedTitle.trim().toLowerCase() !== title.trim().toLowerCase() && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-[var(--yh-radius-control)] border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <div className="space-y-1">
-              <span>
-                Sumber yang diputar ({matchedTitle}) berbeda dari judul yang diminta ({title}).
-              </span>
-              <button
-                type="button"
-                onClick={() => setRetryToken((t) => t + 1)}
-                className="inline-flex items-center gap-1 text-xs font-medium underline"
-              >
-                Coba sumber lain
-              </button>
-            </div>
-          </div>
-        )}
-
-      {typeof matchScore === "number" && matchScore < 0.85 && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-[var(--yh-radius-control)] border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200"
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            Kecocokan sumber rendah ({Math.round(matchScore * 100)}%). Pilih server lain secara manual.
-          </span>
-        </div>
-      )}
 
       <div
         ref={wrapperRef}
@@ -1169,7 +1126,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
             </p>
             <p className="max-w-md text-xs leading-relaxed text-slate-400">
               {errorMessage ||
-                "Belum ada sumber streaming yang bisa diputar untuk judul atau episode ini. Coba lagi nanti atau pilih judul lain."}
+                "Belum ada server streaming yang bisa diputar untuk judul atau episode ini. Coba lagi nanti atau pilih judul lain."}
             </p>
             <button
               type="button"
@@ -1224,7 +1181,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
       )}
 
       <p className="text-xs text-[var(--yh-text-muted)]">
-        Sumber langsung (MP4/HLS) diprioritaskan; sumber embed mungkin menampilkan iklan.
+Pemutaran langsung (MP4/HLS) diprioritaskan; embed mungkin menampilkan iklan.
       </p>
     </div>
   );

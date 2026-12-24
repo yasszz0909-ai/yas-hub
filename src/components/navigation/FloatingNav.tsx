@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 import {
   Bell,
@@ -34,7 +35,6 @@ const NAV_ITEMS: NavItem[] = [
 
 export function FloatingNav({ userRole }: { userRole?: string | null }) {
   const [open, setOpen] = useState(false);
-  const router = useRouter();
   const pathname = usePathname();
 
   const items = NAV_ITEMS.filter(
@@ -44,10 +44,7 @@ export function FloatingNav({ userRole }: { userRole?: string | null }) {
   const isActive = (href: string) =>
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
-  const handleClick = (href: string) => {
-    router.push(href);
-    setOpen(false);
-  };
+  const closeMenu = () => setOpen(false);
 
   return (
     <div className="fixed bottom-6 right-6 z-50">
@@ -99,10 +96,10 @@ export function FloatingNav({ userRole }: { userRole?: string | null }) {
                 : "");
 
             return (
-              <button
+              <Link
                 key={item.href}
-                type="button"
-                onClick={() => handleClick(item.href)}
+                href={item.href}
+                onClick={closeMenu}
                 role="menuitem"
                 className={btnClass}
                 title={item.label}
@@ -111,7 +108,7 @@ export function FloatingNav({ userRole }: { userRole?: string | null }) {
                 <span className="text-[10px] font-medium leading-tight">
                   {item.label}
                 </span>
-              </button>
+              </Link>
             );
           })}
         </div>

@@ -13,11 +13,24 @@ declare global {
 
 const WIDGET_SCRIPT = "https://cdn.jsdelivr.net/npm/live2d-widget@3.1.4/lib/L2Dwidget.min.js";
 const STORAGE_KEY = "yas-hub:mascot:position";
+const SLEEP_AFTER_MS = 5 * 60 * 1000;
+const SNAP_THRESHOLD = 48;
+const DOUBLE_TAP_MS = 320;
+const LONG_PRESS_MS = 520;
+const DRAG_THRESHOLD = 6;
 
 interface Position {
   x: number;
   y: number;
 }
+
+const REACTIONS = [
+  "Senyum~",
+  "Hehe~",
+  "Lompat!",
+  "Bicara sedikit...",
+  "Emote acak!",
+];
 
 let widgetInitialized = false;
 
@@ -32,7 +45,19 @@ export function Live2DMascot() {
     return { x: 0, y: 0 };
   });
   const [isDragging, setIsDragging] = useState(false);
-  const dragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
+  const [sleeping, setSleeping] = useState(false);
+  const [bubble, setBubble] = useState<string | null>(null);
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  } | null>(null);
+  const lastInteractionRef = useRef<number>(Date.now());
+  const lastTapRef = useRef<number>(0);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bubbleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (widgetInitialized) return;
@@ -80,6 +105,37 @@ export function Live2DMascot() {
     };
   }, []);
 
+  const showBubble = (text: string, ms = 2200) => {
+    setBubble(text);
+    if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current);
+    bubbleTimerRef.current = setTimeout(() => setBubble(null), ms);
+  };
+
+  const markInteraction = () => {
+    lastInteractionRef.current = Date.now();
+    if (sleeping) {
+      setSleeping(false);
+      showBubble("Ngantuk...", 1800);
+    }
+  };
+
+  // Idle -> sleep timer
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastInteractionRef.current >= SLEEP_AFTER_MS) {
+        setSleeping(true);
+      }
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const container = containerRef.current;
@@ -94,8 +150,25 @@ export function Live2DMascot() {
       startY: e.clientY,
       originX: rect.left,
       originY: rect.top,
+      moved: false,
     };
     setIsDragging(true);
+    markInteraction();
+
+    // Double-tap detection
+    const now = Date.now();
+    if (now - lastTapRef.current < DOUBLE_TAP_MS && !sleeping) {
+      showBubble(REACTIONS[Math.floor(Math.random() * REACTIONS.length)], 2000);
+    }
+    lastTapRef.current = now;
+
+    // Long-press reaction
+    clearLongPress();
+    longPressTimerRef.current = setTimeout(() => {
+      if (dragRef.current && !dragRef.current.moved && !sleeping) {
+        showBubble("Senyum~", 1800);
+      }
+    }, LONG_PRESS_MS);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -103,9 +176,12 @@ export function Live2DMascot() {
     if (!drag) return;
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
+    if (Math.abs(dx) > DRAG_THRESHOLD || Math.abs(dy) > DRAG_THRESHOLD) {
+      drag.moved = true;
+      clearLongPress();
+    }
     const nextX = Math.round(drag.originX + dx);
     const nextY = Math.round(drag.originY + dy);
-    // Clamp to viewport
     const maxX = window.innerWidth - 180;
     const maxY = window.innerHeight - 260;
     const clampedX = Math.max(0, Math.min(maxX, nextX));
@@ -114,13 +190,27 @@ export function Live2DMascot() {
   };
 
   const handlePointerUp = () => {
-    if (dragRef.current) {
+    const drag = dragRef.current;
+    clearLongPress();
+    if (drag) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(position));
+        // Snap to edge
+        const maxX = window.innerWidth - 180;
+        setPosition((prev) => {
+          let x = prev.x;
+          if (x < SNAP_THRESHOLD) x = 0;
+          else if (x > maxX - SNAP_THRESHOLD) x = maxX;
+          const next = { x, y: prev.y };
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          } catch {}
+          return next;
+        });
       } catch {}
     }
     dragRef.current = null;
     setIsDragging(false);
+    markInteraction();
   };
 
   const containerStyle: React.CSSProperties = {
@@ -129,7 +219,7 @@ export function Live2DMascot() {
     top: position.y,
     right: "auto",
     bottom: "auto",
-    zIndex: 9999,
+    zIndex: 100000,
     pointerEvents: "none",
     width: 180,
     height: 260,
@@ -145,8 +235,24 @@ export function Live2DMascot() {
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        style={{ cursor: isDragging ? "grabbing" : "grab" }}
+        style={{ cursor: isDragging ? "grabbing" : "grab", pointerEvents: "auto" }}
       />
+      {sleeping && (
+        <div
+          className="pointer-events-none absolute -top-6 right-2 select-none text-2xl font-bold text-slate-500 animate-pulse"
+          aria-hidden="true"
+        >
+          zzz
+        </div>
+      )}
+      {bubble && !sleeping && (
+        <div
+          className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-slate-800 shadow"
+          aria-live="polite"
+        >
+          {bubble}
+        </div>
+      )}
     </div>
   );
 }
