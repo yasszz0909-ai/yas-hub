@@ -146,10 +146,12 @@ export const ANIME_SOURCE_CONFIG: readonly AnimeSourceConfig[] = Object.freeze([
     priority: 2,
     enabled: true,
     refreshMinutes: 60,
-    hosts: ["v1.samehadaku.si", "samehadaku.lol"],
+    hosts: ["samehadaku.casa", "v1.samehadaku.si", "samehadaku.lol"],
     adapter: "samehadaku",
     codes: ["S"],
-    baseUrl: "https://v1.samehadaku.si",
+    // v1.samehadaku.si sekarang 301 ke samehadaku.casa; pakai domain tujuan
+    // agar tidak ada satu lompatan ekstra di setiap permintaan.
+    baseUrl: "https://samehadaku.casa",
     baseUrlEnv: "SAMEHADAKU_BASE_URL",
     match: "index",
   },
@@ -216,7 +218,7 @@ export const ANIME_SOURCE_CONFIG: readonly AnimeSourceConfig[] = Object.freeze([
   {
     id: "vidlink",
     name: "VidLink",
-    priority: 8,
+    priority: 10,
     // Nonaktif karena pemutar anime VidLink sendiri masih error (lihat notes).
     enabled: false,
     refreshMinutes: 180,
@@ -261,6 +263,29 @@ export const ANIME_SOURCE_CONFIG: readonly AnimeSourceConfig[] = Object.freeze([
     baseUrlEnv: "ARCHIVE_BASE_URL",
     notes:
       "Domain publik / Creative Commons. API JSON resmi, tanpa key. Stream MP4 langsung dari archive.org.",
+  },
+  {
+    id: "justplay",
+    name: "JustPlay",
+    priority: 9,
+    enabled: true,
+    refreshMinutes: 180,
+    hosts: ["justplay.boo"],
+    adapter: "rules",
+    codes: ["J"],
+    baseUrl: "https://justplay.boo/embed",
+    baseUrlEnv: "JUSTPLAY_BASE_URL",
+    match: "anilist",
+    idFormat: { anilist: "{id}" },
+    notes:
+      "Embed iframe; tanpa key dan tanpa signup. Proxy stream yang ditandatangani. Sumber online cadangan.",
+    rules: {
+      embedMode: {
+        path: "/?ani={id}&ep={episode}&lang={sub}",
+        quality: "auto",
+        subs: ["sub", "dub"],
+      },
+    },
   },
 ]);
 

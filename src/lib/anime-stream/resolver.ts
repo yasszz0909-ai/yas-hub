@@ -27,6 +27,11 @@ import { VERIFIED_SOURCE_MAP } from "./verified-sources";
 import { queuedFetch } from "./request-queue";
 import { RuleBasedAdapter } from "./rule-adapter";
 import {
+  nimegamiQualityFromUrl,
+  parseNimegamiMediaUrl,
+  parseNimegamiPlayLinks,
+} from "./nimegami-parse";
+import {
   buildArchiveDownloadUrl,
   buildArchiveSearchQuery,
   episodeNumberFromArchiveTitle,
@@ -50,6 +55,7 @@ import {
   resolveSourceBaseUrl,
   type AnimeSourceConfig,
   type SourceAdapterKind,
+  type SourceRules,
 } from "./sources-config";
 
 // ============================================================================
@@ -671,6 +677,16 @@ export function parseNimegamiEpisodes(html: string, pageUrl: string): NimegamiEp
   const origin = parsedPage.origin;
   const prefix = parsedPage.pathname.replace(/\/+$/, "");
   const best = new Map<number, { rank: number; url: string }>();
+  // Layout terbaru: satu objek JSON per tautan. `playUrl` menunjuk halaman
+  // pemutar Nimegami sendiri dan `episode` berisi nomor episodenya.
+  // Prioritas tertinggi: halaman pemutar Nimegami sendiri (sudah teruji
+  // memutar file moldocloud). Nilai rank lama (<=5) tetap dipakai di bawah.
+  for (const link of parseNimegamiPlayLinks(html, pageUrl)) {
+    best.set(link.episode, {
+      rank: 10 + (NIMEGAMI_QUALITY_RANK[link.quality] ?? 1),
+      url: link.url,
+    });
+  }
   const regex = /streaming\/(movie_\d+|\d+)\/(\d+p)\/([a-z0-9]+)\//gi;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(html)) !== null) {
@@ -789,7 +805,10 @@ class NimegamiAdapter implements StreamAdapter {
     const now = Date.now();
     if (cached && now - cached.at < 3 * 60 * 60 * 1000) return cached.episodes;
     try {
-      const html = await fetchText(animeUrl, undefined, 20000);
+      // Halaman bisa >7 MB dan lambat. Tugas tetap berjalan di latar belakang
+      // setelah batas waktu resolver; hasilnya masuk cache untuk permintaan
+      // berikutnya.
+      const html = await fetchText(animeUrl, undefined, 25000);
       const episodes = parseNimegamiEpisodes(html, animeUrl);
       if (episodes.length > 0) {
         if (this.episodeCache.size >= 100) {
@@ -900,15 +919,33 @@ class NimegamiAdapter implements StreamAdapter {
       const direct = await this.resolvePlayUrlDirect(episodeUrl, url, quality);
       return direct ? [direct] : [embed];
     }
+    // Halaman pemutar Nimegami kadang lambat (belasan detik). Coba ambil file
+    // langsung dengan batas pendek; bila lewat batas, pakai halaman pemutar
+    // sebagai embed agar browser pengguna yang memuatnya.
+    const embedCandidate: StreamCandidate = {
+      id: "nimegami-embed",
+      label: "Nimegami Embed (page)",
+      type: "embed",
+      url: episodeUrl,
+      quality: "720p",
+      isSubId: true,
+      hasAds: true,
+      subtitles: [],
+    };
     try {
-      const html = await fetchText(episodeUrl, undefined, 15000);
-      const match = html.match(/data-src="(https:\/\/[^"\s]+)"/i);
-      if (!match) return [];
-      const directUrl = match[1].replace(/&amp;/g, "&");
-      const host = new URL(directUrl).hostname;
-      const qualityMatch = html.match(/data-quality="(\d+p)"/i);
-      const quality = qualityMatch ? qualityMatch[1] : "720p";
-      if (/(^|\.)berkasdrive\.com$/i.test(host)) {
+      const html = await fetchText(episodeUrl, undefined, 3500);
+      const directUrl = parseNimegamiMediaUrl(html);
+      // Tanpa `data-src` berarti file episode belum tersedia di Nimegami.
+      if (!directUrl) return [embedCandidate];
+      const quality =
+        nimegamiQualityFromUrl(directUrl) ??
+        html.match(/data-quality="(\d+p)"/i)?.[1] ??
+        "720p";
+      const isDirectMedia =
+        /\.mp4(?:\?|$)/i.test(directUrl) ||
+        /(^|\.)(moldocloud|berkasdrive)\.com$/i.test(new URL(directUrl).hostname) ||
+        /\/download\//i.test(directUrl);
+      if (isDirectMedia) {
         return [
           {
             id: "nimegami-mp4",
@@ -937,7 +974,8 @@ class NimegamiAdapter implements StreamAdapter {
       }
       return [];
     } catch {
-      return [];
+      // Halaman terlalu lambat atau gagal: tetap beri halaman pemutar sebagai embed.
+      return [embedCandidate];
     }
   }
 }
@@ -2350,6 +2388,9 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     .catch(() => null);
 
   const sourceTasks: Promise<CollectedSource | null>[] = [];
+  // True bila ada sumber yang belum selesai saat batas waktu; hasilnya tidak
+  // di-cache agar sumber lambat tidak "hilang" selama masa cache.
+  let sourceTimedOut = false;
 
   for (const adapter of adapters) {
     const sourceConfig = findConfigForAdapter(adapter);
@@ -2404,7 +2445,24 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
       task = resolveViaSearch(adapter);
     }
 
-    if (task) sourceTasks.push(withTimeout(task, ALL_SOURCES_TIMEOUT_MS));
+    if (task) {
+      // Bungkus hasil agar bisa membedakan "selesai tanpa hasil" dan "lewat batas waktu".
+      // Sumber yang lewat batas tetap berjalan di latar belakang dan mengisi cache
+      // adapternya, lalu muncul di permintaan berikutnya.
+      const guarded = withTimeout(
+        task.then((value) => ({ value })),
+        ALL_SOURCES_TIMEOUT_MS
+      );
+      sourceTasks.push(
+        guarded.then((wrapped) => {
+          if (wrapped === null) {
+            sourceTimedOut = true;
+            return null;
+          }
+          return wrapped.value;
+        })
+      );
+    }
   }
 
   const settled = await Promise.allSettled(sourceTasks);
@@ -2531,7 +2589,8 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   };
 
   // Jangan cache hasil kosong: error sumber bisa sementara, pengguna bisa coba lagi.
-  if (neutralCandidates.length > 0) {
+  // Hasil yang menunggu sumber lambat juga tidak di-cache.
+  if (neutralCandidates.length > 0 && !sourceTimedOut) {
     if (resolverCache.size >= MAX_CACHE_ENTRIES) {
       const oldestKey = resolverCache.keys().next().value;
       if (oldestKey) resolverCache.delete(oldestKey);

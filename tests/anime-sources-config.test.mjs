@@ -36,6 +36,7 @@ test("adapter plans are built from enabled config in priority order", () => {
       "AniPm",
       "MegaPlay",
       "Internet Archive",
+      "JustPlay",
     ]
   );
   // VidLink dinonaktifkan karena pemutarnya masih error.
