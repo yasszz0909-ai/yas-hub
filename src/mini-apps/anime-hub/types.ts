@@ -1,4 +1,12 @@
-export type MetadataProvider = "anilist" | "tenrai" | "kitsu" | "tmdb";
+/** Provider metadata yang dikenal. Harus sama dengan aturan provider di database. */
+export const METADATA_PROVIDERS = ["anilist", "tenrai", "kitsu", "tmdb"] as const;
+
+export type MetadataProvider = (typeof METADATA_PROVIDERS)[number];
+
+/** Cek nilai dari luar (payload API, URL) sebelum dipakai sebagai provider. */
+export function isMetadataProvider(value: unknown): value is MetadataProvider {
+  return typeof value === "string" && (METADATA_PROVIDERS as readonly string[]).includes(value);
+}
 
 export type AnimeStreamingStatus = "available" | "matched" | "pending" | "unavailable";
 
@@ -204,10 +212,31 @@ export interface LibraryItem {
   updatedAt?: string;
 }
 
+/**
+ * Keadaan data akun AnimeHub.
+ * - ok: data bisa dibaca dan ditulis.
+ * - loading: permintaan belum selesai.
+ * - need-login: pengguna belum masuk.
+ * - not-configured: kunci Supabase belum diatur di server.
+ * - table-missing: tabel data pengguna belum ada di database.
+ * - server-error: server membalas galat lain.
+ * - offline: koneksi ke server gagal.
+ */
+export type AnimeLibraryStatus =
+  | "ok"
+  | "loading"
+  | "need-login"
+  | "not-configured"
+  | "table-missing"
+  | "server-error"
+  | "offline";
+
 export interface AnimeUserLibrary {
   watchlist: LibraryItem[];
   favorites: LibraryItem[];
   history: LibraryItem[];
+  /** Dipertahankan untuk pemakai lama. Bernilai true hanya saat status "ok". */
   schemaReady: boolean;
   configured: boolean;
+  status: AnimeLibraryStatus;
 }

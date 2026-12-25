@@ -23,6 +23,7 @@ import PersonalRecommendations from "../components/PersonalRecommendations";
 import ReleaseSchedule from "../components/ReleaseSchedule";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useLibrary } from "../hooks/useLibrary";
+import { libraryStatusMessage } from "../services/library-service";
 import {
   fetchCatalogAnime,
   fetchTrendingAnime,
@@ -732,9 +733,9 @@ export default function ExplorePage({
             onOpen={openLibraryItem}
             onRemove={removeFromFavorites}
           />
-          {!lib.library.schemaReady && (
+          {lib.library.status !== "ok" && libraryStatusMessage(lib.library.status) && (
             <p className="text-xs text-amber-700 dark:text-amber-300">
-              Fitur akun belum aktif. Daftar tersimpan belum bisa dimuat.
+              {libraryStatusMessage(lib.library.status)}
             </p>
           )}
           {lib.notice && (

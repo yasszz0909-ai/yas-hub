@@ -3,21 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/app/providers";
 import {
+  EMPTY_LIBRARY as EMPTY,
   fetchUserLibrary,
   isInLibrary,
+  libraryStatusMessage,
   mutateUserLibrary,
   type LibraryKind,
   type LibraryMutation,
 } from "../services/library-service";
 import type { AnimeUserLibrary, LibraryItem, MetadataProvider } from "../types";
-
-const EMPTY: AnimeUserLibrary = {
-  watchlist: [],
-  favorites: [],
-  history: [],
-  schemaReady: false,
-  configured: false,
-};
 
 export function useLibrary() {
   const { user, loading: authLoading } = useAuth();
@@ -59,8 +53,8 @@ export function useLibrary() {
         setNotice("Masuk dengan Google untuk menyimpan data ini.");
         return false;
       }
-      if (!library.schemaReady) {
-        setNotice("Fitur akun AnimeHub belum tersedia. Tabel database belum dijalankan.");
+      if (library.status !== "ok") {
+        setNotice(libraryStatusMessage(library.status) || "Data akun belum bisa dipakai.");
         return false;
       }
       setBusy(true);
@@ -77,7 +71,7 @@ export function useLibrary() {
         setBusy(false);
       }
     },
-    [userId, library.schemaReady, refresh]
+    [userId, library.status, refresh]
   );
 
   const toggle = useCallback(
@@ -111,7 +105,7 @@ export function useLibrary() {
 
   const recordHistory = useCallback(
     async (item: LibraryMutation["item"], episodeLabel?: string) => {
-      if (!userId || !library.schemaReady) return false;
+      if (!userId || library.status !== "ok") return false;
       const result = await mutateUserLibrary({
         kind: "history",
         action: "progress",
@@ -122,7 +116,7 @@ export function useLibrary() {
       }
       return result.ok;
     },
-    [userId, library.schemaReady, refresh]
+    [userId, library.status, refresh]
   );
 
   const isSaved = useCallback(

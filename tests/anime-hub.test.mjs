@@ -470,3 +470,34 @@ test("AnimeHub API route and proposed SQL enforce per-user RLS without running m
     false
   );
 });
+
+test("Library API accepts the same four metadata providers as the migration", () => {
+  const types = read("src/mini-apps/anime-hub/types.ts");
+  const sql = read("supabase/migrations/20261225_017_anime_hub_library_source.sql").toLowerCase();
+  const route = read("src/app/api/anime-hub/library/route.ts");
+  const service = read("src/mini-apps/anime-hub/services/library-service.ts");
+
+  // Daftar provider harus sama di tipe, route, dan aturan database.
+  assert.match(types, /METADATA_PROVIDERS = \["anilist", "tenrai", "kitsu", "tmdb"\]/);
+  assert.match(types, /export function isMetadataProvider/);
+  assert.match(route, /isMetadataProvider\(item\.provider\)/);
+  assert.match(sql, /provider in \('anilist', 'tenrai', 'kitsu', 'tmdb'\)/);
+  assert.match(sql, /source_provider/);
+  assert.match(sql, /create table if not exists public\.schema_migrations/);
+  assert.match(sql, /status in \('planned', 'watching', 'completed', 'dropped'\)/);
+
+  // Status data akun dipetakan ke pesan yang berbeda per penyebab.
+  for (const status of [
+    "ok",
+    "loading",
+    "need-login",
+    "not-configured",
+    "table-missing",
+    "server-error",
+    "offline",
+  ]) {
+    assert.match(service, new RegExp(`"${status}"`));
+  }
+  assert.match(service, /export function libraryStatusMessage/);
+  assert.doesNotMatch(route, /Tabel database belum dijalankan/);
+});

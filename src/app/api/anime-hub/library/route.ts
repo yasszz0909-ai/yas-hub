@@ -3,14 +3,15 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { isSupabaseSchemaMissingError, enforceRateLimit, readSafeJsonBody } from "@/lib/api-utils";
 import { USER_MUTATION_RATE_LIMIT } from "@/lib/rate-limit";
-import type { LibraryItem } from "@/mini-apps/anime-hub/types";
+import { isMetadataProvider, type LibraryItem } from "@/mini-apps/anime-hub/types";
 
 interface LibraryMutationPayload {
   kind?: "watchlist" | "favorites" | "history";
   action?: "add" | "remove" | "progress";
   item?: {
     animeId?: number;
-    provider?: "anilist" | "tenrai";
+    provider?: string;
+    sourceProvider?: string;
     title?: string;
     coverImage?: string;
     episodeLabel?: string;
@@ -23,6 +24,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       configured: false,
       schemaReady: false,
+      status: "not-configured",
       watchlist: [],
       favorites: [],
       history: [],
@@ -41,6 +43,7 @@ export async function GET(request: NextRequest) {
         {
           configured: true,
           schemaReady: true,
+          status: "need-login",
           watchlist: [],
           favorites: [],
           history: [],
@@ -73,12 +76,20 @@ export async function GET(request: NextRequest) {
       isSupabaseSchemaMissingError(favoritesRes.error) ||
       isSupabaseSchemaMissingError(historyRes.error)
     ) {
+      const firstError = watchlistRes.error || favoritesRes.error || historyRes.error;
+      console.error("AnimeHub library schema missing:", firstError);
       return NextResponse.json({
         configured: true,
         schemaReady: false,
+        status: "table-missing",
         watchlist: [],
         favorites: [],
         history: [],
+        detail: {
+          project: process.env.NEXT_PUBLIC_SUPABASE_URL ?? null,
+          code: firstError?.code ?? null,
+          message: firstError?.message ?? null,
+        },
       });
     }
 
@@ -111,12 +122,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       configured: true,
       schemaReady: true,
+      status: "ok",
       watchlist,
       favorites,
       history,
     });
-  } catch {
-    return NextResponse.json({ error: "Kesalahan server internal" }, { status: 500 });
+  } catch (error) {
+    console.error("AnimeHub library read failed:", error);
+    return NextResponse.json(
+      { error: "Kesalahan server internal", configured: true, schemaReady: false, status: "server-error" },
+      { status: 500 }
+    );
   }
 }
 
@@ -148,6 +164,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Data mutasi tidak lengkap." }, { status: 400 });
     }
 
+    // Provider harus salah satu dari daftar di types.ts, sama dengan aturan di database.
+    if (!isMetadataProvider(item.provider)) {
+      return NextResponse.json({ error: "Provider metadata tidak dikenal." }, { status: 400 });
+    }
+
+    const provider = item.provider;
+    const sourceProvider = isMetadataProvider(item.sourceProvider) ? item.sourceProvider : provider;
+
     const tableName =
       kind === "watchlist"
         ? "anime_hub_watchlist"
@@ -160,12 +184,12 @@ export async function POST(request: NextRequest) {
         .from(tableName)
         .delete()
         .eq("user_id", user.id)
-        .eq("provider", item.provider)
+        .eq("provider", provider)
         .eq("anime_id", item.animeId);
 
       if (error && isSupabaseSchemaMissingError(error)) {
         return NextResponse.json(
-          { error: "Tabel belum dibuat di database. Skema menunggu konfirmasi." },
+          { error: "Tabel belum dibuat di database. Skema menunggu konfirmasi.", status: "table-missing" },
           { status: 503 }
         );
       }
@@ -180,7 +204,8 @@ export async function POST(request: NextRequest) {
       const { error } = await supabase.from("anime_hub_history").upsert(
         {
           user_id: user.id,
-          provider: item.provider,
+          provider,
+          source_provider: sourceProvider,
           anime_id: item.animeId,
           title: (item.title || "Anime").slice(0, 300),
           cover_image: item.coverImage || null,
@@ -193,7 +218,7 @@ export async function POST(request: NextRequest) {
 
       if (error && isSupabaseSchemaMissingError(error)) {
         return NextResponse.json(
-          { error: "Tabel belum dibuat di database. Skema menunggu konfirmasi." },
+          { error: "Tabel belum dibuat di database. Skema menunggu konfirmasi.", status: "table-missing" },
           { status: 503 }
         );
       }
@@ -208,7 +233,8 @@ export async function POST(request: NextRequest) {
     const { error } = await supabase.from(tableName).upsert(
       {
         user_id: user.id,
-        provider: item.provider,
+        provider,
+        source_provider: sourceProvider,
         anime_id: item.animeId,
         title: (item.title || "Anime").slice(0, 300),
         cover_image: item.coverImage || null,
@@ -219,7 +245,7 @@ export async function POST(request: NextRequest) {
 
     if (error && isSupabaseSchemaMissingError(error)) {
       return NextResponse.json(
-        { error: "Tabel belum dibuat di database. Skema menunggu konfirmasi." },
+        { error: "Tabel belum dibuat di database. Skema menunggu konfirmasi.", status: "table-missing" },
         { status: 503 }
       );
     }

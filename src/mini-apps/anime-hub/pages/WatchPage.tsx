@@ -12,6 +12,7 @@ const Check = LucideIcons.Check;
 
 import AnimePlayer, { type AnimePlayerHandle } from "../components/AnimePlayer";
 import { useLibrary } from "../hooks/useLibrary";
+import { libraryStatusMessage } from "../services/library-service";
 import { getResumeEntry, saveResumeEntry } from "../services/resume-storage";
 import {
   QUALITY_OPTIONS,
@@ -375,10 +376,9 @@ export default function WatchPage({
                 {lib.notice}
               </p>
             )}
-            {lib.user && !lib.library.schemaReady && (
+            {lib.user && lib.library.status !== "ok" && libraryStatusMessage(lib.library.status) && (
               <p className="text-xs text-[var(--yh-text-muted)]">
-                Riwayat tontonan belum dapat disimpan karena tabel data pengguna AnimeHub belum
-                tersedia di database.
+                Riwayat tontonan belum dapat disimpan. {libraryStatusMessage(lib.library.status)}
               </p>
             )}
 
