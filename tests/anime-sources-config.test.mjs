@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   ANIME_SOURCE_CONFIG,
+  buildEmbedUrlFromTemplate,
   buildSourceAdapterPlans,
   fillSourceTemplate,
   findSourceByCode,
@@ -90,6 +91,51 @@ test("config templates fill ids and URLs", () => {
   assert.equal(
     fillSourceTemplate(source.embedPath.anilist, { id: 21, episode: 3, sub: "sub" }),
     "/embed/ani/21/3/sub"
+  );
+});
+
+test("embed templates fill {sub} and build valid AniPm/MegaPlay URLs", () => {
+  const anipm = ANIME_SOURCE_CONFIG.find((item) => item.id === "anipm");
+  const megaplay = ANIME_SOURCE_CONFIG.find((item) => item.id === "megaplay");
+  assert.ok(anipm && megaplay);
+  assert.equal(
+    buildEmbedUrlFromTemplate(anipm.embedPath.anilist, "https://ani.pm", {
+      id: 10804,
+      episode: 1,
+      sub: "sub",
+    }),
+    "https://ani.pm/embed/ani/10804/1/sub"
+  );
+  assert.equal(
+    buildEmbedUrlFromTemplate(anipm.embedPath.mal, "https://ani.pm/", {
+      id: 10804,
+      episode: 2,
+      sub: "dub",
+    }),
+    "https://ani.pm/embed/mal/10804/2/dub"
+  );
+  assert.equal(
+    buildEmbedUrlFromTemplate(megaplay.embedPath.anilist, "https://megaplay.buzz", {
+      id: 21,
+      episode: 3,
+      sub: "sub",
+    }),
+    "https://megaplay.buzz/stream/ani/21/3/sub"
+  );
+  assert.ok(
+    !buildEmbedUrlFromTemplate(anipm.embedPath.anilist, "https://ani.pm", {
+      id: 10804,
+      episode: 1,
+      sub: "sub",
+    }).includes("{sub}")
+  );
+  assert.equal(
+    buildEmbedUrlFromTemplate("/embed/{id}/{episode}", "https://ani.pm", {
+      id: 5,
+      episode: 1,
+      sub: "dub",
+    }),
+    "https://ani.pm/embed/5/1/dub"
   );
 });
 

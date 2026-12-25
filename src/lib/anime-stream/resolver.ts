@@ -47,8 +47,8 @@ import {
 } from "./archive-parse";
 import {
   ANIME_SOURCE_CONFIG,
+  buildEmbedUrlFromTemplate,
   buildSourceAdapterPlans,
-  fillSourceTemplate,
   findSourceByCode,
   formatSourceId,
   getEnabledSources,
@@ -276,6 +276,8 @@ const AMBIGUOUS_PRIMARY_TITLES = (() => {
 /** Tolak URL stream yang rusak (mis. hasil parsing berisi kutip/backslash). */
 function isValidStreamUrl(url: string): boolean {
   if (!url || /[\\"'<>\s]/.test(url)) return false;
+  // Tolak URL yang masih berisi placeholder template, mis. {sub}.
+  if (/\{(?:sub|dub|episode|id)\}/i.test(url)) return false;
   if (url.startsWith("/")) return true;
   try {
     const parsed = new URL(url);
@@ -1331,8 +1333,15 @@ class MiruroAdapter implements StreamAdapter {
   private textCache = new Map<string, { text: string; at: number }>();
   private inFlight = new Map<string, Promise<string>>();
   private failureCache = new Map<string, number>();
-  private requestChain: Promise<void> = Promise.resolve();
-  private lastRequestAt = 0;
+  // Batas paralel dan laju request ke Miruro. Request yang lambat atau kena 429
+  // tidak menahan request lain di antrean.
+  private activeRequests = 0;
+  private slotWaiters: Array<() => void> = [];
+  private nextStartAt = 0;
+  private cooldownUntil = 0;
+  private static readonly MAX_PARALLEL = 4;
+  private static readonly MIN_START_INTERVAL_MS = 250;
+  private static readonly REQUEST_TIMEOUT_MS = 4000;
 
   private cacheTtlFor(url: string): number {
     return url.includes("/search") || url.includes("/episodes/")
@@ -1366,7 +1375,8 @@ class MiruroAdapter implements StreamAdapter {
         return text;
       })
       .catch((error) => {
-        this.failureCache.set(url, Date.now() + 30_000);
+        const rateLimited = String(error?.message || "").includes("429");
+        this.failureCache.set(url, Date.now() + (rateLimited ? 5_000 : 30_000));
         throw error;
       })
       .finally(() => {
@@ -1378,36 +1388,57 @@ class MiruroAdapter implements StreamAdapter {
   }
 
   private enqueueRequest(url: string): Promise<string> {
-    const run = this.requestChain.then(() => this.fetchWithRetry(url));
-    this.requestChain = run.then(
-      () => undefined,
-      () => undefined
-    );
-    return run;
+    return this.fetchWithRetry(url);
+  }
+
+  /** Ambil satu slot paralel, lalu jaga jeda laju dan cooldown 429 sebelum mulai. */
+  private async acquireSlot(): Promise<void> {
+    while (this.activeRequests >= MiruroAdapter.MAX_PARALLEL) {
+      await new Promise<void>((resolve) => this.slotWaiters.push(resolve));
+    }
+    this.activeRequests++;
+    const now = Date.now();
+    const readyAt = Math.max(this.nextStartAt, this.cooldownUntil);
+    this.nextStartAt = Math.max(now, this.nextStartAt) + MiruroAdapter.MIN_START_INTERVAL_MS;
+    if (readyAt > now) await delay(readyAt - now);
+  }
+
+  private releaseSlot(): void {
+    this.activeRequests = Math.max(0, this.activeRequests - 1);
+    const next = this.slotWaiters.shift();
+    if (next) next();
   }
 
   private async fetchWithRetry(url: string): Promise<string> {
     let lastStatus = 0;
     for (let attempt = 0; attempt < 3; attempt++) {
-      // Batasi laju request ke Miruro agar tidak cepat terkena HTTP 429.
-      const wait = Math.max(0, 700 - (Date.now() - this.lastRequestAt));
-      if (wait > 0) await delay(wait);
-      this.lastRequestAt = Date.now();
+      // Cooldown 429 ditunggu di luar slot agar request lain tetap bisa berjalan.
+      const cooldown = this.cooldownUntil - Date.now();
+      if (cooldown > 0) await delay(cooldown);
 
-      const res = await fetch(url, {
-        headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-        signal: AbortSignal.timeout(15000),
-      });
-      if (res.ok) return res.text();
-      lastStatus = res.status;
+      await this.acquireSlot();
+      let res: Response | null = null;
+      try {
+        res = await fetch(url, {
+          headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+          signal: AbortSignal.timeout(MiruroAdapter.REQUEST_TIMEOUT_MS),
+        });
+        if (res.ok) return await res.text();
+        lastStatus = res.status;
+      } catch {
+        lastStatus = 0;
+        break;
+      } finally {
+        this.releaseSlot();
+      }
 
-      if (res.status !== 429 || attempt === 2) break;
+      if (!res || res.status !== 429 || attempt === 2) break;
       const retryAfter = Number(res.headers.get("retry-after"));
       const backoff =
         Number.isFinite(retryAfter) && retryAfter > 0
-          ? Math.min(retryAfter * 1000, 10000)
-          : 1500 * (attempt + 1);
-      await delay(backoff);
+          ? Math.min(retryAfter * 1000, 15000)
+          : 3000 * (attempt + 1);
+      this.cooldownUntil = Math.max(this.cooldownUntil, Date.now() + backoff);
     }
     throw new Error(`Miruro HTTP ${lastStatus}`);
   }
@@ -1636,10 +1667,15 @@ class AniPmAdapter implements StreamAdapter {
   ): Promise<{ episode: number; url: string }[] | null> {
     if (Date.now() < this.apiBlockedUntil) return null;
     try {
-      const raw = await fetchText(
+      const res = await fetch(
         `${this.baseUrl}/api/partner/v1/series/${encodeURIComponent(seriesId)}`,
-        { Accept: "application/json" }
+        {
+          headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+          signal: AbortSignal.timeout(2500),
+        }
       );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const raw = await res.text();
       const data = JSON.parse(raw) as AniPmSeriesResponse;
       const list = data.data?.episodeList ?? [];
       const result: { episode: number; url: string }[] = [];
@@ -1708,7 +1744,7 @@ class AniPmAdapter implements StreamAdapter {
           Accept: "application/json",
         },
         body: JSON.stringify({ query, variables }),
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(4000),
       });
       if (!res.ok) return [];
       const data = (await res.json()) as {
@@ -2483,6 +2519,54 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   let sourceName: string | undefined;
   let episodeNumbers: number[] = [];
 
+  const episodeNumbersForTotal = (total: number): number[] =>
+    Array.from({ length: Math.min(Math.max(1, total), 5000) }, (_, index) => index + 1);
+
+  // Fallback embed tidak punya daftar episode dari adapter; ambil total episode
+  // dari metadata (kalau tidak dikirim) agar daftar episode tetap lengkap.
+  const fetchFallbackEpisodeNumbers = async (): Promise<number[]> => {
+    if (options.totalEpisodes && options.totalEpisodes > 0) {
+      return episodeNumbersForTotal(options.totalEpisodes);
+    }
+    if (!options.animeId && !options.malId) {
+      return episodeNumbersForTotal(options.episode);
+    }
+    const isMal = !options.animeId && Boolean(options.malId);
+    const query = isMal
+      ? "query($idMal:Int){Media(idMal:$idMal,type:ANIME){episodes nextAiringEpisode{episode}}}"
+      : "query($id:Int){Media(id:$id,type:ANIME){episodes nextAiringEpisode{episode}}}";
+    const variables = isMal ? { idMal: options.malId } : { id: options.animeId };
+    try {
+      const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: {
+          "User-Agent": USER_AGENT,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ query, variables }),
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!res.ok) return episodeNumbersForTotal(options.episode);
+      const data = (await res.json()) as {
+        data?: {
+          Media?: {
+            episodes?: number | null;
+            nextAiringEpisode?: { episode?: number } | null;
+          } | null;
+        };
+      };
+      const media = data.data?.Media;
+      const episodes = Number(media?.episodes ?? 0);
+      const nextEpisode = Number(media?.nextAiringEpisode?.episode ?? 0);
+      const total = episodes > 0 ? episodes : nextEpisode > 1 ? nextEpisode - 1 : media ? 1 : 0;
+      if (Number.isInteger(total) && total > 0) return episodeNumbersForTotal(total);
+    } catch {
+      // Pakai episode yang diminta bila AniList tidak bisa diakses.
+    }
+    return episodeNumbersForTotal(options.episode);
+  };
+
   if (collected.length > 0) {
     const primary = collected.reduce((best, item) =>
       item.matchScore > best.matchScore ? item : best
@@ -2504,20 +2588,22 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     const idKind = options.animeId ? "anilist" : "mal";
     const idValue = options.animeId ?? options.malId;
     let added = 0;
+    let fallbackSourceName: string | undefined;
     for (const source of getEnabledSources()) {
       if (!source.embedPath) continue;
       const base = resolveSourceBaseUrl(source);
       if (!base) continue;
-      const path = fillSourceTemplate(source.embedPath[idKind], {
-        id: idValue ?? "",
-        episode: options.episode,
-      });
+      if (!fallbackSourceName) fallbackSourceName = source.name;
       for (const sub of ["sub", "dub"] as const) {
         allCandidates.push({
           id: `${source.id}-embed-${sub}`,
           label: `${source.name} Embed (${sub})`,
           type: "embed",
-          url: `${base}${path}/${sub}`,
+          url: buildEmbedUrlFromTemplate(source.embedPath[idKind], base, {
+            id: idValue ?? "",
+            episode: options.episode,
+            sub,
+          }),
           quality: "720p",
           isSubId: sub === "sub",
           hasAds: true,
@@ -2529,6 +2615,10 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     if (added > 0) {
       matchedTitle = options.title;
       matchScore = 1;
+      sourceName = sourceName ?? fallbackSourceName;
+      if (episodeNumbers.length === 0) {
+        episodeNumbers = await fetchFallbackEpisodeNumbers();
+      }
     }
   }
 

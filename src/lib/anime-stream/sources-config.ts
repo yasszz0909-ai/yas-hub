@@ -367,6 +367,26 @@ export function fillSourceTemplate(
   );
 }
 
+/**
+ * Bangun URL embed lengkap dari template konfigurasi. Placeholder `{sub}`
+ * selalu diisi; bila template tidak punya `{sub}`, segmen bahasa ditambahkan.
+ */
+export function buildEmbedUrlFromTemplate(
+  template: string,
+  baseUrl: string,
+  values: { id: string | number; episode: number; sub: "sub" | "dub" }
+): string {
+  const hasSub = template.includes("{sub}");
+  const path = fillSourceTemplate(template, {
+    id: values.id,
+    episode: values.episode,
+    ...(hasSub ? { sub: values.sub } : {}),
+  });
+  const base = baseUrl.replace(/\/+$/, "");
+  const prefix = path.startsWith("/") ? "" : "/";
+  return hasSub ? `${base}${prefix}${path}` : `${base}${prefix}${path}/${values.sub}`;
+}
+
 /** Format ID sumber menurut konfigurasi, mis. "mal-{id}". */
 export function formatSourceId(
   source: AnimeSourceConfig,
