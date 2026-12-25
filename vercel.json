@@ -1,8 +1,0 @@
-{
-  "crons": [
-    {
-      "path": "/api/anime-hub/source-health/check",
-      "schedule": "*/30 * * * *"
-    }
-  ]
-}

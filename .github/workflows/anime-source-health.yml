@@ -1,0 +1,79 @@
+name: Cek Kesehatan Sumber AnimeHub
+
+on:
+  schedule:
+    # Setiap 30 menit. GitHub memakai UTC dan bisa terlambat beberapa menit
+    # saat antrean sedang sibuk.
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: animehub-source-health
+  cancel-in-progress: false
+
+jobs:
+  check-source-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Panggil cek sumber di situs
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SITE_URL:-}" ]; then
+            echo "::error::Secret SITE_URL belum diisi (contoh: https://situs-anda.com)."
+            exit 1
+          fi
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::error::Secret CRON_SECRET belum diisi. Nilainya harus sama dengan CRON_SECRET di server."
+            exit 1
+          fi
+
+          body="${RUNNER_TEMP}/source-health.json"
+          status="$(curl -sS -m 120 -o "$body" -w "%{http_code}" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL%/}/api/anime-hub/source-health/check")"
+          echo "HTTP ${status}"
+          cat "$body"
+          echo
+
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Cek sumber gagal dengan HTTP ${status}. Lihat /admin/kesehatan untuk catatan terakhir."
+            exit 1
+          fi
+
+      - name: Laporkan sumber yang gagal
+        if: always()
+        run: |
+          file="${RUNNER_TEMP}/source-health.json"
+          if [ ! -s "$file" ]; then
+            echo "::warning::Tidak ada jawaban dari server; cek SITE_URL dan CRON_SECRET."
+            exit 0
+          fi
+          node -e '
+          const fs = require("node:fs");
+          const raw = fs.readFileSync(process.argv[1], "utf8");
+          let data;
+          try {
+            data = JSON.parse(raw);
+          } catch {
+            console.log("::warning::Jawaban server bukan JSON.");
+            process.exit(0);
+          }
+          const results = Array.isArray(data.results) ? data.results : [];
+          const failed = results.filter((row) => !row.ok);
+          const moved = results.filter((row) => row.hostChanged);
+          for (const row of failed) {
+            console.log(`::warning::Sumber ${row.name} gagal: ${row.error ?? "HTTP " + row.status}`);
+          }
+          for (const row of moved) {
+            console.log(`::warning::Sumber ${row.name} pindah host ke ${row.redirectTo}`);
+          }
+          if (data.error) console.log(`::error::${data.error}`);
+          console.log(`Sumber diperiksa: ${results.length}, gagal: ${failed.length}, pindah host: ${moved.length}`);
+          ' "$file"

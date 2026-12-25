@@ -73,13 +73,15 @@ test("pencarian katalog mencoba judul dasar bila kueri bermusim tidak menemukan 
   assert.match(route, /result\.items\.length === 0 && rawQuery/);
 });
 
-test("cek sumber berjalan sendiri tiap 30 menit lewat Vercel Cron", () => {
-  const config = JSON.parse(read("vercel.json"));
-  const cron = config.crons.find(
-    (row) => row.path === "/api/anime-hub/source-health/check"
-  );
-  assert.ok(cron, "cron untuk cek sumber harus ada");
-  assert.equal(cron.schedule, "*/30 * * * *");
+test("cek sumber berjalan sendiri tiap 30 menit lewat GitHub Actions", () => {
+  const workflow = read(".github/workflows/anime-source-health.yml");
+  assert.match(workflow, /cron: "\*\/30 \* \* \* \*"/);
+  assert.match(workflow, /workflow_dispatch/);
+  assert.match(workflow, /Authorization: Bearer \$\{CRON_SECRET\}/);
+  assert.match(workflow, /source-health\/check/);
+
+  // Paket Vercel Hobby menolak jadwal 30 menit, jadi vercel.json tidak dipakai.
+  assert.equal(existsSync("vercel.json"), false);
 
   const route = read("src/app/api/anime-hub/source-health/check/route.ts");
   assert.match(route, /CRON_SECRET/);

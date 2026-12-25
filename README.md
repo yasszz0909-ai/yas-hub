@@ -68,8 +68,8 @@ Catatan:
 ## AnimeHub: Cek Sumber dan Uji Pemutaran
 
 - Cek kesehatan sumber bisa dijalankan dari `/admin/kesehatan` (tombol "Cek sumber sekarang").
-- Cek berjalan sendiri setiap 30 menit lewat Vercel Cron (`vercel.json`). Vercel memanggil `GET /api/anime-hub/source-health/check` dan mengirim header `Authorization: Bearer <CRON_SECRET>` otomatis bila variabel `CRON_SECRET` diatur di project Vercel (Settings → Environment Variables).
-- Di paket Vercel Hobby, cron hanya boleh sekali sehari. Jadwal 30 menit butuh paket Pro.
+- Cek berjalan sendiri setiap 30 menit lewat GitHub Actions: `.github/workflows/anime-source-health.yml`. GitHub memanggil `GET /api/anime-hub/source-health/check` dengan header `Authorization: Bearer <CRON_SECRET>`. Isi dua secret repo (Settings → Secrets and variables → Actions): `SITE_URL` (mis. `https://situs-anda.com`) dan `CRON_SECRET` (sama dengan nilai di server).
+- Vercel Cron tidak dipakai karena paket Hobby hanya mengizinkan jadwal sekali sehari.
 - Penjadwal lain juga bisa memakai `GET /api/anime-hub/source-health/check` dengan header `Authorization: Bearer <CRON_SECRET>`.
 - Hasil cek terakhir, termasuk host tujuan dan kegagalan, disimpan di tabel `anime_source_checks` dan ditampilkan di `/admin/kesehatan`.
 - Cek ini hanya menguji host sumber, bukan pemutaran video. Pemutaran nyata diuji manual dengan daftar di `docs/UJI_PEMUTARAN_20_JUDUL.md`.
