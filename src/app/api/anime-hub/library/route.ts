@@ -10,7 +10,7 @@ interface LibraryMutationPayload {
   action?: "add" | "remove" | "progress";
   item?: {
     animeId?: number;
-    provider?: "anilist" | "jikan";
+    provider?: "anilist" | "tenrai";
     title?: string;
     coverImage?: string;
     episodeLabel?: string;

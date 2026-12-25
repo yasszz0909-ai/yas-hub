@@ -53,7 +53,7 @@ export default function AnimeCard({ anime, onSelect, query, titleLanguage = "rom
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[var(--yh-bg-muted)]">
         {anime.coverImage ? (
-          // Poster berasal dari CDN metadata publik (AniList/Jikan); memakai img biasa agar tidak perlu mengubah remotePatterns.
+          // Poster berasal dari CDN metadata publik (AniList/Tenrai); memakai img biasa agar tidak perlu mengubah remotePatterns.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={anime.coverImage}

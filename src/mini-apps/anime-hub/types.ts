@@ -1,4 +1,4 @@
-export type MetadataProvider = "anilist" | "jikan" | "kitsu" | "tmdb";
+export type MetadataProvider = "anilist" | "tenrai" | "kitsu" | "tmdb";
 
 export type AnimeStreamingStatus = "available" | "matched" | "pending" | "unavailable";
 
@@ -23,7 +23,7 @@ export interface ReleaseScheduleEntry {
 }
 
 export interface Anime {
-  /** Numeric id from the source provider (AniList id or MyAnimeList id for Jikan). */
+  /** Numeric id from the source provider (AniList id or MyAnimeList id for Tenrai). */
   id: number;
   provider: MetadataProvider;
   title: string;
@@ -39,9 +39,9 @@ export interface Anime {
   statusLabel?: string;
   episodes?: number;
   year?: number;
-  /** Rating normalized to 0-100 (AniList averageScore, or Jikan score x10). */
+  /** Rating normalized to 0-100 (AniList averageScore, or Tenrai score x10). */
   score?: number;
-  /** AniList popularity count. Undefined for Jikan. */
+  /** AniList popularity count. Undefined for Tenrai. */
   popularity?: number;
   format?: string;
   /** Durasi per episode dalam menit (jika tersedia). */
@@ -57,7 +57,7 @@ export interface Anime {
   /** Jadwal rilis (jika tersedia). */
   releaseSchedule?: ReleaseScheduleEntry[];
   siteUrl?: string;
-  /** Sumber metadata yang digabung untuk entri ini (mis. anilist, jikan, kitsu). */
+  /** Sumber metadata yang digabung untuk entri ini (mis. anilist, tenrai, kitsu). */
   metadataSources?: MetadataProvider[];
   /** Diisi API katalog: true bila judul cocok dengan sumber streaming aktif. */
   playable?: boolean;

@@ -51,11 +51,11 @@ export function validatePlayableEntry(entry: PlayableAnime): string[] {
   }
   if (
     entry.provider !== "anilist" &&
-    entry.provider !== "jikan" &&
+    entry.provider !== "tenrai" &&
     entry.provider !== "kitsu" &&
     entry.provider !== "tmdb"
   ) {
-    issues.push("provider harus anilist, jikan, kitsu, atau tmdb.");
+    issues.push("provider harus anilist, tenrai, kitsu, atau tmdb.");
   }
   if (!Number.isInteger(entry.providerAnimeId) || entry.providerAnimeId <= 0) {
     issues.push("providerAnimeId harus bilangan bulat positif.");

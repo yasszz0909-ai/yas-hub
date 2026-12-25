@@ -166,7 +166,7 @@ export default function WatchlistUpdates({ onSelectAnime }: WatchlistUpdatesProp
               const notif: StoredNotification = {
                 id: `${update.provider}:${update.animeId}:${latest}`,
                 animeId: update.animeId,
-                provider: update.provider === "jikan" ? "jikan" : "anilist",
+                provider: update.provider === "tenrai" ? "tenrai" : "anilist",
                 title: update.title,
                 coverImage: update.coverImage,
                 episode: latest,

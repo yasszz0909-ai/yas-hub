@@ -60,7 +60,7 @@ export default function AnimeDetailPage({
     current.status !== "upcoming" && getStreamingStatusForAnime(current) === "available";
   const metadataLabels: Record<string, string> = {
     anilist: "AniList",
-    jikan: "Jikan",
+    tenrai: "Tenrai",
     kitsu: "Kitsu",
     tmdb: "TMDB",
   };

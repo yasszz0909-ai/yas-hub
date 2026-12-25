@@ -175,7 +175,7 @@ export default function WatchPage({
         title: anime.title,
         episode: String(nextEpisode),
       });
-      if (anime.provider === "jikan") params.set("malId", String(anime.id));
+      if (anime.provider === "tenrai") params.set("malId", String(anime.id));
       if (anime.provider === "anilist") params.set("animeId", String(anime.id));
       if (anime.episodes) params.set("episodes", String(anime.episodes));
       if (anime.format) params.set("format", anime.format);
@@ -340,7 +340,7 @@ export default function WatchPage({
             catalogSources={sources}
             episode={episode}
             animeId={anime.provider === "anilist" ? anime.id : undefined}
-            malId={anime.provider === "jikan" ? anime.id : undefined}
+            malId={anime.provider === "tenrai" ? anime.id : undefined}
             totalEpisodes={anime.episodes}
             format={anime.format}
             startSeconds={resumeEntry?.positionSeconds}

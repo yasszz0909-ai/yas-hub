@@ -169,7 +169,7 @@ export function mergeProviderAnimeLists(pages: ProviderListPage[], limit = 24): 
   const hasNextPage = pages.some((page) => page.hasNextPage);
   const merged: Anime[] = [];
   const byTitleKey = new Map<string, Anime[]>();
-  const weights: Partial<Record<MetadataProvider, number>> = { anilist: 2, jikan: 1, kitsu: 1, tmdb: 1 };
+  const weights: Partial<Record<MetadataProvider, number>> = { anilist: 2, tenrai: 1, kitsu: 1, tmdb: 1 };
   const cursors = new Map<MetadataProvider, number>();
 
   const addKeys = (anime: Anime) => {
@@ -317,7 +317,7 @@ function sameAnime(a: Anime, b: Anime): boolean {
 
 /**
  * Untuk daftar utama (mis. Trending/Popular): AniList menentukan judul dan
- * urutannya. Jikan/Kitsu hanya mengisi metadata untuk judul AniList yang cocok.
+ * urutannya. Tenrai/Kitsu hanya mengisi metadata untuk judul AniList yang cocok.
  * Item provider lain yang tidak cocok baru dipakai untuk mengisi sisa slot
  * (mis. hasil pencarian yang sedikit) atau saat AniList gagal total.
  */

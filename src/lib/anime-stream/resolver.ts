@@ -57,6 +57,13 @@ import {
   type SourceAdapterKind,
   type SourceRules,
 } from "./sources-config";
+import {
+  hydrateSourceHealth,
+  isSourceDisabled,
+  recordSourceFailure,
+  recordSourceSuccess,
+} from "./source-health";
+import { normalizeSubtitles } from "./subtitles";
 
 // ============================================================================
 // Helper
@@ -1104,11 +1111,13 @@ class AnivexaAdapter implements StreamAdapter {
         const proxied = `/api/anime/flix?url=${encodeURIComponent(stream.url)}&key=${encodeURIComponent(key)}`;
         if (seen.has(proxied)) continue;
         seen.add(proxied);
-        const langSubs = (stream.subtitles ?? []).map((s) => ({
-          label: s.label || s.language || "Subtitle",
-          url: s.url,
-          lang: /indones/i.test(s.language || s.label || "") ? ("id" as const) : ("en" as const),
-        }));
+        const langSubs = normalizeSubtitles(
+          (stream.subtitles ?? []).map((s) => ({
+            label: s.label || s.language || "Subtitle",
+            url: s.url,
+            lang: /indones/i.test(s.language || s.label || "") ? ("id" as const) : ("en" as const),
+          }))
+        );
         candidates.push({
           id: `anivexa-${stream.server || "stream"}-${candidates.length}`.replace(/\s+/g, "-").toLowerCase(),
           label: `${stream.server || "Anivexa"} (hls)`,
@@ -1281,13 +1290,15 @@ class AnimeDocAdapter implements StreamAdapter {
       if (data.data?.playable === false) return [];
       const downloads = data.data?.downloads ?? [];
       const captions = data.data?.captions ?? [];
-      const subtitles = captions
-        .filter((c): c is AnimeDocCaption & { url: string } => Boolean(c.url))
-        .map((c) => ({
-          label: c.lanName || c.lan || "Subtitle",
-          url: c.url,
-          lang: /indones/i.test(c.lanName || c.lan || "") ? ("id" as const) : ("en" as const),
-        }));
+      const subtitles = normalizeSubtitles(
+        captions
+          .filter((c): c is AnimeDocCaption & { url: string } => Boolean(c.url))
+          .map((c) => ({
+            label: c.lanName || c.lan || "Subtitle",
+            url: c.url,
+            lang: /indones/i.test(c.lanName || c.lan || "") ? ("id" as const) : ("en" as const),
+          }))
+      );
       const candidates: StreamCandidate[] = [];
       const seen = new Set<string>();
       for (const dl of downloads) {
@@ -1513,11 +1524,13 @@ class MiruroAdapter implements StreamAdapter {
         streams?: Array<{ url: string; type: string; server?: string; quality?: string; referer?: string }>;
         subtitles?: Array<{ file: string; label?: string; kind?: string }>;
       };
-      const subtitles: SubtitleTrack[] = (data.subtitles ?? []).map((s) => ({
-        label: s.label || "Subtitle",
-        url: s.file,
-        lang: "en",
-      }));
+      const subtitles: SubtitleTrack[] = normalizeSubtitles(
+        (data.subtitles ?? []).map((s) => ({
+          label: s.label || "Subtitle",
+          url: s.file,
+          lang: "en",
+        }))
+      );
       const candidates: StreamCandidate[] = [];
       for (const stream of data.streams ?? []) {
         if (stream.type === "hls" && stream.url) {
@@ -2183,11 +2196,13 @@ class ArchiveAdapter implements StreamAdapter {
         videos[0];
       if (!chosen) return [];
       const quality = qualityFromArchiveName(chosen.name);
-      const subtitles = findArchiveSubtitles(files, chosen.name).map((file) => ({
-        label: "Internet Archive",
-        url: buildArchiveDownloadUrl(this.baseUrl, identifier, file.name),
-        lang: "en" as const,
-      }));
+      const subtitles = normalizeSubtitles(
+        findArchiveSubtitles(files, chosen.name).map((file) => ({
+          label: file.name,
+          url: buildArchiveDownloadUrl(this.baseUrl, identifier, file.name),
+          lang: "en" as const,
+        }))
+      );
       return [
         {
           id: `archive-${identifier}`.replace(/\s+/g, "-").toLowerCase(),
@@ -2314,6 +2329,10 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     return { ...cached.data, cached: true };
   }
 
+  // Muat telemetri sumber dari database agar status nonaktif tetap berlaku
+  // setelah proses restart. Dibungkus batas waktu agar tidak menahan request.
+  await withTimeout(hydrateSourceHealth(), 1500);
+
   function queryVariants(value: string): string[] {
     const variants = new Set<string>();
     const trimmed = value.trim();
@@ -2386,6 +2405,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
       if (!targetEpisode) return null;
       const streams = await adapter.resolveStreams(targetEpisode.url);
       if (streams.length === 0) return null;
+      recordSourceSuccess(adapter.name);
       return {
         source: adapter.name,
         candidates: streams,
@@ -2393,7 +2413,11 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
         matchScore,
         episodes: episodes.map((e) => e.episode),
       };
-    } catch {
+    } catch (error) {
+      recordSourceFailure(
+        adapter.name,
+        error instanceof Error ? error.message : String(error)
+      );
       return null;
     }
   };
@@ -2403,7 +2427,11 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     let results: SearchResult[] = [];
     try {
       results = await adapter.search(options.title);
-    } catch {
+    } catch (error) {
+      recordSourceFailure(
+        adapter.name,
+        error instanceof Error ? error.message : String(error)
+      );
       return null;
     }
     const match = results.find(
@@ -2429,6 +2457,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   let sourceTimedOut = false;
 
   for (const adapter of adapters) {
+    if (isSourceDisabled(adapter.name)) continue;
     const sourceConfig = findConfigForAdapter(adapter);
     const strategy = sourceConfig?.match ?? "search";
     let task: Promise<CollectedSource | null> | null = null;
@@ -2493,6 +2522,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
         guarded.then((wrapped) => {
           if (wrapped === null) {
             sourceTimedOut = true;
+            recordSourceFailure(adapter.name, "timeout");
             return null;
           }
           return wrapped.value;
@@ -2510,7 +2540,11 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   const allCandidates: StreamCandidate[] = [];
   for (const item of collected) {
     for (const candidate of item.candidates) {
-      allCandidates.push({ ...candidate, serverGroup: item.source });
+      allCandidates.push({
+        ...candidate,
+        serverGroup: item.source,
+        subtitles: normalizeSubtitles(candidate.subtitles),
+      });
     }
   }
 
@@ -2586,21 +2620,27 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   if (!hasValidCandidate && (options.animeId || options.malId)) {
     // Embed cadangan hanya dari sumber yang punya `embedPath` di konfigurasi.
     const idKind = options.animeId ? "anilist" : "mal";
-    const idValue = options.animeId ?? options.malId;
+    const rawId = options.animeId ?? options.malId;
     let added = 0;
     let fallbackSourceName: string | undefined;
     for (const source of getEnabledSources()) {
+      if (isSourceDisabled(source.name)) continue;
       if (!source.embedPath) continue;
+      if (!source.embedPath[idKind]) continue;
       const base = resolveSourceBaseUrl(source);
       if (!base) continue;
       if (!fallbackSourceName) fallbackSourceName = source.name;
+      const formattedId =
+        rawId !== undefined && rawId !== null
+          ? (formatSourceId(source, idKind, rawId) ?? String(rawId))
+          : "";
       for (const sub of ["sub", "dub"] as const) {
         allCandidates.push({
           id: `${source.id}-embed-${sub}`,
           label: `${source.name} Embed (${sub})`,
           type: "embed",
           url: buildEmbedUrlFromTemplate(source.embedPath[idKind], base, {
-            id: idValue ?? "",
+            id: formattedId,
             episode: options.episode,
             sub,
           }),

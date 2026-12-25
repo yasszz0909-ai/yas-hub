@@ -29,7 +29,7 @@ import {
   isVerifiedPlayable,
 } from "../src/mini-apps/anime-hub/catalog/playable-catalog.ts";
 import { mapAniListMedia } from "../src/mini-apps/anime-hub/providers/metadata/anilist.ts";
-import { mapJikanAnime } from "../src/mini-apps/anime-hub/providers/metadata/jikan.ts";
+import { mapTenraiAnime } from "../src/mini-apps/anime-hub/providers/metadata/tenrai.ts";
 import {
   buildPlayerVars,
   getYouTubeErrorMessage,
@@ -271,8 +271,8 @@ test("AniList adapter maps media and tolerates incomplete metadata", () => {
   assert.deepEqual(minimal.genres, []);
 });
 
-test("Jikan adapter maps media and tolerates incomplete metadata", () => {
-  const mapped = mapJikanAnime({
+test("Tenrai adapter maps media and tolerates incomplete metadata", () => {
+  const mapped = mapTenraiAnime({
     mal_id: 5114,
     title: "Fullmetal Alchemist: Brotherhood",
     title_english: null,
@@ -288,17 +288,17 @@ test("Jikan adapter maps media and tolerates incomplete metadata", () => {
     url: "https://myanimelist.net/anime/5114",
   });
   assert.equal(mapped.id, 5114);
-  assert.equal(mapped.provider, "jikan");
+  assert.equal(mapped.provider, "tenrai");
   assert.equal(mapped.status, "completed");
   assert.equal(mapped.year, 2009);
-  // Jikan 0-10 score is normalized to the same 0-100 scale as AniList.
+  // Tenrai 0-10 score is normalized to the same 0-100 scale as AniList.
   assert.equal(mapped.score, 91);
   assert.equal(mapped.coverImage, "https://cdn.myanimelist.net/images/x.webp");
   assert.deepEqual(mapped.genres, ["Action"]);
   assert.equal(mapped.synopsis, "Alchemy story");
 
-  assert.equal(mapJikanAnime({ mal_id: 1, title: null }), null);
-  const minimal = mapJikanAnime({ mal_id: 3, title: "Y" });
+  assert.equal(mapTenraiAnime({ mal_id: 1, title: null }), null);
+  const minimal = mapTenraiAnime({ mal_id: 3, title: "Y" });
   assert.equal(minimal.status, "unknown");
   assert.equal(minimal.year, undefined);
 });

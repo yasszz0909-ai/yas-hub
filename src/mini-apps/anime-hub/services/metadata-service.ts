@@ -19,7 +19,7 @@ import {
   fetchAniListDetail,
   fetchAniListList,
 } from "../providers/metadata/anilist";
-import { fetchJikanDetail, fetchJikanList } from "../providers/metadata/jikan";
+import { fetchTenraiDetail, fetchTenraiList } from "../providers/metadata/tenrai";
 import { fetchKitsuList, fetchKitsuDetail } from "../providers/metadata/kitsu";
 import {
   isTmdbEnabled,
@@ -38,7 +38,7 @@ import {
 import { getVerifiedCatalogIds, getVerifiedPlayableEntry, isResolverVerified } from "../catalog/playable-catalog";
 
 /**
- * Metadata service: menggabungkan AniList (utama), Jikan, Kitsu, dan TMDB
+ * Metadata service: menggabungkan AniList (utama), Tenrai, Kitsu, dan TMDB
  * (bila dikonfigurasi). AniList tetap menjadi identitas utama untuk verifikasi
  * streaming. Cache localStorage dengan TTL (6-12 jam, default 8 jam).
  * Permintaan identik yang berjalan bersamaan digabung (dedupe).
@@ -71,7 +71,7 @@ interface CombinedListOptions {
   perPage: number;
   filters: AnimeListFilters;
   sort: AnimeListSort;
-  jikanOrderBy: "members" | "score" | "start_date";
+  tenraiOrderBy: "members" | "score" | "start_date";
 }
 
 /**
@@ -123,8 +123,8 @@ async function fetchCombinedList(cacheKey: string, options: CombinedListOptions)
           sort,
         })
       ),
-      runProvider("jikan", () =>
-        fetchJikanList({
+      runProvider("tenrai", () =>
+        fetchTenraiList({
           page,
           limit: perPage,
           search: query,
@@ -132,7 +132,7 @@ async function fetchCombinedList(cacheKey: string, options: CombinedListOptions)
           status: filters.status,
           year: filters.year,
           season: filters.season,
-          orderBy: options.jikanOrderBy,
+          orderBy: options.tenraiOrderBy,
         })
       ),
     ];
@@ -178,7 +178,7 @@ async function fetchCombinedList(cacheKey: string, options: CombinedListOptions)
       throw firstError instanceof Error ? firstError : new Error("Gagal memuat metadata anime");
     }
 
-    // AniList menentukan daftar dan urutan. Jikan/Kitsu/TMDB hanya mengaya
+    // AniList menentukan daftar dan urutan. Tenrai/Kitsu/TMDB hanya mengaya
     // metadata judul AniList; item lain dipakai untuk mengisi sisa slot atau
     // saat AniList tidak mengembalikan hasil.
     const anilistPage = pages.find((p) => p.provider === "anilist");
@@ -203,7 +203,7 @@ async function fetchCombinedList(cacheKey: string, options: CombinedListOptions)
 }
 
 /**
- * Main catalog feed: gabungan AniList + Jikan + Kitsu (+ TMDB saat pencarian
+ * Main catalog feed: gabungan AniList + Tenrai + Kitsu (+ TMDB saat pencarian
  * dan dikonfigurasi). AniList tetap jadi prioritas utama saat duplikat.
  */
 export async function fetchCatalogAnime(
@@ -219,7 +219,7 @@ export async function fetchCatalogAnime(
     perPage,
     filters: safeFilters,
     sort,
-    jikanOrderBy: sort === "START_DATE_DESC" ? "start_date" : "members",
+    tenraiOrderBy: sort === "START_DATE_DESC" ? "start_date" : "members",
   });
 }
 
@@ -248,7 +248,7 @@ export function fetchTrendingAnime(page = 1, perPage = 24): Promise<AnimeListRes
       perPage,
       filters: {},
       sort: "TRENDING_DESC",
-      jikanOrderBy: "members",
+      tenraiOrderBy: "members",
     }
   );
 }
@@ -261,7 +261,7 @@ export function fetchPopularAnime(page = 1, perPage = 24): Promise<AnimeListResu
       perPage,
       filters: {},
       sort: "POPULARITY_DESC",
-      jikanOrderBy: "members",
+      tenraiOrderBy: "members",
     }
   );
 }
@@ -275,7 +275,7 @@ export function fetchRecentAnime(year?: number, page = 1, perPage = 24): Promise
       perPage,
       filters: { year: targetYear },
       sort: "START_DATE_DESC",
-      jikanOrderBy: "start_date",
+      tenraiOrderBy: "start_date",
     }
   );
 }
@@ -288,7 +288,7 @@ export function searchAnime(filters: AnimeListFilters, page = 1, perPage = 24): 
       perPage,
       filters,
       sort: "POPULARITY_DESC",
-      jikanOrderBy: "members",
+      tenraiOrderBy: "members",
     }
   );
 }
@@ -309,7 +309,7 @@ export async function fetchSeasonAnime(
     perPage,
     filters: { year, season },
     sort: "POPULARITY_DESC",
-    jikanOrderBy: "members",
+    tenraiOrderBy: "members",
   });
 }
 
@@ -324,7 +324,7 @@ export async function fetchOngoingAnime(page = 1, perPage = 24): Promise<AnimeLi
       perPage,
       filters: { status: "ongoing" },
       sort: "TRENDING_DESC",
-      jikanOrderBy: "members",
+      tenraiOrderBy: "members",
     }
   );
 }
@@ -382,12 +382,12 @@ async function enrichDetail(detail: AnimeDetail): Promise<AnimeDetail> {
 
   const tasks: Array<Promise<AnimeDetail | null>> = [];
 
-  if (detail.provider !== "jikan") {
+  if (detail.provider !== "tenrai") {
     tasks.push(
       (async () => {
-        const search = await fetchJikanList({ search: detail.title, limit: 5, orderBy: "members" });
+        const search = await fetchTenraiList({ search: detail.title, limit: 5, orderBy: "members" });
         const candidate = pickBestCandidate(search.items, detail.title, detail.year);
-        return candidate ? fetchJikanDetail(candidate.id) : null;
+        return candidate ? fetchTenraiDetail(candidate.id) : null;
       })()
     );
   }
@@ -438,8 +438,8 @@ export async function fetchAnimeDetail(provider: MetadataProvider, id: number): 
     if (cachedAgain && typeof cachedAgain.id === "number") return cachedAgain;
 
     let detail: AnimeDetail;
-    if (provider === "jikan") {
-      detail = await fetchJikanDetail(id);
+    if (provider === "tenrai") {
+      detail = await fetchTenraiDetail(id);
     } else if (provider === "kitsu") {
       detail = await fetchKitsuDetail(id);
     } else if (provider === "tmdb") {

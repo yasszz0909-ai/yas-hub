@@ -200,6 +200,23 @@ export const ANIME_SOURCE_CONFIG: readonly AnimeSourceConfig[] = Object.freeze([
     },
   },
   {
+    id: "vidsrc",
+    name: "VidSrc",
+    priority: 8,
+    enabled: true,
+    refreshMinutes: 180,
+    hosts: ["vidsrc.cc", "vidsrc.icu"],
+    adapter: "rules",
+    codes: ["R"],
+    baseUrl: "https://vidsrc.cc",
+    baseUrlEnv: "VIDSRC_BASE_URL",
+    match: "anilist-or-mal",
+    idFormat: { anilist: "ani{id}", mal: "{id}" },
+    embedPath: { anilist: "/v2/embed/anime/{id}/{episode}/{sub}", mal: "/v2/embed/anime/{id}/{episode}/{sub}" },
+    notes:
+      "Embed iframe; tanpa key dan tanpa signup. Mendukung ID AniList (prefix ani) dan MAL. Bisa diblokir Cloudflare pada IP datacenter, tetapi tetap jalan di browser pengguna.",
+  },
+  {
     id: "vidlink",
     name: "VidLink",
     priority: 10,

@@ -4,7 +4,7 @@ import {
   fetchAniListCatalog,
   fetchAniListList,
 } from "@/mini-apps/anime-hub/providers/metadata/anilist";
-import { fetchJikanList } from "@/mini-apps/anime-hub/providers/metadata/jikan";
+import { fetchTenraiList } from "@/mini-apps/anime-hub/providers/metadata/tenrai";
 import { isAnimePlayable } from "@/mini-apps/anime-hub/services/metadata-service";
 import type { Anime } from "@/mini-apps/anime-hub/types";
 
@@ -100,14 +100,14 @@ export async function POST(request: NextRequest) {
         });
         addCandidates(result.items);
         if (result.items.length === 0) {
-          const jikan = await fetchJikanList({ genre, page: 1, limit: 24, orderBy: "members" });
-          addCandidates(jikan.items);
+          const tenrai = await fetchTenraiList({ genre, page: 1, limit: 24, orderBy: "members" });
+          addCandidates(tenrai.items);
         }
       } catch {
-        // Jika AniList gagal, coba Jikan untuk genre yang sama.
+        // Jika AniList gagal, coba Tenrai untuk genre yang sama.
         try {
-          const jikan = await fetchJikanList({ genre, page: 1, limit: 24, orderBy: "members" });
-          addCandidates(jikan.items);
+          const tenrai = await fetchTenraiList({ genre, page: 1, limit: 24, orderBy: "members" });
+          addCandidates(tenrai.items);
         } catch {
           // Satu genre gagal tidak menggagalkan genre lain.
         }

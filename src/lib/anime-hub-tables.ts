@@ -50,4 +50,18 @@ export async function ensureAnimeHubTables(sql: any): Promise<void> {
       PRIMARY KEY (anime_id, provider)
     );
   `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS anime_source_health (
+      source TEXT PRIMARY KEY,
+      successes INTEGER NOT NULL DEFAULT 0,
+      failures INTEGER NOT NULL DEFAULT 0,
+      consecutive_failures INTEGER NOT NULL DEFAULT 0,
+      disabled_until TIMESTAMPTZ,
+      last_error TEXT,
+      last_success_at TIMESTAMPTZ,
+      last_failure_at TIMESTAMPTZ,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `;
 }

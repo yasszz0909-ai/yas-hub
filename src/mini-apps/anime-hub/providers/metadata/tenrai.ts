@@ -1,26 +1,26 @@
 import type { Anime, AnimeDetail, AnimeListResult, RelatedAnime } from "../../types";
 
 /**
- * Jikan REST API v4 adapter (unofficial MyAnimeList API, public, no API key).
- * Docs: https://docs.api.jikan.moe/
+ * Tenrai REST API v4 adapter (unofficial MyAnimeList API, public, no API key).
+ * Docs: https://docs.api.tenrai.moe/
  * Used as a metadata fallback only. Never used as a video source.
  */
 
-export const JIKAN_BASE_URL = "https://api.jikan.moe/v4";
+export const TENRAI_BASE_URL = "https://api.tenrai.org/v1";
 const REQUEST_TIMEOUT_MS = 12000;
 
-interface JikanImage {
+interface TenraiImage {
   jpg?: { large_image_url?: string | null; image_url?: string | null };
   webp?: { large_image_url?: string | null; image_url?: string | null };
 }
 
-interface JikanAnime {
+interface TenraiAnime {
   mal_id?: number;
   title?: string | null;
   title_english?: string | null;
   title_japanese?: string | null;
   title_synonyms?: Array<string | null> | null;
-  images?: JikanImage | null;
+  images?: TenraiImage | null;
   synopsis?: string | null;
   genres?: Array<{ name?: string | null }> | null;
   status?: string | null;
@@ -37,14 +37,14 @@ interface JikanAnime {
   studios?: Array<{ name?: string | null }> | null;
 }
 
-export class JikanRequestError extends Error {
+export class TenraiRequestError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "JikanRequestError";
+    this.name = "TenraiRequestError";
   }
 }
 
-function normalizeJikanStatus(status?: string | null): Anime["status"] {
+function normalizeTenraiStatus(status?: string | null): Anime["status"] {
   if (!status) return "unknown";
   const s = status.toLowerCase();
   if (s.includes("currently airing")) return "ongoing";
@@ -57,7 +57,7 @@ function toFiniteNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
-export function mapJikanAnime(item: JikanAnime): Anime | null {
+export function mapTenraiAnime(item: TenraiAnime): Anime | null {
   if (!item || typeof item.mal_id !== "number") return null;
   const title = item.title || item.title_english || item.title_japanese;
   if (!title) return null;
@@ -74,7 +74,7 @@ export function mapJikanAnime(item: JikanAnime): Anime | null {
 
   return {
     id: item.mal_id,
-    provider: "jikan",
+    provider: "tenrai",
     title,
     titleEnglish: item.title_english || undefined,
     titleNative: item.title_japanese || undefined,
@@ -86,7 +86,7 @@ export function mapJikanAnime(item: JikanAnime): Anime | null {
     genres: Array.isArray(item.genres)
       ? item.genres.map((g) => g?.name).filter((n): n is string => typeof n === "string" && n.trim() !== "")
       : [],
-    status: normalizeJikanStatus(item.status),
+    status: normalizeTenraiStatus(item.status),
     statusLabel: item.status || undefined,
     episodes: toFiniteNumber(item.episodes),
     duration: (() => {
@@ -95,7 +95,7 @@ export function mapJikanAnime(item: JikanAnime): Anime | null {
     })(),
     season: item.season || undefined,
     year,
-    // Jikan scores are 0-10; AnimeHub stores scores on a 0-100 scale like AniList.
+    // Tenrai scores are 0-10; AnimeHub stores scores on a 0-100 scale like AniList.
     score: (() => {
       const raw = toFiniteNumber(item.score);
       return raw === undefined ? undefined : Math.round(raw * 10);
@@ -112,33 +112,33 @@ export function mapJikanAnime(item: JikanAnime): Anime | null {
   };
 }
 
-async function jikanGet<T>(path: string): Promise<T> {
+async function tenraiGet<T>(path: string): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch(`${JIKAN_BASE_URL}${path}`, {
+    const response = await fetch(`${TENRAI_BASE_URL}${path}`, {
       headers: { Accept: "application/json" },
       signal: controller.signal,
     });
     if (response.status === 429) {
-      throw new JikanRequestError("Batas permintaan Jikan tercapai");
+      throw new TenraiRequestError("Batas permintaan Tenrai tercapai");
     }
     if (!response.ok) {
-      throw new JikanRequestError(`Jikan HTTP ${response.status}`);
+      throw new TenraiRequestError(`Tenrai HTTP ${response.status}`);
     }
     return (await response.json()) as T;
   } catch (error) {
-    if (error instanceof JikanRequestError) throw error;
+    if (error instanceof TenraiRequestError) throw error;
     if (error instanceof DOMException && error.name === "AbortError") {
-      throw new JikanRequestError("Permintaan Jikan habis waktu");
+      throw new TenraiRequestError("Permintaan Tenrai habis waktu");
     }
-    throw new JikanRequestError("Gagal menghubungi Jikan");
+    throw new TenraiRequestError("Gagal menghubungi Tenrai");
   } finally {
     clearTimeout(timeout);
   }
 }
 
-export interface JikanListParams {
+export interface TenraiListParams {
   page?: number;
   limit?: number;
   search?: string;
@@ -149,21 +149,21 @@ export interface JikanListParams {
   orderBy?: "members" | "score" | "start_date";
 }
 
-interface JikanGenreCache {
+interface TenraiGenreCache {
   at: number;
   map: Map<string, number>;
 }
 
-let jikanGenreCache: JikanGenreCache | null = null;
+let tenraiGenreCache: TenraiGenreCache | null = null;
 
-/** Nama genre AniList/UI -> ID genre MyAnimeList untuk Jikan. */
-async function resolveJikanGenreId(name: string): Promise<number | undefined> {
+/** Nama genre AniList/UI -> ID genre MyAnimeList untuk Tenrai. */
+async function resolveTenraiGenreId(name: string): Promise<number | undefined> {
   const key = name.trim().toLowerCase();
   if (!key) return undefined;
   const now = Date.now();
-  if (!jikanGenreCache || now - jikanGenreCache.at > 24 * 60 * 60 * 1000) {
+  if (!tenraiGenreCache || now - tenraiGenreCache.at > 24 * 60 * 60 * 1000) {
     try {
-      const payload = await jikanGet<{ data?: Array<{ mal_id?: number; name?: string | null }> }>(
+      const payload = await tenraiGet<{ data?: Array<{ mal_id?: number; name?: string | null }> }>(
         "/genres/anime"
       );
       const map = new Map<string, number>();
@@ -172,7 +172,7 @@ async function resolveJikanGenreId(name: string): Promise<number | undefined> {
           map.set(entry.name.trim().toLowerCase(), entry.mal_id);
         }
       }
-      jikanGenreCache = { at: now, map };
+      tenraiGenreCache = { at: now, map };
     } catch {
       return undefined;
     }
@@ -184,7 +184,7 @@ async function resolveJikanGenreId(name: string): Promise<number | undefined> {
     thriller: ["thriller", "suspense"],
   };
   for (const alias of [key, ...(aliases[key] ?? [])]) {
-    const found = jikanGenreCache.map.get(alias);
+    const found = tenraiGenreCache.map.get(alias);
     if (found) return found;
   }
   return undefined;
@@ -198,10 +198,10 @@ const SEASON_MONTHS: Record<string, [string, string]> = {
 };
 
 /**
- * Daftar anime dari Jikan. Mendukung pencarian, genre, status, tahun, musim,
+ * Daftar anime dari Tenrai. Mendukung pencarian, genre, status, tahun, musim,
  * dan urutan. Dipakai sebagai salah satu sumber gabungan katalog, bukan hanya fallback.
  */
-export async function fetchJikanList(params: JikanListParams): Promise<AnimeListResult> {
+export async function fetchTenraiList(params: TenraiListParams): Promise<AnimeListResult> {
   const page = Math.max(1, Math.trunc(params.page ?? 1));
   const limit = Math.min(24, Math.max(1, Math.trunc(params.limit ?? 12)));
   const search = new URLSearchParams();
@@ -213,10 +213,10 @@ export async function fetchJikanList(params: JikanListParams): Promise<AnimeList
 
   let genreId: number | undefined;
   if (params.genre?.trim()) {
-    genreId = await resolveJikanGenreId(params.genre);
+    genreId = await resolveTenraiGenreId(params.genre);
     // Jangan kirim hasil tanpa filter genre bila ID genre tidak ditemukan.
     if (!genreId) {
-      return { items: [], page, hasNextPage: false, source: "jikan" };
+      return { items: [], page, hasNextPage: false, source: "tenrai" };
     }
   }
 
@@ -243,13 +243,13 @@ export async function fetchJikanList(params: JikanListParams): Promise<AnimeList
     path = `/top/anime?${search.toString()}`;
   }
 
-  const payload = await jikanGet<{
-    data?: JikanAnime[];
+  const payload = await tenraiGet<{
+    data?: TenraiAnime[];
     pagination?: { has_next_page?: boolean };
   }>(path);
 
   let items = (payload.data ?? [])
-    .map(mapJikanAnime)
+    .map(mapTenraiAnime)
     .filter((item): item is Anime => item !== null);
 
   if (season) {
@@ -262,23 +262,23 @@ export async function fetchJikanList(params: JikanListParams): Promise<AnimeList
     items,
     page,
     hasNextPage: Boolean(payload.pagination?.has_next_page),
-    source: "jikan",
+    source: "tenrai",
   };
 }
 
-export async function fetchJikanDetail(id: number): Promise<AnimeDetail> {
+export async function fetchTenraiDetail(id: number): Promise<AnimeDetail> {
   if (!Number.isInteger(id) || id <= 0) {
-    throw new JikanRequestError("ID Jikan tidak valid");
+    throw new TenraiRequestError("ID Tenrai tidak valid");
   }
-  const payload = await jikanGet<{ data?: JikanAnime & { studios?: Array<{ name?: string | null }> } }>(
+  const payload = await tenraiGet<{ data?: TenraiAnime & { studios?: Array<{ name?: string | null }> } }>(
     `/anime/${id}/full`
   );
-  const base = mapJikanAnime(payload.data ?? {});
-  if (!base) throw new JikanRequestError("Anime tidak ditemukan di Jikan");
+  const base = mapTenraiAnime(payload.data ?? {});
+  if (!base) throw new TenraiRequestError("Anime tidak ditemukan di Tenrai");
 
   let related: RelatedAnime[] = [];
   try {
-    const recs = await jikanGet<{ data?: Array<{ entry?: { mal_id?: number; title?: string; images?: JikanImage } }> }>(
+    const recs = await tenraiGet<{ data?: Array<{ entry?: { mal_id?: number; title?: string; images?: TenraiImage } }> }>(
       `/anime/${id}/recommendations`
     );
     related = (recs.data ?? [])
@@ -286,7 +286,7 @@ export async function fetchJikanDetail(id: number): Promise<AnimeDetail> {
       .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry && typeof entry.mal_id === "number"))
       .map((entry) => ({
         id: entry.mal_id as number,
-        provider: "jikan" as const,
+        provider: "tenrai" as const,
         title: entry.title || "Tanpa judul",
         coverImage:
           entry.images?.webp?.image_url || entry.images?.jpg?.image_url || undefined,
