@@ -1,19 +1,2 @@
-2026-12-25T07:24:02.145Z start stage=3 catalog=reports/anime-recheck/catalog.json pending=1000 concurrency=4
-2026-12-25T07:25:02.416Z progress 25/1000 (ok=25 no-stream=0 no-match=0 error=0)
-2026-12-25T07:25:54.265Z progress 50/1000 (ok=50 no-stream=0 no-match=0 error=0)
-2026-12-25T07:26:46.337Z progress 75/1000 (ok=75 no-stream=0 no-match=0 error=0)
-2026-12-25T07:27:38.278Z progress 100/1000 (ok=100 no-stream=0 no-match=0 error=0)
-2026-12-25T07:28:38.246Z progress 125/1000 (ok=125 no-stream=0 no-match=0 error=0)
-2026-12-25T07:29:30.312Z progress 150/1000 (ok=150 no-stream=0 no-match=0 error=0)
-2026-12-25T07:30:22.038Z progress 175/1000 (ok=175 no-stream=0 no-match=0 error=0)
-2026-12-25T07:31:14.012Z progress 200/1000 (ok=200 no-stream=0 no-match=0 error=0)
-2026-12-25T07:32:13.622Z progress 225/1000 (ok=225 no-stream=0 no-match=0 error=0)
-2026-12-25T07:33:05.634Z progress 250/1000 (ok=250 no-stream=0 no-match=0 error=0)
-2026-12-25T07:33:57.342Z progress 275/1000 (ok=275 no-stream=0 no-match=0 error=0)
-2026-12-25T07:34:49.436Z progress 300/1000 (ok=300 no-stream=0 no-match=0 error=0)
-2026-12-25T07:35:48.906Z progress 325/1000 (ok=325 no-stream=0 no-match=0 error=0)
-2026-12-25T07:36:41.064Z progress 350/1000 (ok=350 no-stream=0 no-match=0 error=0)
-2026-12-25T07:37:32.949Z progress 375/1000 (ok=375 no-stream=0 no-match=0 error=0)
-2026-12-25T07:38:24.768Z progress 400/1000 (ok=400 no-stream=0 no-match=0 error=0)
-2026-12-25T07:39:24.179Z progress 425/1000 (ok=425 no-stream=0 no-match=0 error=0)
-2026-12-25T07:40:16.429Z progress 450/1000 (ok=450 no-stream=0 no-match=0 error=0)
+2026-12-25T12:03:49.926Z start stage=3 catalog=reports/anime-recheck/catalog.json pending=0 concurrency=1
+2026-12-25T12:03:49.932Z DONE {"ok":1000,"no-stream":0,"no-match":0,"error":0,"skipped":0}
