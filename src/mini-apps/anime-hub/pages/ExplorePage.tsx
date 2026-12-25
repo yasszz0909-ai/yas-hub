@@ -1,7 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Calendar, Clock, Globe, Play, RotateCcw, Sparkles, TrendingUp, Tv } from "lucide-react";
+import {
+  AlertTriangle,
+  Bookmark,
+  Calendar,
+  Clock,
+  Globe,
+  Heart,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+  Tv,
+} from "lucide-react";
 import AnimeCard from "../components/AnimeCard";
 import AnimeFilters from "../components/AnimeFilters";
 import AnimeSearch from "../components/AnimeSearch";
@@ -23,7 +36,14 @@ import { getPlayableEntry } from "../catalog/playable-catalog";
 import { fetchAnimeDetail } from "../services/metadata-service";
 import { loadResumeEntries } from "../services/resume-storage";
 import { searchArchiveAnime, type ArchiveAnime } from "../providers/streaming/internet-archive";
-import type { Anime, AnimeDetail, AnimeListFilters, MetadataProvider, PlayableAnime } from "../types";
+import type {
+  Anime,
+  AnimeDetail,
+  AnimeListFilters,
+  LibraryItem,
+  MetadataProvider,
+  PlayableAnime,
+} from "../types";
 import { appendUniqueAnime } from "../services/metadata-merge";
 import {
   SEARCH_DEBOUNCE_MS,
@@ -68,6 +88,95 @@ const LIST_LABELS: Record<ListKind, string> = {
 };
 
 const LIST_ORDER: ListKind[] = ["trending", "popular", "ongoing", "completed", "recent"];
+
+function LibrarySection({
+  headingId,
+  title,
+  icon,
+  items,
+  emptyText,
+  removeLabel,
+  busy,
+  onOpen,
+  onRemove,
+}: {
+  headingId: string;
+  title: string;
+  icon: React.ReactNode;
+  items: LibraryItem[];
+  emptyText: string;
+  removeLabel: string;
+  busy: boolean;
+  onOpen: (item: LibraryItem) => void;
+  onRemove: (item: LibraryItem) => void;
+}) {
+  return (
+    <section aria-labelledby={headingId} className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2
+          id={headingId}
+          className="flex items-center gap-2 text-lg font-semibold text-[var(--yh-text-primary)]"
+        >
+          {icon}
+          {title}
+        </h2>
+        {items.length > 0 && (
+          <span className="text-xs text-[var(--yh-text-muted)]">{items.length} judul</span>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <div className="rounded-[var(--yh-radius-control)] border border-dashed border-[var(--yh-border-strong)] p-6 text-center">
+          <p className="text-sm text-[var(--yh-text-secondary)]">{emptyText}</p>
+        </div>
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-6">
+          {items.slice(0, 12).map((item) => (
+            <li
+              key={`${item.provider}:${item.animeId}`}
+              className="relative overflow-hidden rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
+            >
+              <button
+                type="button"
+                onClick={() => onOpen(item)}
+                aria-label={`Lihat ${item.title}`}
+                className="flex w-full flex-col gap-1.5 text-left transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+              >
+                <div className="relative aspect-[2/3] w-full overflow-hidden bg-[var(--yh-bg-muted)]">
+                  {item.coverImage ? (
+                    <img
+                      src={item.coverImage}
+                      alt={`Poster ${item.title}`}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center gap-2 p-3 text-center text-[var(--yh-text-muted)]">
+                      <Tv className="h-8 w-8" aria-hidden="true" />
+                      <span className="text-xs">Poster tidak tersedia</span>
+                    </div>
+                  )}
+                </div>
+                <span className="line-clamp-2 px-2 pt-1 text-sm font-semibold text-[var(--yh-text-primary)]">
+                  {item.title}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onRemove(item)}
+                disabled={busy}
+                aria-label={`${removeLabel} ${item.title}`}
+                className="my-2 mx-2 inline-flex w-[calc(100%-1rem)] items-center justify-center gap-1.5 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-500 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-red-500 dark:text-red-400"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Hapus
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 function SectionError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
@@ -328,6 +437,46 @@ export default function ExplorePage({
   }, [reloadToken]);
 
   const lib = useLibrary();
+
+  const openLibraryItem = useCallback(
+    (item: LibraryItem) => {
+      onSelectAnime({
+        id: item.animeId,
+        provider: item.provider,
+        title: item.title,
+        synonyms: [],
+        coverImage: item.coverImage,
+        genres: [],
+        status: "unknown",
+      });
+    },
+    [onSelectAnime]
+  );
+
+  const removeFromWatchlist = useCallback(
+    (item: LibraryItem) => {
+      void lib.toggle("watchlist", {
+        id: item.animeId,
+        provider: item.provider,
+        title: item.title,
+        coverImage: item.coverImage,
+      });
+    },
+    [lib]
+  );
+
+  const removeFromFavorites = useCallback(
+    (item: LibraryItem) => {
+      void lib.toggle("favorites", {
+        id: item.animeId,
+        provider: item.provider,
+        title: item.title,
+        coverImage: item.coverImage,
+      });
+    },
+    [lib]
+  );
+
   const localResume = loadResumeEntries().filter((item) => item.positionSeconds > 0);
   const continueWatching = (lib.user
     ? lib.library.history.filter((item) => item.positionSeconds && item.positionSeconds > 0)
@@ -556,6 +705,44 @@ export default function ExplorePage({
             Klik judul untuk melanjutkan dari terakhir ditonton.
           </p>
         </section>
+      )}
+
+      {/* Daftar tersimpan milik pengguna */}
+      {lib.user && (
+        <div className="space-y-6">
+          <LibrarySection
+            headingId="watchlist-heading"
+            title="Watchlist"
+            icon={<Bookmark className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />}
+            items={lib.library.watchlist}
+            emptyText="Watchlist masih kosong. Simpan judul dari halaman detail anime."
+            removeLabel="Hapus dari Watchlist:"
+            busy={lib.busy}
+            onOpen={openLibraryItem}
+            onRemove={removeFromWatchlist}
+          />
+          <LibrarySection
+            headingId="favorites-heading"
+            title="Favorit"
+            icon={<Heart className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />}
+            items={lib.library.favorites}
+            emptyText="Belum ada favorit. Tandai judul favorit dari halaman detail anime."
+            removeLabel="Hapus dari Favorit:"
+            busy={lib.busy}
+            onOpen={openLibraryItem}
+            onRemove={removeFromFavorites}
+          />
+          {!lib.library.schemaReady && (
+            <p className="text-xs text-amber-700 dark:text-amber-300">
+              Fitur akun belum aktif. Daftar tersimpan belum bisa dimuat.
+            </p>
+          )}
+          {lib.notice && (
+            <p role="status" aria-live="polite" className="text-xs text-[var(--yh-text-secondary)]">
+              {lib.notice}
+            </p>
+          )}
+        </div>
       )}
 
       <PersonalRecommendations onSelectAnime={onSelectAnime} limit={10} />

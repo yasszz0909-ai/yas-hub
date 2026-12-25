@@ -3,6 +3,8 @@
 -- =============================================================================
 -- File ini HANYA usulan. JANGAN dijalankan otomatis dan JANGAN dipindahkan ke
 -- supabase/migrations/ tanpa tinjauan dan izin eksplisit pemilik project.
+-- Versi migrasi yang siap dipakai ada di
+-- supabase/migrations/20261225_016_anime_hub_user_data.sql
 --
 -- Relasi:
 --   auth.users(id) 1 --- N anime_hub_watchlist.user_id
@@ -16,14 +18,15 @@
 --   - Tidak ada bypass admin. API server (/api/anime-hub/library) tetap memakai
 --     sesi pengguna (createClient server), bukan service role.
 --
--- Catatan: anime_id adalah ID dari provider metadata (AniList id atau MAL id untuk
--- Jikan), sehingga primary key gabungan memakai (user_id, provider, anime_id).
+-- Catatan: anime_id adalah ID dari provider metadata (AniList id atau MAL id
+-- untuk Tenrai), sehingga primary key gabungan memakai (user_id, provider,
+-- anime_id). Provider yang diterima: 'anilist' dan 'tenrai'.
 -- =============================================================================
 
 create table if not exists public.anime_hub_watchlist (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users(id) on delete cascade not null,
-  provider text not null check (provider in ('anilist', 'jikan')),
+  provider text not null check (provider in ('anilist', 'tenrai')),
   anime_id integer not null check (anime_id > 0),
   title text not null check (char_length(trim(title)) between 1 and 300),
   cover_image text check (cover_image is null or (char_length(cover_image) <= 500 and cover_image like 'https://%')),
@@ -34,7 +37,7 @@ create table if not exists public.anime_hub_watchlist (
 create table if not exists public.anime_hub_favorites (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users(id) on delete cascade not null,
-  provider text not null check (provider in ('anilist', 'jikan')),
+  provider text not null check (provider in ('anilist', 'tenrai')),
   anime_id integer not null check (anime_id > 0),
   title text not null check (char_length(trim(title)) between 1 and 300),
   cover_image text check (cover_image is null or (char_length(cover_image) <= 500 and cover_image like 'https://%')),
@@ -45,7 +48,7 @@ create table if not exists public.anime_hub_favorites (
 create table if not exists public.anime_hub_history (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users(id) on delete cascade not null,
-  provider text not null check (provider in ('anilist', 'jikan')),
+  provider text not null check (provider in ('anilist', 'tenrai')),
   anime_id integer not null check (anime_id > 0),
   title text not null check (char_length(trim(title)) between 1 and 300),
   cover_image text check (cover_image is null or (char_length(cover_image) <= 500 and cover_image like 'https://%')),
