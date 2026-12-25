@@ -37,7 +37,6 @@ test("adapter plans are built from enabled config in priority order", () => {
       "AniPm",
       "MegaPlay",
       "Internet Archive",
-      "JustPlay",
     ]
   );
   // VidLink dinonaktifkan karena pemutarnya masih error.
@@ -73,12 +72,12 @@ test("a rules source is added by configuration only", () => {
   assert.equal(plans[0].kind, "rules");
 });
 
-test("VidLink is a rules source in embed mode at the lowest priority", () => {
+test("VidLink is a disabled rules source with embed path at the lowest priority", () => {
   const source = ANIME_SOURCE_CONFIG.find((item) => item.id === "vidlink");
   assert.ok(source);
   assert.equal(source.adapter, "rules");
   assert.equal(source.match, "anilist");
-  assert.equal(source.rules.embedMode.path, "/anime/{id}/{episode}/{sub}");
+  assert.equal(source.embedPath.anilist, "/anime/{id}/{episode}/{sub}");
   assert.equal(source.enabled, false);
   assert.equal(source.priority, Math.max(...ANIME_SOURCE_CONFIG.map((item) => item.priority)));
 });

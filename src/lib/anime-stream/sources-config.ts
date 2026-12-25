@@ -37,20 +37,6 @@ export type SourceMatchStrategy =
   | "index"
   | "search";
 
-/**
- * Mode embed berbasis ID: sumber tidak punya halaman HTML yang bisa dibaca.
- * URL embed dibentuk langsung dari ID AniList/MAL dan nomor episode, dan
- * jumlah episode diambil dari AniList.
- */
-export interface SourceEmbedMode {
-  /** Template URL embed; placeholder {base}, {id}, {episode}, {sub}. */
-  path: string;
-  /** Label mutu yang dilaporkan, mis. "auto". */
-  quality?: string;
-  /** Jalur audio yang dicoba, urut. Default: ["sub"]. */
-  subs?: Array<"sub" | "dub">;
-}
-
 /** Aturan deklaratif untuk adapter "rules" (tanpa kode adapter). */
 export interface SourceRules {
   /** URL pencarian; placeholder {base} dan {query}. */
@@ -65,8 +51,6 @@ export interface SourceRules {
   streamPattern?: string;
   streamType?: "mp4" | "hls" | "embed" | "archive" | "proxy" | "youtube";
   defaultQuality?: string;
-  /** Bila diisi, sumber ini hanya membentuk URL embed dari ID (tanpa HTML). */
-  embedMode?: SourceEmbedMode;
 }
 
 export interface AnimeSourceConfig {
@@ -92,7 +76,7 @@ export interface AnimeSourceConfig {
   /** Format ID untuk sumber berbasis ID, mis. { anilist: "{id}", mal: "mal-{id}" }. */
   idFormat?: { anilist?: string; mal?: string };
   /** Pola URL embed; placeholder {base}, {id}, {episode}, {sub}. */
-  embedPath?: { anilist: string; mal: string };
+  embedPath?: { anilist: string; mal?: string };
   /** Aturan adapter "rules". */
   rules?: SourceRules;
 }
@@ -236,13 +220,7 @@ export const ANIME_SOURCE_CONFIG: readonly AnimeSourceConfig[] = Object.freeze([
     // "We Coudn't Find This Episode". Rute film juga gagal memuat video.
     notes:
       "Embed iframe; butuh ID AniList. Batas pemakaian tidak diumumkan. Pemutar anime masih error di sisi VidLink.",
-    rules: {
-      embedMode: {
-        path: "/anime/{id}/{episode}/{sub}",
-        quality: "auto",
-        subs: ["sub"],
-      },
-    },
+    embedPath: { anilist: "/anime/{id}/{episode}/{sub}" },
   },
   {
     id: "archive",
@@ -263,29 +241,6 @@ export const ANIME_SOURCE_CONFIG: readonly AnimeSourceConfig[] = Object.freeze([
     baseUrlEnv: "ARCHIVE_BASE_URL",
     notes:
       "Domain publik / Creative Commons. API JSON resmi, tanpa key. Stream MP4 langsung dari archive.org.",
-  },
-  {
-    id: "justplay",
-    name: "JustPlay",
-    priority: 9,
-    enabled: true,
-    refreshMinutes: 180,
-    hosts: ["justplay.boo"],
-    adapter: "rules",
-    codes: ["J"],
-    baseUrl: "https://justplay.boo/embed",
-    baseUrlEnv: "JUSTPLAY_BASE_URL",
-    match: "anilist",
-    idFormat: { anilist: "{id}" },
-    notes:
-      "Embed iframe; tanpa key dan tanpa signup. Proxy stream yang ditandatangani. Sumber online cadangan.",
-    rules: {
-      embedMode: {
-        path: "/?ani={id}&ep={episode}&lang={sub}",
-        quality: "auto",
-        subs: ["sub", "dub"],
-      },
-    },
   },
 ]);
 
@@ -422,13 +377,15 @@ export function validateSourceConfig(
       errors.push(`adapter tidak dikenal: ${source.id} (${adapter})`);
     }
     if (adapter === "rules") {
-      const rules = source.rules;
-      if (!rules) errors.push(`rules kosong: ${source.id}`);
-      else if (rules.embedMode) {
-        if (!rules.embedMode.path) errors.push(`rules.embedMode.path kosong: ${source.id}`);
+      if (source.embedPath) {
+        // Embed pihak ketiga: tidak perlu rules HTML.
       } else {
-        for (const key of ["searchUrl", "searchItemPattern", "episodeUrl", "episodeItemPattern", "streamPattern"] as const) {
-          if (!rules[key]) errors.push(`rules.${key} kosong: ${source.id}`);
+        const rules = source.rules;
+        if (!rules) errors.push(`rules kosong: ${source.id}`);
+        else {
+          for (const key of ["searchUrl", "searchItemPattern", "episodeUrl", "episodeItemPattern", "streamPattern"] as const) {
+            if (!rules[key]) errors.push(`rules.${key} kosong: ${source.id}`);
+          }
         }
       }
     }
