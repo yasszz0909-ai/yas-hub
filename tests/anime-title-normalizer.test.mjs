@@ -4,10 +4,25 @@ import assert from "node:assert/strict";
 import {
   expandTitleVariants,
   getDisplayTitle,
+  normalizeSeasonMarker,
   normalizeTitleKey,
+  seasonTitleVariants,
 } from "../src/lib/anime-stream/title-normalizer.ts";
 import { getMiniAppReleaseTag } from "../src/lib/miniapp-release.ts";
 import { isSafeVideoUrl, isDomainAllowed } from "../src/lib/anime-stream/sources-config.ts";
+
+test("normalizeSeasonMarker menyamakan S2, Season 2, 2nd Season, dan Musim 2", () => {
+  assert.equal(normalizeSeasonMarker("Jujutsu Kaisen S2"), "Jujutsu Kaisen season 2");
+  assert.equal(normalizeSeasonMarker("Jujutsu Kaisen 2nd Season"), "Jujutsu Kaisen season 2");
+  assert.equal(normalizeSeasonMarker("Jujutsu Kaisen Musim 2"), "Jujutsu Kaisen season 2");
+  assert.equal(normalizeSeasonMarker("Jujutsu Kaisen Season 2"), "Jujutsu Kaisen season 2");
+});
+
+test("seasonTitleVariants memberi bentuk baku dan bentuk tanpa penanda musim", () => {
+  const variants = seasonTitleVariants("Bleach S3");
+  assert.ok(variants.includes("Bleach season 3"), variants.join(" | "));
+  assert.ok(variants.includes("Bleach"), variants.join(" | "));
+});
 
 test("normalizeTitleKey strips punctuation, accents, and case", () => {
   assert.equal(normalizeTitleKey("  Shingeki no Kyojin: The Final Season! "), "shingeki no kyojin the final season");

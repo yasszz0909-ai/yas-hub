@@ -1,10 +1,12 @@
 # FINAL SUPABASE MIGRATION GUIDE
 
 **Project:** Yas-Hub MultiApp  
-**Migration File:** `supabase/security-final.sql`  
+**Migration File:** `supabase/archive/security-final.sql`  
 **Version:** 1.0 (Final)  
 **Date:** 2026-12-18  
 **Target:** Supabase Production (Owner/Service Role)
+
+> **Berkas ini sudah pindah ke arsip.** Panduan disimpan sebagai catatan prosedur lama. Untuk pemasangan baru, jalankan migrasi berurutan di `supabase/migrations/` sesuai `README.md`, bukan berkas arsip.
 
 ---
 
@@ -12,7 +14,7 @@
 
 This guide documents the complete manual execution and verification procedure for the Yas-Hub MiniApp Registry and Admin Center database security migration.
 
-**Migration File:** `supabase/security-final.sql` (v1.0 Final)  
+**Migration File:** `supabase/archive/security-final.sql` (v1.0 Final)  
 **Target Environment:** Supabase Production  
 **Required Role:** Owner or Service Role (via Supabase Dashboard → SQL Editor)  
 **Estimated Execution Time:** < 30 seconds
@@ -30,7 +32,7 @@ This guide documents the complete manual execution and verification procedure fo
 - [ ] Confirm `yasszz0909@gmail.com` has logged in via Google OAuth at least once
 - [ ] Verify email is confirmed: `SELECT email_confirmed_at FROM auth.users WHERE email = 'yasszz0909@gmail.com';` → must not be null
 - [ ] Backup current database (Supabase Dashboard → Database → Backups → Create backup)
-- [ ] Review migration file: `supabase/security-final.sql` (read completely)
+- [ ] Review migration file: `supabase/archive/security-final.sql` (read completely)
 
 ### 2.3 Environment
 - [ ] No active deployments in progress
@@ -45,7 +47,7 @@ This guide documents the complete manual execution and verification procedure fo
 
 1. Open **Supabase Dashboard** → **SQL Editor**
 2. Click **New Query**
-3. Copy **entire contents** of `supabase/security-final.sql`
+3. Copy **entire contents** of `supabase/archive/security-final.sql`
 4. Paste into SQL Editor
 5. Click **Run** (or press Ctrl+Enter)
 
@@ -317,7 +319,7 @@ If some objects created but others failed:
 
 - **Primary:** Project Owner (yasszz0909@gmail.com)
 - **Documentation:** `docs/security/ADMIN_BOOTSTRAP_GUIDE.md` (for bootstrap details)
-- **Migration Source:** `supabase/security-final.sql`
+- **Migration Source:** `supabase/archive/security-final.sql`
 - **Security Report:** `reports/YAS_HUB_FINAL_DATABASE_SECURITY_REPORT.md`
 
 ---
@@ -335,8 +337,8 @@ If some objects created but others failed:
 
 Jalankan secara **manual** di Supabase Dashboard → SQL Editor **setelah** meninjau setiap file SQL:
 
-1. `supabase/security-final.sql` — Schema inti (`profiles`, `mini_apps`, `admin_audit_logs`, `is_admin()`, triggers, grants, FORCE RLS).
-2. `supabase/favorites.sql` — Tabel `favorites` (hardened: `ON DELETE CASCADE`, `FORCE RLS`, least-privilege grants).
+1. `supabase/archive/security-final.sql` — Schema inti (`profiles`, `mini_apps`, `admin_audit_logs`, `is_admin()`, triggers, grants, FORCE RLS).
+2. `supabase/archive/favorites.sql` — Tabel `favorites` (hardened: `ON DELETE CASCADE`, `FORCE RLS`, least-privilege grants).
 3. `supabase/migrations/20261218_001_announcements.sql` — Tabel `announcements` & `announcement_reads`.
 4. `supabase/migrations/20261218_002_user_miniapp_status.sql` — Tabel `user_miniapp_status` (install/enable/version/last_used_at).
 5. `supabase/migrations/20261218_003_user_permissions.sql` — Tabel `user_miniapp_permissions` (explicit consent, no auto-grant).
@@ -350,4 +352,4 @@ Jalankan secara **manual** di Supabase Dashboard → SQL Editor **setelah** meni
 
 **Document Version:** 1.1  
 **Last Updated:** 2026-12-18  
-**Migration Files:** `supabase/security-final.sql`, `supabase/favorites.sql`, `supabase/migrations/20261218_001..006_*.sql`
+**Migration Files:** `supabase/archive/security-final.sql`, `supabase/archive/favorites.sql`, `supabase/migrations/20261218_001..006_*.sql`

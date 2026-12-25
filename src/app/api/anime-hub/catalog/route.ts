@@ -11,6 +11,7 @@ import {
   type AnimeListSort,
 } from "@/mini-apps/anime-hub/services/metadata-service";
 import type { AnimeListFilters } from "@/mini-apps/anime-hub/types";
+import { seasonTitleVariants } from "@/lib/anime-stream/title-normalizer";
 
 const LIST_KINDS: Record<string, AnimeListSort> = {
   trending: "TRENDING_DESC",
@@ -78,9 +79,22 @@ export async function GET(request: NextRequest) {
         }
         result = await fetchSeasonAnime(year, season, page, perPage);
         break;
-      case "search":
+      case "search": {
         result = await searchAnime(filters, page, perPage);
+        // AniList tidak menemukan apa pun untuk kueri berpenanda musim seperti
+        // "Demon Slayer Season 3". Coba ulang dengan judul dasar agar hasil
+        // tidak kosong; pengguna tetap bisa memilih judul yang benar.
+        const rawQuery = filters.query?.trim() ?? "";
+        if (result.items.length === 0 && rawQuery) {
+          const baseQuery = seasonTitleVariants(rawQuery).find((variant) =>
+            !/\b(?:season|cour|part)\s*\d+\b/i.test(variant)
+          );
+          if (baseQuery && baseQuery !== rawQuery) {
+            result = await searchAnime({ ...filters, query: baseQuery }, page, perPage);
+          }
+        }
         break;
+      }
       default:
         result = await fetchCatalogAnime(sort, page, perPage, filters);
         break;

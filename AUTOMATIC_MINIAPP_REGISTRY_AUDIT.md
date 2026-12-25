@@ -17,7 +17,7 @@ Status keseluruhan: **PARTIALLY VERIFIED** (kode, validasi, discovery, health, d
 | `src/app/api/admin/mini-apps/[id]/route.ts` | GET/PATCH/DELETE soft, admin-only, rate limit | Dipertahankan |
 | Audit log | Tabel `admin_audit_logs` + helper `recordAdminAuditLog` | Dipakai untuk mencatat sinkronisasi |
 | Admin Center `src/app/admin/mini-apps/page.tsx` | CRUD manual; belum ada status registry otomatis, error validasi, tombol sinkronisasi | Ditambahkan panel Registry Otomatis |
-| Database | `supabase/mini-apps-registry.sql` berisi tabel `mini_apps` (RLS admin penuh, publik baca `active`); tidak ada kolom khusus sync | Tidak diubah; tidak ada SQL dijalankan |
+| Database | `supabase/archive/mini-apps-registry.sql` berisi tabel `mini_apps` (RLS admin penuh, publik baca `active`); tidak ada kolom khusus sync | Tidak diubah; tidak ada SQL dijalankan |
 
 ## 2. Gap yang Ditemukan
 

@@ -246,7 +246,7 @@ update public.profiles set role = 'admin' where id = auth.uid();
 
 | File | Deskripsi |
 |------|-----------|
-| `supabase/security-final.sql` | Migration final: tabel inti (`profiles`, `mini_apps`, `admin_audit_logs`), trigger `SECURITY INVOKER`, fungsi `is_admin()`, RLS, FORCE RLS |
+| `supabase/archive/security-final.sql` | Migration final: tabel inti (`profiles`, `mini_apps`, `admin_audit_logs`), trigger `SECURITY INVOKER`, fungsi `is_admin()`, RLS, FORCE RLS |
 | `src/lib/admin-auth.ts` | Server-side admin check via RPC `is_admin()` |
 | `src/lib/supabase/admin.ts` | Server-only service role client (diperlukan khusus `/admin/users`; jangan gunakan prefix `NEXT_PUBLIC_`) |
 | `src/app/admin/layout.tsx` | Server Component admin check |

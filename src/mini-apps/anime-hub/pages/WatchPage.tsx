@@ -42,9 +42,8 @@ export default function WatchPage({
   const [matchScore, setMatchScore] = useState<number | undefined>();
   const [shareStatus, setShareStatus] = useState("");
   const [reportStatus, setReportStatus] = useState("");
-  const [correctionTitle, setCorrectionTitle] = useState("");
-  const [correctionStatus, setCorrectionStatus] = useState("");
-  const [defaultQuality, setDefaultQuality] = useState<DefaultQuality>("auto");
+  // Preferensi dibaca sekali saat state dibuat, sama seperti nomor episode di bawah.
+  const [defaultQuality, setDefaultQuality] = useState<DefaultQuality>(() => readDefaultQuality());
   const [episode, setEpisode] = useState(() => {
     if (typeof window === "undefined") return 1;
     const ep = new URLSearchParams(window.location.search).get("ep");
@@ -52,10 +51,6 @@ export default function WatchPage({
     return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 1;
   });
   const [streamEpisodes, setStreamEpisodes] = useState<number[]>([]);
-
-  useEffect(() => {
-    setDefaultQuality(readDefaultQuality());
-  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -221,36 +216,6 @@ export default function WatchPage({
     window.setTimeout(() => setShareStatus(""), 3000);
   };
 
-  const submitCorrection = async () => {
-    const suggested = correctionTitle.trim();
-    if (suggested.length < 2) {
-      setCorrectionStatus("Judul minimal 2 karakter.");
-      return;
-    }
-    setCorrectionStatus("Mengirim…");
-    try {
-      const response = await fetch("/api/anime-hub/title-corrections", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          animeId: anime.id,
-          provider: anime.provider,
-          currentTitle: anime.title,
-          suggestedTitle: suggested,
-        }),
-      });
-      if (response.ok) {
-        setCorrectionTitle("");
-        setCorrectionStatus("Koreksi terkirim. Menunggu moderasi.");
-      } else {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        setCorrectionStatus(payload.error || "Gagal mengirim koreksi.");
-      }
-    } catch {
-      setCorrectionStatus("Gagal mengirim koreksi.");
-    }
-  };
-
   const handleReport = async () => {
     setReportStatus("Mengirim…");
     try {
@@ -344,7 +309,11 @@ export default function WatchPage({
             malId={anime.provider === "tenrai" ? anime.id : undefined}
             totalEpisodes={anime.episodes}
             format={anime.format}
-            startSeconds={resumeEntry?.positionSeconds}
+            startSeconds={
+              resumeEntry && resumeEntry.episodeLabel === episodeLabel
+                ? resumeEntry.positionSeconds
+                : undefined
+            }
             autoPlayNext={autoNext}
             onProgress={handleProgress}
             onPlayingChange={handlePlayingChange}
@@ -395,34 +364,6 @@ export default function WatchPage({
                 {reportStatus}
               </span>
             )}
-
-            <div className="mt-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] p-3">
-              <label htmlFor="title-correction-input" className="block text-xs font-medium text-[var(--yh-text-secondary)]">
-                Punya judul alternatif untuk judul ini?
-              </label>
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                <input
-                  id="title-correction-input"
-                  type="text"
-                  value={correctionTitle}
-                  onChange={(event) => setCorrectionTitle(event.target.value)}
-                  placeholder="Judul alternatif"
-                  className="min-w-0 flex-1 rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-2.5 py-1.5 text-sm text-[var(--yh-text-primary)]"
-                />
-                <button
-                  type="button"
-                  onClick={() => void submitCorrection()}
-                  className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
-                >
-                  Kirim koreksi
-                </button>
-              </div>
-              {correctionStatus && (
-                <p role="status" className="mt-1 text-xs text-[var(--yh-text-muted)]">
-                  {correctionStatus}
-                </p>
-              )}
-            </div>
           </section>
 
           {/* Detail episode: deskripsi dan daftar sumber */}

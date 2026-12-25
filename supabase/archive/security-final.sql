@@ -1,5 +1,5 @@
 -- Yas-Hub MultiApp Security Final Migration
--- Filename: supabase/security-final.sql
+-- Filename: supabase/archive/security-final.sql (arsip)
 -- Version: 1.1 (Corrected)
 -- Date: 2026-12-18
 -- Description: Complete database security implementation for MiniApp Registry and Admin Center

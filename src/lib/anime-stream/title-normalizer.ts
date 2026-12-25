@@ -27,6 +27,38 @@ export const TITLE_ALIASES: Readonly<Record<string, readonly string[]>> = Object
   "dragon ball z": ["dragonball z", "dbz"],
 });
 
+/**
+ * Ubah penanda musim/bagian ke bentuk baku supaya "S2", "Season 2",
+ * "2nd Season", dan "Musim 2" dianggap sama saat dicari di sumber.
+ */
+export function normalizeSeasonMarker(value: string): string {
+  return value
+    .replace(/\bseason\s*(\d+)\b/gi, "season $1")
+    .replace(/\b(\d+)(?:st|nd|rd|th)\s+season\b/gi, "season $1")
+    .replace(/\bmusim\s+(\d+)\b/gi, "season $1")
+    .replace(/\bs(\d{1,2})\b/gi, "season $1")
+    .replace(/\b(\d+)(?:st|nd|rd|th)\s+cour\b/gi, "cour $1")
+    .replace(/\bfinal\s+season\b/gi, "final season");
+}
+
+/**
+ * Varian judul untuk pencarian di sumber: bentuk baku musim, bentuk tanpa
+ * penanda, dan bentuk dengan penanda dipisah spasi ("season2" -> "season 2").
+ */
+export function seasonTitleVariants(title: string): string[] {
+  const normalized = normalizeSeasonMarker(title).replace(/\s+/g, " ").trim();
+  const out = [normalized];
+  const spaced = normalized.replace(/\bseason\s*(\d+)/gi, "season $1");
+  if (spaced !== normalized) out.push(spaced);
+  const withoutMarker = normalized
+    .replace(/\b(?:season|cour|part)\s*\d+\b/gi, "")
+    .replace(/\bfinal season\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (withoutMarker && withoutMarker !== normalized) out.push(withoutMarker);
+  return out;
+}
+
 /** Normalisasi dasar: huruf kecil, hanya a-z dan 0-9, spasi tunggal. */
 export function normalizeTitleKey(value: string): string {
   return value
@@ -60,9 +92,9 @@ export function expandTitleVariants(titles: readonly string[], limit = 8): strin
     const aliases = TITLE_ALIASES[key];
     if (aliases) for (const alias of aliases) add(alias);
 
-    // Tanpa akhiran musim/tahun agar sumber tanpa penanda tetap cocok.
-    const withoutSeason = title.replace(/\b(season|part|cour)\s*\d+\b/gi, "").trim();
-    if (withoutSeason && withoutSeason !== title) add(withoutSeason);
+    // Bentuk baku musim ("S2" -> "Season 2") dan bentuk tanpa penanda
+    // musim agar sumber yang menulis judul berbeda tetap cocok.
+    for (const variant of seasonTitleVariants(title)) add(variant);
   }
 
   return out.slice(0, limit);

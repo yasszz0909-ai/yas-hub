@@ -10,6 +10,22 @@ export function isMetadataProvider(value: unknown): value is MetadataProvider {
 
 export type AnimeStreamingStatus = "available" | "matched" | "pending" | "unavailable";
 
+/** Status tonton pada Watchlist. Harus sama dengan aturan database (017). */
+export const WATCH_STATUSES = ["planned", "watching", "completed", "dropped"] as const;
+
+export type WatchStatus = (typeof WATCH_STATUSES)[number];
+
+export function isWatchStatus(value: unknown): value is WatchStatus {
+  return typeof value === "string" && (WATCH_STATUSES as readonly string[]).includes(value);
+}
+
+export const WATCH_STATUS_LABELS: Record<WatchStatus, string> = {
+  planned: "Rencana",
+  watching: "Sedang ditonton",
+  completed: "Selesai",
+  dropped: "Berhenti",
+};
+
 export interface AnimeEpisode {
   /** Nomor episode (1-based). */
   number: number;
@@ -210,6 +226,10 @@ export interface LibraryItem {
   episodeLabel?: string;
   positionSeconds?: number;
   updatedAt?: string;
+  /** Status tonton (khusus Watchlist). */
+  watchStatus?: WatchStatus;
+  /** Jumlah episode yang sudah ditonton (khusus Watchlist). */
+  episodesWatched?: number;
 }
 
 /**

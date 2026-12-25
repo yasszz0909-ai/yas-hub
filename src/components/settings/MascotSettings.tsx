@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { RotateCcw } from "lucide-react";
 import {
   MASCOT_SIZES,
@@ -8,17 +8,13 @@ import {
   MASCOT_SETTINGS_EVENT,
   POSITION_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
+  getServerMascotSettingsRaw,
   parseMascotSettings,
+  readMascotSettingsRaw,
+  subscribeMascotSettings,
   type MascotSize,
   type MascotSettings as MascotSettingsValue,
 } from "@/components/mascot/mascot-helpers";
-
-const DEFAULTS: MascotSettingsValue = {
-  hidden: false,
-  muted: false,
-  chatter: true,
-  size: "medium",
-};
 
 const SIZE_LABELS: Record<MascotSize, string> = {
   small: "Kecil",
@@ -34,37 +30,17 @@ const toggleRowIdle =
   "border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/40 hover:border-[var(--yh-border-strong)]";
 
 export default function MascotSettings() {
-  const [settings, setSettings] = useState<MascotSettingsValue>(DEFAULTS);
-
-  useEffect(() => {
-    try {
-      setSettings(parseMascotSettings(window.localStorage.getItem(SETTINGS_STORAGE_KEY)));
-    } catch {
-      setSettings(DEFAULTS);
-    }
-
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === SETTINGS_STORAGE_KEY) {
-        setSettings(parseMascotSettings(event.newValue));
-      }
-    };
-    const onSettingsChange = (event: Event) => {
-      const detail = (event as CustomEvent<Partial<MascotSettingsValue> | null>).detail;
-      if (!detail || typeof detail !== "object") return;
-      setSettings(parseMascotSettings(JSON.stringify(detail)));
-    };
-
-    window.addEventListener("storage", onStorage);
-    window.addEventListener(MASCOT_SETTINGS_EVENT, onSettingsChange);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener(MASCOT_SETTINGS_EVENT, onSettingsChange);
-    };
-  }, []);
+  // Setelan dibaca langsung dari penyimpanan bersama, sehingga tidak perlu
+  // menyalinnya ke state lewat effect setelah mount.
+  const raw = useSyncExternalStore(
+    subscribeMascotSettings,
+    readMascotSettingsRaw,
+    getServerMascotSettingsRaw
+  );
+  const settings = useMemo(() => parseMascotSettings(raw || null), [raw]);
 
   const update = (patch: Partial<MascotSettingsValue>) => {
     const next = { ...settings, ...patch };
-    setSettings(next);
     try {
       window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
     } catch {

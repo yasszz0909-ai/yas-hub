@@ -37,13 +37,16 @@ import { getPlayableEntry } from "../catalog/playable-catalog";
 import { fetchAnimeDetail } from "../services/metadata-service";
 import { loadResumeEntries } from "../services/resume-storage";
 import { searchArchiveAnime, type ArchiveAnime } from "../providers/streaming/internet-archive";
-import type {
-  Anime,
-  AnimeDetail,
-  AnimeListFilters,
-  LibraryItem,
-  MetadataProvider,
-  PlayableAnime,
+import {
+  WATCH_STATUSES,
+  WATCH_STATUS_LABELS,
+  type Anime,
+  type AnimeDetail,
+  type AnimeListFilters,
+  type LibraryItem,
+  type MetadataProvider,
+  type PlayableAnime,
+  type WatchStatus,
 } from "../types";
 import { appendUniqueAnime } from "../services/metadata-merge";
 import {
@@ -100,6 +103,7 @@ function LibrarySection({
   busy,
   onOpen,
   onRemove,
+  onStatusChange,
 }: {
   headingId: string;
   title: string;
@@ -110,6 +114,8 @@ function LibrarySection({
   busy: boolean;
   onOpen: (item: LibraryItem) => void;
   onRemove: (item: LibraryItem) => void;
+  /** Bila diisi, kartu menampilkan pilihan status tonton (Watchlist). */
+  onStatusChange?: (item: LibraryItem, status: WatchStatus) => void;
 }) {
   return (
     <section aria-labelledby={headingId} className="space-y-3">
@@ -161,6 +167,23 @@ function LibrarySection({
                   {item.title}
                 </span>
               </button>
+              {onStatusChange && (
+                <label className="mx-2 mt-2 block text-xs text-[var(--yh-text-secondary)]">
+                  <span className="sr-only">Status tonton {item.title}</span>
+                  <select
+                    value={item.watchStatus ?? "planned"}
+                    disabled={busy}
+                    onChange={(e) => onStatusChange(item, e.target.value as WatchStatus)}
+                    className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
+                  >
+                    {WATCH_STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {WATCH_STATUS_LABELS[status]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <button
                 type="button"
                 onClick={() => onRemove(item)}
@@ -478,6 +501,53 @@ export default function ExplorePage({
     [lib]
   );
 
+  const changeWatchStatus = useCallback(
+    (item: LibraryItem, status: WatchStatus) => {
+      void lib.setWatchStatus(item, status, item.episodesWatched);
+    },
+    [lib]
+  );
+
+  const [transferState, setTransferState] = useState<
+    "idle" | "exporting" | "importing" | "done" | "failed"
+  >("idle");
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  const exportLibrary = async () => {
+    setTransferState("exporting");
+    try {
+      const res = await fetch("/api/anime-hub/library/export", { cache: "no-store" });
+      if (!res.ok) throw new Error("export gagal");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `anime-hub-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setTransferState("done");
+    } catch {
+      setTransferState("failed");
+    }
+  };
+
+  const importLibrary = async (file: File) => {
+    setTransferState("importing");
+    try {
+      const text = await file.text();
+      const res = await fetch("/api/anime-hub/library/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: text,
+      });
+      if (!res.ok) throw new Error("impor gagal");
+      await lib.refresh();
+      setTransferState("done");
+    } catch {
+      setTransferState("failed");
+    }
+  };
+
   const localResume = loadResumeEntries().filter((item) => item.positionSeconds > 0);
   const continueWatching = (lib.user
     ? lib.library.history.filter((item) => item.positionSeconds && item.positionSeconds > 0)
@@ -711,6 +781,43 @@ export default function ExplorePage({
       {/* Daftar tersimpan milik pengguna */}
       {lib.user && (
         <div className="space-y-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void exportLibrary()}
+              disabled={transferState === "exporting" || transferState === "importing" || lib.library.status !== "ok"}
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+            >
+              {transferState === "exporting" ? "Mengekspor…" : "Ekspor data"}
+            </button>
+            <button
+              type="button"
+              onClick={() => importInputRef.current?.click()}
+              disabled={transferState === "exporting" || transferState === "importing" || lib.library.status !== "ok"}
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+            >
+              {transferState === "importing" ? "Mengimpor…" : "Impor data"}
+            </button>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void importLibrary(file);
+              }}
+            />
+            {transferState === "done" && (
+              <span className="text-xs text-[var(--yh-text-secondary)]">Selesai.</span>
+            )}
+            {transferState === "failed" && (
+              <span className="text-xs text-amber-700 dark:text-amber-300">
+                Ekspor atau impor gagal.
+              </span>
+            )}
+          </div>
           <LibrarySection
             headingId="watchlist-heading"
             title="Watchlist"
@@ -721,6 +828,7 @@ export default function ExplorePage({
             busy={lib.busy}
             onOpen={openLibraryItem}
             onRemove={removeFromWatchlist}
+            onStatusChange={changeWatchStatus}
           />
           <LibrarySection
             headingId="favorites-heading"

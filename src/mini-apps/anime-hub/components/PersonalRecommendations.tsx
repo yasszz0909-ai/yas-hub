@@ -41,9 +41,33 @@ export default function PersonalRecommendations({
 
   const seedKey = (seedGenres ?? []).filter(Boolean).join("|");
   const excludeKey = (excludeIds ?? []).join(",");
+  const userId = lib.user?.id ?? null;
 
   useEffect(() => {
     const genres = seedKey ? seedKey.split("|") : [];
+    // Tanpa benih genre: server membaca riwayat 90 hari sendiri (cache 10 menit
+    // per pengguna). Bila riwayat kosong atau pengguna tamu, server mengirim
+    // judul populer sebagai isi awal.
+    if (genres.length === 0 && typeof seedAnimeId !== "number" && historyIds.length === 0) {
+      let active = true;
+      (async () => {
+        setLoading(true);
+        try {
+          const res = await fetch(`/api/anime-hub/recommendations?limit=${limit}`, {
+            cache: "no-store",
+          });
+          const payload = res.ok ? await res.json() : null;
+          if (active) setItems(Array.isArray(payload?.items) ? payload.items : []);
+        } catch {
+          if (active) setItems([]);
+        } finally {
+          if (active) setLoading(false);
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }
     if (historyIds.length === 0 && genres.length === 0) return;
 
     let active = true;
@@ -82,7 +106,7 @@ export default function PersonalRecommendations({
     return () => {
       active = false;
     };
-  }, [historyIds, seedKey, seedAnimeId, excludeKey, limit]);
+  }, [historyIds, seedKey, seedAnimeId, excludeKey, limit, userId]);
 
   if (!loading && items.length === 0) return null;
 

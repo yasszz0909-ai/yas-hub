@@ -11,7 +11,54 @@ Cakupan: AnimeHub, lapisan data Supabase, dan kualitas kode platform.
 - Urutan pemasangan wajib: **jalankan migrasi 017 dulu, baru deploy build baru**.
   Build baru menulis kolom `source_provider`. Kalau kolomnya belum ada, PostgREST
   membalas galat kolom tidak ditemukan dan simpan gagal.
-- Fase 1 dan seterusnya: belum dikerjakan.
+- Fase 1 butir razia lint merah: **selesai**. `npm run lint` kini 0 error,
+  19 peringatan (semuanya saran `<img>` → `next/image`).
+- Fase 1 butir salah putar judul (F11): **selesai di kode**.
+- Fase 2 (kebenaran pemutaran, F11 + F16): **selesai di kode**.
+  - Skor sumber terverifikasi memakai judul apa adanya, tanpa varian yang
+    membuang penanda musim. Ini menutup penyebab "Season 2 memutar Season 1".
+  - Kandidat membawa `kind: direct | embed`; pemutar menampilkan penanda
+    "Langsung" atau "Embed".
+  - Pemutar menampilkan judul yang ditemukan di sumber beserta skor, dan tombol
+    "Laporkan salah putar" yang mengirim ke `/api/anime-hub/reports`.
+  - Peta sumber divalidasi `scripts/validate-verified-sources.mjs`; tes gagal
+    bila satu URL dipakai beberapa ID tanpa penanda `shared`.
+- Fase 3 (fitur pengguna, F12–F15): **selesai di kode**.
+  - Status tonton Watchlist (`planned/watching/completed/dropped`) dan
+    `episodes_watched` lewat aksi `status` di route library.
+  - Ekspor/impor data akun: `/api/anime-hub/library/export` dan
+    `/api/anime-hub/library/import` (batas 1 MB), tombol di halaman Explore.
+  - Rekomendasi `GET /api/anime-hub/recommendations` memakai riwayat 90 hari
+    dengan cache 10 menit per pengguna.
+  - Pemutar: pintasan papan ketik, kecepatan putar tersimpan, dan PiP lewat
+    `src/mini-apps/anime-hub/player/usePlayerShortcuts.ts`.
+- Fase 4 (operasional, F4, F9, F17): **selesai di kode**.
+  - `/admin/kesehatan` dan `GET /api/anime-hub/diagnostics` (khusus admin).
+  - `RATE_LIMIT_REQUIRE_UPSTASH=1` membuat proses gagal cepat bila Upstash
+    kosong, supaya hitungan batas laju berlaku sama di semua instans.
+  - README memuat urutan migrasi 001–018. Semua SQL lepas dipindah ke
+    `supabase/archive/`; tabel `favorites` kini punya migrasi sendiri
+    (`20261225_018_favorites_table.sql`) karena sebelumnya hanya ada di berkas arsip.
+### Fase 5 — Penyempurnaan setelah Fase 4 (selesai di kode)
+
+- Koreksi judul manual dihapus: form di halaman tonton, panel moderasi admin,
+  route `/api/anime-hub/title-corrections`, dan tabel `anime_title_corrections`.
+  Pengenalan judul kini otomatis.
+- Pencocokan judul: `normalizeSeasonMarker` dan `seasonTitleVariants` di
+  `title-normalizer.ts` menyamakan `S2`, `Season 2`, `2nd Season`, dan
+  `Musim 2`. Resolver memakai bentuk baku itu saat mencari dan memberi skor.
+- Resume pemutar hanya memakai posisi tersimpan bila label episodenya sama,
+  jadi posisi Episode 3 tidak dipakai untuk Episode 5.
+- Rekomendasi pengguna baru: `buildPopularFallback` mengisi judul populer
+  (cache 30 menit) bila riwayat dan genre benih kosong, termasuk untuk tamu.
+- Pemantauan sumber terjadwal: `GET /api/anime-hub/source-health/check`
+  dilindungi `CRON_SECRET` atau sesi admin, plus tombol di `/admin/kesehatan`.
+- `docs/UJI_PEMUTARAN_20_JUDUL.md` berisi daftar 20 judul untuk uji pemutaran
+  nyata di jaringan pengguna.
+- Belum diverifikasi di browser: tampilan maskot, story viewer, PDF tools,
+  admin Anime, kartu Watchlist baru, panel cek sumber, dan pemutar. Mesin VM
+  diblokir Cloudflare untuk sumber streaming, jadi pemutaran nyata tidak bisa
+  dicoba dari sini.
 
 ---
 
@@ -64,7 +111,7 @@ Urutan P0 = harus dikerjakan dulu. P1 = cepat dan berdampak. P2 = pengembangan.
 - **Uji terima**: buka endpoint diagnostik → tampil project Supabase, status tabel, dan hitungan galat.
 
 #### F4. Folder migrasi punya dua jalur yang membingungkan
-- **Bukti**: 16 migrasi berurutan, tetapi juga ada `supabase/yashub-all-in-one.sql`, `security-final.sql`, dan `security-final-phase-3.sql`. README hanya menyebut migrasi 001–006.
+- **Bukti**: 16 migrasi berurutan, tetapi juga ada SQL lepas (`yashub-all-in-one.sql`, `security-final.sql`, `security-final-phase-3.sql`). README hanya menyebut migrasi 001–006. **Selesai**: semua SQL lepas dipindah ke `supabase/archive/`, README memuat urutan 001–018, dan tabel `favorites` kini punya migrasi `018`.
 - **Alasan**: orang baru bisa menjalankan urutan yang salah, atau menjalankan `all-in-one` lalu migrasi, dan tabel jadi tidak sinkron.
 - **Solusi**: satu sumber kebenaran. Tandai file lepas sebagai arsip (`supabase/archive/`), perbarui README dengan daftar 001–016, dan tambah tabel `schema_migrations` di migrasi 017 supaya status bisa diperiksa tanpa SQL Editor.
 - **Uji terima**: `select * from schema_migrations` menampilkan 16 baris terpasang.

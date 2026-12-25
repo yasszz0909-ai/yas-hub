@@ -36,7 +36,7 @@ test("Registry registers active MiniApps from manifests, keeps weather deferred,
 
 test("All static SQL migrations (001..013) enforce FORCE ROW LEVEL SECURITY and REVOKE ALL", () => {
   const files = [
-    "supabase/favorites.sql",
+    "supabase/migrations/20261225_018_favorites_table.sql",
     "supabase/migrations/20261218_001_announcements.sql",
     "supabase/migrations/20261218_002_user_miniapp_status.sql",
     "supabase/migrations/20261218_003_user_permissions.sql",
@@ -56,6 +56,17 @@ test("All static SQL migrations (001..013) enforce FORCE ROW LEVEL SECURITY and 
     assert.match(sql, /force row level security/, `${rel} missing FORCE RLS`);
     assert.match(sql, /revoke all on table/, `${rel} missing REVOKE ALL`);
   }
+});
+
+test("supabase hanya berisi folder migrations dan archive, tanpa SQL lepas", () => {
+  const entries = fs.readdirSync(path.join(root, "supabase"));
+  const looseSql = entries.filter((name) => name.endsWith(".sql"));
+  assert.deepEqual(looseSql, [], `SQL lepas masih ada di supabase/: ${looseSql.join(", ")}`);
+  assert.ok(exists("supabase/archive/favorites.sql"), "arsip favorites.sql hilang");
+  assert.ok(
+    exists("supabase/migrations/20261225_018_favorites_table.sql"),
+    "migrasi 018 tabel favorites hilang"
+  );
 });
 
 test("Private chat RLS strictly forbids Admin read bypass on conversations, members, and messages", () => {

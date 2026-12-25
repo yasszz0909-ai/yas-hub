@@ -146,3 +146,37 @@ export function parseMascotSettings(raw: string | null): MascotSettings {
     return defaults;
   }
 }
+
+/**
+ * Sumber setelan maskot untuk `useSyncExternalStore`.
+ * Setelan berubah lewat tab lain (event "storage") atau halaman pengaturan
+ * (event MASCOT_SETTINGS_EVENT). Dengan cara ini komponen tidak perlu
+ * memanggil setState di dalam effect saat pertama dimuat.
+ */
+export function subscribeMascotSettings(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === SETTINGS_STORAGE_KEY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(MASCOT_SETTINGS_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(MASCOT_SETTINGS_EVENT, onChange);
+  };
+}
+
+/** Nilai mentah setelan tersimpan. String dipakai agar snapshot stabil. */
+export function readMascotSettingsRaw(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(SETTINGS_STORAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Snapshot saat server render: belum ada setelan tersimpan. */
+export function getServerMascotSettingsRaw(): string {
+  return "";
+}

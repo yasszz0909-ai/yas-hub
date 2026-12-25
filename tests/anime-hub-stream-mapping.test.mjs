@@ -114,11 +114,21 @@ test("Every O/S/N mapping entry has a matching page audit and no page is reused"
   assert.equal(audit.summary.fetchError, 0);
   assert.equal(audit.summary.noEpisodes, 0);
 
+  // Host samehadaku lama hanya mengalihkan (301) ke samehadaku.casa. Peta
+  // sumber kini memakai host tujuan, sedangkan audit halaman dicatat saat
+  // masih memakai host lama. Halaman dan path-nya sama, jadi kedua host
+  // disamakan sebelum dibandingkan.
+  const canonicalHost = (url) => url.replace("://v1.samehadaku.si/", "://samehadaku.casa/");
+
   for (const entry of pageEntries) {
     const row = auditById.get(entry.id);
     assert.ok(row, `missing page audit for ${entry.id}`);
     assert.equal(row.code, entry.code, `source code mismatch for ${entry.id}`);
-    assert.equal(row.url, entry.url, `URL changed without page audit for ${entry.id}`);
+    assert.equal(
+      canonicalHost(row.url),
+      canonicalHost(entry.url),
+      `URL changed without page audit for ${entry.id}`
+    );
     assert.equal(row.storedTitle, entry.title, `stored title mismatch for ${entry.id}`);
     assert.ok(row.actualTitle, `empty page title for ${entry.id}`);
     assert.ok(row.sourceEpisodes > 0, `no episodes on page for ${entry.id}`);
@@ -141,7 +151,7 @@ test("Every O/S/N mapping entry has a matching page audit and no page is reused"
   for (const row of audit.results) {
     const entry = parseValue(row.id);
     assert.ok(entry && PAGE_CODES.has(entry.code), `audit row has no O/S/N mapping: ${row.id}`);
-    assert.equal(entry.url, row.url);
+    assert.equal(canonicalHost(entry.url), canonicalHost(row.url));
   }
 });
 

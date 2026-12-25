@@ -44,7 +44,7 @@ export async function DELETE(
     if (error) {
       if (isSupabaseSchemaMissingError(error)) {
         return NextResponse.json(
-          { error: "Tabel favorites belum tersedia. Jalankan supabase/favorites.sql." },
+          { error: "Tabel favorites belum tersedia. Jalankan supabase/migrations/20261225_018_favorites_table.sql." },
           { status: 503 }
         );
       }

@@ -95,6 +95,10 @@ export default function PdfTools() {
   const handleFiles = (list: FileList | null) => {
     if (!list) return;
     setFiles(Array.from(list));
+    // Berkas baru: bersihkan pratinjau lama di sini, bukan di dalam effect.
+    setPageThumbs([]);
+    setPageOrder([]);
+    setPageRotations({});
     resetStatus();
   };
 
@@ -108,16 +112,12 @@ export default function PdfTools() {
   // Pratinjau halaman (maksimal 20) sebelum digabung/dipecah/diatur.
   useEffect(() => {
     let active = true;
-    if (!pdfFile) {
-      setPageThumbs([]);
-      setPageOrder([]);
-      setPageRotations({});
-      return;
-    }
-    setPreviewBusy(true);
+    if (!pdfFile) return;
     void (async () => {
       try {
         const pdfjs = await import("pdfjs-dist");
+        if (!active) return;
+        setPreviewBusy(true);
         pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
         const data = await pdfFile.arrayBuffer();
         const pdf = await pdfjs.getDocument({ data }).promise;

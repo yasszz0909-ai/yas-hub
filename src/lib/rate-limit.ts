@@ -129,10 +129,24 @@ async function checkUpstashRateLimit(
   }
 }
 
+/**
+ * Gagal cepat bila produksi mewajibkan Upstash tetapi kuncinya kosong.
+ * Aktifkan dengan RATE_LIMIT_REQUIRE_UPSTASH=1 supaya hitungan batas laju
+ * berlaku sama di semua instans serverless.
+ */
+export function assertRateLimitBackend(): void {
+  if (process.env.RATE_LIMIT_REQUIRE_UPSTASH !== "1") return;
+  if (isUpstashConfigured()) return;
+  throw new Error(
+    "RATE_LIMIT_REQUIRE_UPSTASH=1 membutuhkan UPSTASH_REDIS_REST_URL dan UPSTASH_REDIS_REST_TOKEN."
+  );
+}
+
 export async function checkRateLimit(
   identifier: string,
   config: RateLimitConfig
 ): Promise<RateLimitResult> {
+  assertRateLimitBackend();
   const safeId = identifier.slice(0, 128) || "anonymous";
   const key = `${config.bucket}:${safeId}`;
 

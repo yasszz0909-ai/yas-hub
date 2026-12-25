@@ -450,7 +450,7 @@ test("Verification statuses are separate and playback stays not tested", () => {
 
 test("AnimeHub API route and proposed SQL enforce per-user RLS without running migrations", () => {
   const route = read("src/app/api/anime-hub/library/route.ts");
-  const sql = read("supabase/anime-hub-user-data.proposed.sql").toLowerCase();
+  const sql = read("supabase/archive/anime-hub-user-data.proposed.sql").toLowerCase();
   assert.match(route, /supabase\.auth\.getUser\(\)/);
   assert.doesNotMatch(route, /createAdminClient|@\/lib\/supabase\/admin|createSupabaseAdminClient/);
   assert.doesNotMatch(route, /SERVICE_ROLE/);
@@ -464,7 +464,7 @@ test("AnimeHub API route and proposed SQL enforce per-user RLS without running m
   assert.match(sql, /using \(auth\.uid\(\) = user_id\)/);
   assert.doesNotMatch(sql, /is_admin/i);
   // Proposed file is not inside supabase/migrations.
-  assert.equal(fs.existsSync(path.join(root, "supabase/anime-hub-user-data.proposed.sql")), true);
+  assert.equal(fs.existsSync(path.join(root, "supabase/archive/anime-hub-user-data.proposed.sql")), true);
   assert.equal(
     fs.existsSync(path.join(root, "supabase/migrations/20261218_014_anime_hub.sql")),
     false

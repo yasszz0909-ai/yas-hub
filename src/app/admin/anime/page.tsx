@@ -37,19 +37,10 @@ interface PlayerError {
   created_at: string;
 }
 
-interface Correction {
-  id: string;
-  current_title: string | null;
-  suggested_title: string;
-  provider: string | null;
-  created_at: string;
-}
-
 interface Overview {
   failedMatches: Failure[];
   reports: Report[];
   errors: PlayerError[];
-  corrections: Correction[];
   health: Health[];
 }
 
@@ -67,7 +58,6 @@ export default function AdminAnimePage() {
   const [testing, setTesting] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const response = await fetch("/api/admin/anime/overview", { cache: "no-store" });
       if (response.ok) setData((await response.json()) as Overview);
@@ -78,16 +68,28 @@ export default function AdminAnimePage() {
     }
   }, []);
 
+  // Muat awal langsung memakai fetch agar effect tidak memanggil setState sinkron.
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    fetch("/api/admin/anime/overview", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => {
+        if (active && payload) setData(payload as Overview);
+      })
+      .catch(() => {
+        if (active) setData(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const review = async (id: string, status: "approved" | "rejected") => {
-    await fetch("/api/anime-hub/title-corrections", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    }).catch(() => {});
+  // Muat ulang dengan indikator loading. Dipakai tombol muat ulang, bukan effect.
+  const reload = () => {
+    setLoading(true);
     void load();
   };
 
@@ -247,45 +249,6 @@ export default function AdminAnimePage() {
           </ul>
         ) : (
           <p className="text-sm text-[var(--yh-text-muted)]">Belum ada judul yang gagal dicocokkan.</p>
-        )}
-      </section>
-
-      {/* Koreksi judul dari pengguna */}
-      <section className="rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4">
-        <h2 className="mb-3 text-base font-semibold text-[var(--yh-text-primary)]">
-          Koreksi judul menunggu moderasi ({data?.corrections.length ?? 0})
-        </h2>
-        {data && data.corrections.length > 0 ? (
-          <ul className="space-y-2 text-sm">
-            {data.corrections.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] p-3">
-                <div>
-                  <p className="text-[var(--yh-text-secondary)]">
-                    {item.current_title || "Tanpa judul saat ini"} → <strong className="text-[var(--yh-text-primary)]">{item.suggested_title}</strong>
-                  </p>
-                  <p className="text-xs text-[var(--yh-text-muted)]">{item.provider ?? "umum"}</p>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void review(item.id, "approved")}
-                    className="rounded-[var(--yh-radius-control)] bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
-                  >
-                    Setujui
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void review(item.id, "rejected")}
-                    className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--yh-text-secondary)]"
-                  >
-                    Tolak
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-[var(--yh-text-muted)]">Tidak ada koreksi yang menunggu.</p>
         )}
       </section>
 

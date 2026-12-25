@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   CHATTER_MAX_MS,
   CHATTER_MIN_MS,
@@ -17,7 +17,10 @@ import {
   classifyPointerRelease,
   clampPosition,
   defaultPosition,
+  getServerMascotSettingsRaw,
   parseMascotSettings,
+  readMascotSettingsRaw,
+  subscribeMascotSettings,
   parseStoredPosition,
   shouldSleep,
   snapPosition,
@@ -305,25 +308,6 @@ function readStoredPosition(): Position | null {
   }
 }
 
-function readSettings(): MascotSettings {
-  if (typeof window === "undefined")
-    return { hidden: false, muted: false, chatter: true, size: "medium" };
-  try {
-    return parseMascotSettings(window.localStorage.getItem(SETTINGS_STORAGE_KEY));
-  } catch {
-    return { hidden: false, muted: false, chatter: true, size: "medium" };
-  }
-}
-
-function toSettings(raw: unknown): MascotSettings | null {
-  if (!raw || typeof raw !== "object") return null;
-  try {
-    return parseMascotSettings(JSON.stringify(raw));
-  } catch {
-    return null;
-  }
-}
-
 function randomChatterDelay(): number {
   return CHATTER_MIN_MS + Math.random() * (CHATTER_MAX_MS - CHATTER_MIN_MS);
 }
@@ -335,12 +319,16 @@ function pick<T>(list: readonly T[]): T {
 export function Live2DMascot() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<Position>({ x: 0, y: 0 });
-  const [settings, setSettings] = useState<MascotSettings>({
-    hidden: false,
-    muted: false,
-    chatter: true,
-    size: "medium",
-  });
+  // Setelan dibaca dari penyimpanan bersama, bukan disalin lewat effect.
+  const rawSettings = useSyncExternalStore(
+    subscribeMascotSettings,
+    readMascotSettingsRaw,
+    getServerMascotSettingsRaw
+  );
+  const settings: MascotSettings = useMemo(
+    () => parseMascotSettings(rawSettings || null),
+    [rawSettings]
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [sleeping, setSleeping] = useState(false);
   const [bubble, setBubble] = useState<string | null>(null);
@@ -365,8 +353,8 @@ export function Live2DMascot() {
     longPressFired: boolean;
     woke: boolean;
   } | null>(null);
-  const lastInteractionRef = useRef<number>(Date.now());
-  const nextChatterAtRef = useRef<number>(Date.now() + randomChatterDelay());
+  const lastInteractionRef = useRef<number>(0);
+  const nextChatterAtRef = useRef<number>(0);
   const lastTapRef = useRef<number>(0);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bubbleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -409,7 +397,6 @@ export function Live2DMascot() {
 
   const updateSettings = (next: MascotSettings) => {
     settingsRef.current = next;
-    setSettings(next);
     try {
       window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
     } catch {
@@ -495,13 +482,18 @@ export function Live2DMascot() {
     };
   }, []);
 
-  // Load saved settings after mount to avoid hydration mismatch.
+  // Waktu interaksi awal diisi setelah mount agar render tetap murni.
   useEffect(() => {
-    const loaded = readSettings();
-    settingsRef.current = loaded;
-    setSettings(loaded);
-    applyWidgetVisibility(loaded.hidden);
+    const now = Date.now();
+    lastInteractionRef.current = now;
+    nextChatterAtRef.current = now + randomChatterDelay();
   }, []);
+
+  // Salin setelan terbaru ke ref agar listener DOM selalu memakai nilai baru.
+  useEffect(() => {
+    settingsRef.current = settings;
+    applyWidgetVisibility(settings.hidden);
+  }, [settings]);
 
   // Keep the drag handle aligned with the Live2D widget, which is appended to
   // <body> after the script loads and starts pinned to the corner.
@@ -569,29 +561,15 @@ export function Live2DMascot() {
           window.innerHeight
         );
         moveTo(next);
-      } else if (event.key === SETTINGS_STORAGE_KEY) {
-        const next = parseMascotSettings(event.newValue);
-        settingsRef.current = next;
-        setSettings(next);
-        applyWidgetVisibility(next.hidden);
       }
-    };
-    const onSettingsEvent = (event: Event) => {
-      const next = toSettings((event as CustomEvent<unknown>).detail);
-      if (!next) return;
-      settingsRef.current = next;
-      setSettings(next);
-      applyWidgetVisibility(next.hidden);
     };
     const onResetEvent = () => {
       resetRef.current();
     };
     window.addEventListener("storage", onStorage);
-    window.addEventListener(MASCOT_SETTINGS_EVENT, onSettingsEvent);
     window.addEventListener(MASCOT_POSITION_RESET_EVENT, onResetEvent);
     return () => {
       window.removeEventListener("storage", onStorage);
-      window.removeEventListener(MASCOT_SETTINGS_EVENT, onSettingsEvent);
       window.removeEventListener(MASCOT_POSITION_RESET_EVENT, onResetEvent);
     };
   }, []);
@@ -807,7 +785,9 @@ export function Live2DMascot() {
     }
     if (!settingsRef.current.hidden) showBubble("Kembali ke pojok~", 1600);
   };
-  resetRef.current = resetPosition;
+  useEffect(() => {
+    resetRef.current = resetPosition;
+  });
 
   if (settings.hidden) {
     return (

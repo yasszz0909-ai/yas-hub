@@ -13,7 +13,7 @@ The live query outputs were supplied by the project owner; the agent did not hav
 
 | Resource | Evidence in workspace | Finding |
 |---|---|---|
-| `public.favorites` | [`supabase/favorites.sql`](../../supabase/favorites.sql) | Only application table defined in the checked-in Supabase SQL. |
+| `public.favorites` | [`supabase/archive/favorites.sql`](../../supabase/archive/favorites.sql) | Only application table defined in the checked-in Supabase SQL. |
 | `auth.users` | FK in `favorites.sql` | Referenced as the owner identity table. Supabase-managed; its schema and policies were not audited here. |
 | Other tables | `.from(...)` usage under `src/` and SQL-file inventory | None found in the application source. Live tables outside the repository remain unknown. |
 | Views | SQL/source search | No view definitions or view queries found in the workspace. Live views remain unknown. |
@@ -87,7 +87,7 @@ The SQL predicates and application query filters both use the current user's ID.
 
 ## Documentation consistency
 
-The setup guide previously described three favorites policies, while [`supabase/favorites.sql`](../../supabase/favorites.sql) defines four, including UPDATE. [`SUPABASE_SETUP.md`](../../SUPABASE_SETUP.md) has now been corrected to list SELECT, INSERT, UPDATE, and DELETE, matching the local SQL. This documentation correction does not prove which statements have been applied to the live project.
+The setup guide previously described three favorites policies, while [`supabase/archive/favorites.sql`](../../supabase/archive/favorites.sql) defines four, including UPDATE. [`SUPABASE_SETUP.md`](../../SUPABASE_SETUP.md) has now been corrected to list SELECT, INSERT, UPDATE, and DELETE, matching the local SQL. This documentation correction does not prove which statements have been applied to the live project.
 
 ## Stage 5B live verification
 
@@ -141,7 +141,7 @@ The following results came from SELECT-only catalog queries run by the project o
 
 `MiniAppCard` only reaches the client helpers after the UI is used; both client helpers check `auth.getUser()` and return without a database query if there is no user. The favorites page redirects to `/login` without a user. The client and server Supabase factories use the public anon key; a valid user's JWT makes the PostgREST role `authenticated`. No service-role client, `.update(...)`, or `.rpc(...)` call was found in the reviewed application source. `getFavoritesClient` and `isFavoriteServer` are defined but have no call sites in the reviewed source search.
 
-**UPDATE is not currently required by the feature.** The current UI adds and removes favorites; it does not update a row. Do not grant UPDATE or add a live UPDATE policy solely to match the unused policy in `supabase/favorites.sql`. After owner review, align that local SQL file with the actual feature requirements in a later approved change.
+**UPDATE is not currently required by the feature.** The current UI adds and removes favorites; it does not update a row. Do not grant UPDATE or add a live UPDATE policy solely to match the unused policy in `supabase/archive/favorites.sql`. After owner review, align that local SQL file with the actual feature requirements in a later approved change.
 
 ### Live state and implications
 
@@ -325,7 +325,7 @@ This proposal intentionally does not create an UPDATE policy or grant UPDATE. It
 3. **Security impact:** RLS controls row-level SELECT/INSERT/UPDATE/DELETE, not TRUNCATE. A role with TRUNCATE is risky if it can reach SQL execution, but the live API path is not yet demonstrated. `service_role` bypasses RLS by role attribute; never expose its credential.
 4. **Post-change metadata checks:** verify RLS remains enabled; `anon` has no table DML/TRUNCATE/TRIGGER/REFERENCES; `authenticated` has only SELECT/INSERT/DELETE; `service_role` has no favorites table grants unless a separately approved server feature requires them; policies target only `authenticated` and retain `auth.uid() = user_id`; no UPDATE policy exists for the current feature.
 5. **Post-change behavior checks:** with an owner-controlled test account, read an empty list, insert a favorite, read it back, and delete it. Confirm an attempt to insert another user's `user_id` is rejected and an anonymous read/write is denied. Do not test TRUNCATE against production data.
-6. **Local SQL alignment:** after owner approval, remove the unused UPDATE policy from `supabase/favorites.sql` and update its setup documentation, or keep it only if a reviewed feature later requires UPDATE. No such local source change was made here.
+6. **Local SQL alignment:** after owner approval, remove the unused UPDATE policy from `supabase/archive/favorites.sql` and update its setup documentation, or keep it only if a reviewed feature later requires UPDATE. No such local source change was made here.
 
 **Stage 5C status:** plan and SQL proposal documented; root cause/source of the existing ACL grants and direct API exploitability remain **BELUM DIKETAHUI** pending the read-only diagnostics above. No database or application changes were applied.
 
@@ -350,7 +350,7 @@ The Stage 5C proposal is **conditionally appropriate, not ready to execute**:
 - `REVOKE ALL PRIVILEGES` followed by `GRANT SELECT, INSERT, DELETE TO authenticated` describes the desired direct table ACL for the current app, and changing the three existing policies to `TO authenticated` preserves their owner predicates.
 - The proposal assumes direct ACL entries. It will not remove privileges inherited through another role, and it does not change default ACLs. The ACL/grantor, membership, and default-privilege queries must identify the actual source first.
 - The broad revoke can affect unrelated maintenance consumers of this table. Confirm the selected project, ACL source, owner, and external dependencies first.
-- No UPDATE grant or policy should be added for the current feature. The unused UPDATE policy in local `supabase/favorites.sql` should be reconciled in a separately approved source change.
+- No UPDATE grant or policy should be added for the current feature. The unused UPDATE policy in local `supabase/archive/favorites.sql` should be reconciled in a separately approved source change.
 - Keep `FORCE RLS` unchanged for now; it does not constrain `BYPASSRLS` roles and is not required for the current `authenticated` role.
 
 **Status: LULUS as a least-privilege design subject to ACL-source verification and owner approval; SQL was not run.**

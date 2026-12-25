@@ -11,6 +11,11 @@ import {
 } from "react";
 import * as LucideIcons from "lucide-react";
 import type { StreamCandidate } from "@/lib/anime-stream/types";
+import {
+  PLAYBACK_RATES,
+  usePlayerShortcuts,
+  type PlaybackRate,
+} from "@/mini-apps/anime-hub/player/usePlayerShortcuts";
 import { isSafeVideoUrl } from "@/lib/anime-stream/sources-config";
 import type { StreamSource } from "@/mini-apps/anime-hub/types";
 import {
@@ -288,6 +293,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   const [matchScore, setMatchScore] = useState<number | undefined>();
   const [showEmbedSources, setShowEmbedSources] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
+  const [reportState, setReportState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
 
   const countdownTimerRef = useRef<number | null>(null);
   const failoverTimerRef = useRef<number | null>(null);
@@ -315,6 +321,20 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
   const activeSource = sources[currentSourceIndex];
   const sourceType: ActiveSourceType = activeSource?.type ?? "none";
   const hasSource = Boolean(activeSource);
+
+  // Pintasan papan ketik, kecepatan putar, dan PiP untuk video langsung.
+  // Embed dan YouTube memakai kontrol pemutarnya sendiri.
+  const shortcuts = usePlayerShortcuts({
+    getVideo: () => videoRef.current,
+    enabled: sourceType !== "embed" && sourceType !== "youtube",
+  });
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video && video.playbackRate !== shortcuts.rate) {
+      video.playbackRate = shortcuts.rate;
+    }
+  }, [shortcuts.rate, activeSource?.url]);
   const activeSourceRef = useRef<PlayerSource | undefined>(activeSource);
   activeSourceRef.current = activeSource;
   const currentSourceIndexRef = useRef(currentSourceIndex);
@@ -1046,6 +1066,27 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
     }
   };
 
+  const reportWrongPlay = async () => {
+    if (reportState === "sending") return;
+    setReportState("sending");
+    try {
+      const res = await fetch("/api/anime-hub/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: activeSourceRef.current?.type ?? "unknown",
+          sourceLabel: activeSourceRef.current?.label ?? "unknown",
+          episode,
+          animeId,
+          reason: `Salah putar: diminta "${title}", diputar "${matchedTitle ?? "tidak diketahui"}"`,
+        }),
+      });
+      setReportState(res.ok ? "sent" : "failed");
+    } catch {
+      setReportState("failed");
+    }
+  };
+
   const reload = () => {
     // Saat tidak ada sumber atau pemutaran gagal total, muat ulang daftar sumber
     // dari API (bukan hanya menginisialisasi ulang sumber yang sudah gagal).
@@ -1262,6 +1303,63 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
               {activeSource.quality}
             </span>
           )}
+          <span className="rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)] px-2 py-0.5 font-medium">
+            {activeSource?.type === "embed" ? "Embed" : "Langsung"}
+          </span>
+        </p>
+      )}
+
+      {!isUnavailable && hasSource && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--yh-text-secondary)]">
+          {sourceType !== "embed" && sourceType !== "youtube" && (
+            <label className="flex items-center gap-1.5">
+              Kecepatan:
+              <select
+                value={shortcuts.rate}
+                onChange={(e) => shortcuts.setRate(Number(e.target.value) as PlaybackRate)}
+                aria-label="Kecepatan putar"
+                className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
+              >
+                {PLAYBACK_RATES.map((rate) => (
+                  <option key={rate} value={rate}>
+                    {rate}x
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {sourceType !== "embed" && sourceType !== "youtube" && (
+            <button
+              type="button"
+              onClick={() => void shortcuts.togglePip()}
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2.5 py-1 text-xs font-medium text-[var(--yh-text-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+            >
+              Mode gambar kecil
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void reportWrongPlay()}
+            disabled={reportState === "sending" || reportState === "sent"}
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2.5 py-1 text-xs font-medium text-[var(--yh-text-secondary)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--yh-accent)]"
+          >
+            {reportState === "sent"
+              ? "Laporan terkirim"
+              : reportState === "sending"
+                ? "Mengirim laporan…"
+                : "Laporkan salah putar"}
+          </button>
+          {reportState === "failed" && (
+            <span className="text-amber-700 dark:text-amber-300">Laporan gagal dikirim.</span>
+          )}
+        </div>
+      )}
+
+      {!isUnavailable && hasSource && matchedTitle && (
+        <p className="text-xs text-[var(--yh-text-muted)]">
+          Judul yang ditemukan di sumber: <span className="font-medium">{matchedTitle}</span>
+          {typeof matchScore === "number" ? ` (kecocokan ${Math.round(matchScore * 100)}%)` : ""}.
+          Bila tidak sesuai, tekan &ldquo;Laporkan salah putar&rdquo;.
         </p>
       )}
 

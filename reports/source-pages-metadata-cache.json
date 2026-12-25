@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T06:57:24.435Z",
+  "updatedAt": "2026-12-25T14:18:01.742Z",
   "pages": {
     "O|https://otakudesu.digital/anime/cowboy-bebop-sub-indo": {
       "id": 1,
@@ -3122,16 +3122,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/k-on-season-2/": {
-      "id": 7791,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/k-on-season-2/",
-      "actualTitle": "K-ON! Season 2",
-      "sourceEpisodes": 26,
-      "titleRaw": "K-ON! Season 2 - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/b-gata-h-kei-sub-indo": {
       "id": 7817,
       "code": "O",
@@ -3832,16 +3822,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/hunter-x-hunter-2011/": {
-      "id": 11061,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/hunter-x-hunter-2011/",
-      "actualTitle": "Hunter x Hunter (2011)",
-      "sourceEpisodes": 148,
-      "titleRaw": "Hunter x Hunter (2011) - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/another-sub-indo": {
       "id": 11111,
       "code": "O",
@@ -4422,16 +4402,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/btooom/": {
-      "id": 14345,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/btooom/",
-      "actualTitle": "Btooom!",
-      "sourceEpisodes": 12,
-      "titleRaw": "Btooom! - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/chihayafuru-2-sub-indo": {
       "id": 14397,
       "code": "O",
@@ -4779,16 +4749,6 @@
       "actualTitle": "Dokidoki! Precure",
       "sourceEpisodes": 49,
       "titleRaw": "Nonton Dokidoki! Precure (Episode 1-49 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/shingeki-no-kyojin/": {
-      "id": 16498,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/shingeki-no-kyojin/",
-      "actualTitle": "Shingeki no Kyojin",
-      "sourceEpisodes": 25,
-      "titleRaw": "Shingeki no Kyojin - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -5259,16 +5219,6 @@
       "actualTitle": "Mahou Sensou",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Mahou Sensou (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/no-game-no-life/": {
-      "id": 19815,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/no-game-no-life/",
-      "actualTitle": "No Game No Life",
-      "sourceEpisodes": 12,
-      "titleRaw": "No Game No Life - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -6322,16 +6272,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/overlord/": {
-      "id": 20832,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/overlord/",
-      "actualTitle": "Overlord",
-      "sourceEpisodes": 13,
-      "titleRaw": "Overlord - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/ao-haru-ride-ova-sub-indo": {
       "id": 20837,
       "code": "O",
@@ -6562,16 +6502,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/gate-jieitai-kanochi-nite-kaku-tatakaeri/": {
-      "id": 20994,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/gate-jieitai-kanochi-nite-kaku-tatakaeri/",
-      "actualTitle": "Gate: Jieitai Kanochi nite, Kaku Tatakaeri",
-      "sourceEpisodes": 12,
-      "titleRaw": "Gate: Jieitai Kanochi nite, Kaku Tatakaeri - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/to-love-ru-darkness-2nd-sub-indo": {
       "id": 20995,
       "code": "O",
@@ -6712,16 +6642,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/one-punch-man/": {
-      "id": 21087,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/one-punch-man/",
-      "actualTitle": "One Punch Man",
-      "sourceEpisodes": 12,
-      "titleRaw": "One Punch Man - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/rakudai-kishi-no-cavalry-sub-indo": {
       "id": 21092,
       "code": "O",
@@ -6759,16 +6679,6 @@
       "actualTitle": "Drifters",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Drifters (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/noragami-aragoto/": {
-      "id": 21128,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/noragami-aragoto/",
-      "actualTitle": "Noragami Aragoto",
-      "sourceEpisodes": 13,
-      "titleRaw": "Noragami Aragoto - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -8332,16 +8242,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/made-in-abyss/": {
-      "id": 97986,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/made-in-abyss/",
-      "actualTitle": "Made in Abyss",
-      "sourceEpisodes": 13,
-      "titleRaw": "Made in Abyss - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/kono-yo-no-hate-de-koi-wo-utau-shoujo-yu-no-sub-indo": {
       "id": 97995,
       "code": "O",
@@ -9812,16 +9712,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/kaguya-sama-wa-kokurasetai-tensai-tachi-no-renai-zunousen/": {
-      "id": 101921,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/kaguya-sama-wa-kokurasetai-tensai-tachi-no-renai-zunousen/",
-      "actualTitle": "Kaguya-sama wa Kokurasetai?: Tensai-tachi no Renai Zunousen",
-      "sourceEpisodes": 12,
-      "titleRaw": "Kaguya-sama wa Kokurasetai?: Tensai-tachi no Renai Zunousen - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/kimetsu-no-yaiba-sub-indo-1": {
       "id": 101922,
       "code": "O",
@@ -9869,16 +9759,6 @@
       "actualTitle": "Yatogame-chan Kansatsu Nikki",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Yatogame-chan Kansatsu Nikki (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/dragon-ball-heroes/": {
-      "id": 102352,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/dragon-ball-heroes/",
-      "actualTitle": "Dragon Ball Heroes",
-      "sourceEpisodes": 50,
-      "titleRaw": "Dragon Ball Heroes - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -10172,16 +10052,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/yuru-camp%e2%96%b3-season-2/": {
-      "id": 104459,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/yuru-camp%e2%96%b3-season-2/",
-      "actualTitle": "Yuru Camp△ Season 2",
-      "sourceEpisodes": 13,
-      "titleRaw": "Yuru Camp△ Season 2 - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "N|https://nimegami.id/heya-camp%E2%96%B3-sub-indo/": {
       "id": 104461,
       "code": "N",
@@ -10299,16 +10169,6 @@
       "actualTitle": "Shinchou Yuusha",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Shinchou Yuusha (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/darwins-game/": {
-      "id": 105190,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/darwins-game/",
-      "actualTitle": "Darwin's Game",
-      "sourceEpisodes": 11,
-      "titleRaw": "Darwin's Game - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -11002,16 +10862,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/mebius-dust/": {
-      "id": 108992,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/mebius-dust/",
-      "actualTitle": "Mebius Dust",
-      "sourceEpisodes": 12,
-      "titleRaw": "Mebius Dust - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/houkago-teibou-nisshi-sub-indo": {
       "id": 109019,
       "code": "O",
@@ -11292,16 +11142,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/tate-no-yuusha-no-nariagari-season-2/": {
-      "id": 111321,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/tate-no-yuusha-no-nariagari-season-2/",
-      "actualTitle": "Tate no Yuusha no Nariagari Season 2",
-      "sourceEpisodes": 13,
-      "titleRaw": "Tate no Yuusha no Nariagari Season 2 - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/tate-no-yuusha-no-nariagari-season-3-sub-indo": {
       "id": 111322,
       "code": "O",
@@ -11402,16 +11242,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/dungeon-ni-deai-wo-motomeru-no-wa-machigatteiru-darou-ka-iii/": {
-      "id": 112124,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/dungeon-ni-deai-wo-motomeru-no-wa-machigatteiru-darou-ka-iii/",
-      "actualTitle": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka III",
-      "sourceEpisodes": 12,
-      "titleRaw": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka III - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/kimetsu-no-yaiba-mugen-ressha-hen-sub-indo": {
       "id": 112151,
       "code": "O",
@@ -11429,16 +11259,6 @@
       "actualTitle": "Murenase! Seton Gakuen",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Murenase! Seton Gakuen (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/mahouka-koukou-no-rettousei-raihousha-hen/": {
-      "id": 112300,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/mahouka-koukou-no-rettousei-raihousha-hen/",
-      "actualTitle": "Mahouka Koukou no Rettousei: Raihousha-hen",
-      "sourceEpisodes": 13,
-      "titleRaw": "Mahouka Koukou no Rettousei: Raihousha-hen - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -11599,16 +11419,6 @@
       "actualTitle": "Kingdom Season 3",
       "sourceEpisodes": 26,
       "titleRaw": "Nonton Kingdom Season 3 (Episode 1-26 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/2-43-seiin-koukou-danshi-volley-bu/": {
-      "id": 113231,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/2-43-seiin-koukou-danshi-volley-bu/",
-      "actualTitle": "2.43: Seiin Koukou Danshi Volley-bu",
-      "sourceEpisodes": 12,
-      "titleRaw": "2.43: Seiin Koukou Danshi Volley-bu - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -11922,16 +11732,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/made-in-abyss-season-2/": {
-      "id": 114745,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/made-in-abyss-season-2/",
-      "actualTitle": "Made in Abyss Season 2",
-      "sourceEpisodes": 12,
-      "titleRaw": "Made in Abyss Season 2 - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/koi-to-yobu-ni-wa-kimochi-warui-sub-indo": {
       "id": 114840,
       "code": "O",
@@ -11952,16 +11752,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/fugou-keiji-balance-unlimited/": {
-      "id": 114888,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/fugou-keiji-balance-unlimited/",
-      "actualTitle": "Fugou Keiji: Balance:Unlimited",
-      "sourceEpisodes": 11,
-      "titleRaw": "Fugou Keiji: Balance:Unlimited - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/love-live-superstar-sub-indo": {
       "id": 114979,
       "code": "O",
@@ -11979,26 +11769,6 @@
       "actualTitle": "Uzaki-chan wa Asobitai!",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Uzaki-chan wa Asobitai! (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/mars-red/": {
-      "id": 115183,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/mars-red/",
-      "actualTitle": "Mars Red",
-      "sourceEpisodes": 13,
-      "titleRaw": "Mars Red - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/tower-of-god/": {
-      "id": 115230,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/tower-of-god/",
-      "actualTitle": "Tower of God",
-      "sourceEpisodes": 13,
-      "titleRaw": "Tower of God - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -12122,26 +11892,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/tensei-shitara-slime-datta-ken-season-2-part-2/": {
-      "id": 116742,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/tensei-shitara-slime-datta-ken-season-2-part-2/",
-      "actualTitle": "Tensei shitara Slime Datta Ken 2nd Season Part 2",
-      "sourceEpisodes": 12,
-      "titleRaw": "Tensei shitara Slime Datta Ken 2nd Season Part 2 - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/majutsushi-orphen-hagure-tabi-kimluck-hen/": {
-      "id": 117085,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/majutsushi-orphen-hagure-tabi-kimluck-hen/",
-      "actualTitle": "Majutsushi Orphen Hagure Tabi: Kimluck-hen",
-      "sourceEpisodes": 11,
-      "titleRaw": "Majutsushi Orphen Hagure Tabi: Kimluck-hen - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/boku-no-hero-academia-5-sub-indo": {
       "id": 117193,
       "code": "O",
@@ -12229,16 +11979,6 @@
       "actualTitle": "Kamisama ni Natta Hi",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Kamisama ni Natta Hi (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/rezero-kara-hajimeru-isekai-seikatsu-2nd-season-part-2/": {
-      "id": 119661,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/rezero-kara-hajimeru-isekai-seikatsu-2nd-season-part-2/",
-      "actualTitle": "Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season Part 2",
-      "sourceEpisodes": 12,
-      "titleRaw": "Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season Part 2 - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -12369,16 +12109,6 @@
       "actualTitle": "Peach Boy Riverside",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Peach Boy Riverside (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/princess-connect-re-dive-season-2/": {
-      "id": 122808,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/princess-connect-re-dive-season-2/",
-      "actualTitle": "Princess Connect! Re Dive Season 2",
-      "sourceEpisodes": 12,
-      "titleRaw": "Princess Connect! Re Dive Season 2 - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -12552,16 +12282,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/kaguya-sama-wa-kokurasetai-ultra-romantic/": {
-      "id": 125367,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/kaguya-sama-wa-kokurasetai-ultra-romantic/",
-      "actualTitle": "Kaguya-sama wa Kokurasetai: Ultra Romantic",
-      "sourceEpisodes": 12,
-      "titleRaw": "Kaguya-sama wa Kokurasetai: Ultra Romantic - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/tenkuu-shinpan-sub-indo": {
       "id": 125428,
       "code": "O",
@@ -12672,16 +12392,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/code-geass-dakkan-no-roze/": {
-      "id": 126830,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/code-geass-dakkan-no-roze/",
-      "actualTitle": "Code Geass: Dakkan no Rozé",
-      "sourceEpisodes": 12,
-      "titleRaw": "Code Geass: Dakkan no Rozé - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/sankaku-mado-no-sotogawa-wa-yoru-sub-indo": {
       "id": 126897,
       "code": "O",
@@ -12699,16 +12409,6 @@
       "actualTitle": "Chainsaw Man",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Chainsaw Man (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/100-man-no-inochi-no-ue-ni-ore-wa-tatteiru-2nd-season/": {
-      "id": 127366,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/100-man-no-inochi-no-ue-ni-ore-wa-tatteiru-2nd-season/",
-      "actualTitle": "100-man no Inochi no Ue ni Ore wa Tatteiru 2nd Season",
-      "sourceEpisodes": 12,
-      "titleRaw": "100-man no Inochi no Ue ni Ore wa Tatteiru 2nd Season - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -12899,16 +12599,6 @@
       "actualTitle": "Jigokuraku",
       "sourceEpisodes": 13,
       "titleRaw": "Nonton Jigokuraku (Episode 1-13 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/shinka-no-mi-shiranai-uchi-ni-kachigumi-jinsei/": {
-      "id": 129068,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/shinka-no-mi-shiranai-uchi-ni-kachigumi-jinsei/",
-      "actualTitle": "Shinka no Mi: Shiranai Uchi ni Kachigumi Jinsei",
-      "sourceEpisodes": 12,
-      "titleRaw": "Shinka no Mi: Shiranai Uchi ni Kachigumi Jinsei - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -13212,16 +12902,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/takt-op-destiny/": {
-      "id": 131565,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/takt-op-destiny/",
-      "actualTitle": "Takt Op. Destiny",
-      "sourceEpisodes": 12,
-      "titleRaw": "Takt Op. Destiny - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/visual-prison-sub-indo": {
       "id": 131584,
       "code": "O",
@@ -13229,16 +12909,6 @@
       "actualTitle": "Visual Prison",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Visual Prison (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/vanitas-no-carte/": {
-      "id": 131646,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/vanitas-no-carte/",
-      "actualTitle": "Vanitas no Carte",
-      "sourceEpisodes": 24,
-      "titleRaw": "Vanitas no Carte - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -13492,16 +13162,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/youjo-senki-ii/": {
-      "id": 135865,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/youjo-senki-ii/",
-      "actualTitle": "Youjo Senki II",
-      "sourceEpisodes": 12,
-      "titleRaw": "Youjo Senki II - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/seiken-densetsu-legend-of-mana-the-teardrop-crystal-sub-indo": {
       "id": 136150,
       "code": "O",
@@ -13569,16 +13229,6 @@
       "actualTitle": "Isekai Yakkyoku",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Isekai Yakkyoku (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/kono-subarashii-sekai-ni-shukufuku-wo-3/": {
-      "id": 136804,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/kono-subarashii-sekai-ni-shukufuku-wo-3/",
-      "actualTitle": "Kono Subarashii Sekai ni Shukufuku wo! 3",
-      "sourceEpisodes": 13,
-      "titleRaw": "Kono Subarashii Sekai ni Shukufuku wo! 3 - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -13762,26 +13412,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/fairy-tail-100-years-quest/": {
-      "id": 139095,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/fairy-tail-100-years-quest/",
-      "actualTitle": "Fairy Tail: 100 Years Quest",
-      "sourceEpisodes": 25,
-      "titleRaw": "Fairy Tail: 100 Years Quest - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/mobile-suit-gundam-the-witch-from-mercury/": {
-      "id": 139274,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/mobile-suit-gundam-the-witch-from-mercury/",
-      "actualTitle": "Mobile Suit Gundam: The Witch from Mercury",
-      "sourceEpisodes": 12,
-      "titleRaw": "Mobile Suit Gundam: The Witch from Mercury - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/black-rock-shooter-dawn-fall-sub-indo": {
       "id": 139303,
       "code": "O",
@@ -13859,16 +13489,6 @@
       "actualTitle": "Sugar Apple Fairy Tale",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Sugar Apple Fairy Tale (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/disney-twisted-wonderland-episode-of-heartslabyul/": {
-      "id": 140291,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/disney-twisted-wonderland-episode-of-heartslabyul/",
-      "actualTitle": "Twisted Wonderland",
-      "sourceEpisodes": 8,
-      "titleRaw": "Twisted Wonderland - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -13989,16 +13609,6 @@
       "actualTitle": "BIRDIE WING: Golf Girls' Story",
       "sourceEpisodes": 13,
       "titleRaw": "Nonton BIRDIE WING: Golf Girls' Story (Episode 1-13 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/spy-x-family/": {
-      "id": 140960,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/spy-x-family/",
-      "actualTitle": "Spy x Family",
-      "sourceEpisodes": 12,
-      "titleRaw": "Spy x Family - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -14182,16 +13792,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/rurouni-kenshin-meiji-kenkaku-romantan-2023/": {
-      "id": 142877,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/rurouni-kenshin-meiji-kenkaku-romantan-2023/",
-      "actualTitle": "Rurouni Kenshin: Meiji Kenkaku Romantan (2023)",
-      "sourceEpisodes": 24,
-      "titleRaw": "Rurouni Kenshin: Meiji Kenkaku Romantan (2023) - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/tsundere-akuyaku-reijou-liselotte-to-jikkyou-no-endou-kun-to-kaisetsu-no-kobayashi-san-sub-indo": {
       "id": 143064,
       "code": "O",
@@ -14362,16 +13962,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/edens-zero-2nd-season/": {
-      "id": 144932,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/edens-zero-2nd-season/",
-      "actualTitle": "Edens Zero 2nd Season",
-      "sourceEpisodes": 25,
-      "titleRaw": "Edens Zero 2nd Season - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/jujutsu-kaisen-2nd-season-sub-indo": {
       "id": 145064,
       "code": "O",
@@ -14422,16 +14012,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/nierautomata-ver1-1a/": {
-      "id": 145665,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/nierautomata-ver1-1a/",
-      "actualTitle": "NieR:Automata Ver1.1a",
-      "sourceEpisodes": 12,
-      "titleRaw": "NieR:Automata Ver1.1a - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/ookami-to-koushinryou-merchant-meets-the-wise-wolf-sub-indo": {
       "id": 145728,
       "code": "O",
@@ -14462,26 +14042,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/mushoku-tensei-ii-isekai-ittara-honki-dasu/": {
-      "id": 146065,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/mushoku-tensei-ii-isekai-ittara-honki-dasu/",
-      "actualTitle": "Mushoku Tensei II: Isekai Ittara Honki Dasu",
-      "sourceEpisodes": 12,
-      "titleRaw": "Mushoku Tensei II: Isekai Ittara Honki Dasu - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/classroom-of-the-elite-season-3/": {
-      "id": 146066,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/classroom-of-the-elite-season-3/",
-      "actualTitle": "Classroom of the Elite Season 3",
-      "sourceEpisodes": 13,
-      "titleRaw": "Classroom of the Elite Season 3 - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/seijo-no-maryoku-wa-bannou-desu-season-2-sub-indo": {
       "id": 146206,
       "code": "O",
@@ -14489,16 +14049,6 @@
       "actualTitle": "Seijo no Maryoku wa Bannou desu Season 2",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Seijo no Maryoku wa Bannou desu Season 2 (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/kinsou-no-vermeil-gakeppuchi-majutsushi-wa-saikyou-no-yakusai-to-mahou-sekai-wo-tsukisusumu/": {
-      "id": 146210,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/kinsou-no-vermeil-gakeppuchi-majutsushi-wa-saikyou-no-yakusai-to-mahou-sekai-wo-tsukisusumu/",
-      "actualTitle": "Kinsou no Vermeil: Gakeppuchi Majutsushi wa Saikyou no Yakusai to Mahou Sekai wo Tsukisusumu",
-      "sourceEpisodes": 12,
-      "titleRaw": "Kinsou no Vermeil: Gakeppuchi Majutsushi wa Saikyou no Yakusai to Mahou Sekai wo Tsukisusumu - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -14622,16 +14172,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/masamune-kun-no-revenge-r/": {
-      "id": 146953,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/masamune-kun-no-revenge-r/",
-      "actualTitle": "Masamune-kun no Revenge R",
-      "sourceEpisodes": 12,
-      "titleRaw": "Masamune-kun no Revenge R - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/shin-shinka-no-mi-shiranai-uchi-ni-kachigumi-jinsei-sub-indo": {
       "id": 146954,
       "code": "O",
@@ -14649,16 +14189,6 @@
       "actualTitle": "4-nin wa Sorezore Uso wo Tsuku",
       "sourceEpisodes": 11,
       "titleRaw": "Nonton 4-nin wa Sorezore Uso wo Tsuku (Episode 1-11 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/shingeki-no-kyojin-the-final-season-part-3/": {
-      "id": 146984,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/shingeki-no-kyojin-the-final-season-part-3/",
-      "actualTitle": "Shingeki no Kyojin The Final Season Part 3",
-      "sourceEpisodes": 1,
-      "titleRaw": "Shingeki no Kyojin The Final Season Part 3 - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -14689,16 +14219,6 @@
       "actualTitle": "Ao no Orchestra",
       "sourceEpisodes": 24,
       "titleRaw": "Nonton Ao no Orchestra (Episode 1-24 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/isekai-wa-smartphone-to-tomo-ni-2/": {
-      "id": 147571,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/isekai-wa-smartphone-to-tomo-ni-2/",
-      "actualTitle": "Isekai wa Smartphone to Tomo ni. 2",
-      "sourceEpisodes": 12,
-      "titleRaw": "Isekai wa Smartphone to Tomo ni. 2 - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -14952,26 +14472,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/date-a-live-v/": {
-      "id": 151380,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/date-a-live-v/",
-      "actualTitle": "Date A Live V",
-      "sourceEpisodes": 12,
-      "titleRaw": "Date A Live V - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/kaguya-sama-wa-kokurasetai-first-kiss-wa-owaranai/": {
-      "id": 151384,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/kaguya-sama-wa-kokurasetai-first-kiss-wa-owaranai/",
-      "actualTitle": "Kaguya-sama wa Kokurasetai: First Kiss wa Owaranai",
-      "sourceEpisodes": 4,
-      "titleRaw": "Kaguya-sama wa Kokurasetai: First Kiss wa Owaranai - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/genjitsu-no-yohane-sunshine-in-the-mirror-sub-indo": {
       "id": 151513,
       "code": "O",
@@ -15059,16 +14559,6 @@
       "actualTitle": "Kanojo ga Koushaku-tei ni Itta Riyuu",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Kanojo ga Koushaku-tei ni Itta Riyuu (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/shangri-la-frontier/": {
-      "id": 151970,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/shangri-la-frontier/",
-      "actualTitle": "Shangri La Frontier",
-      "sourceEpisodes": 25,
-      "titleRaw": "Shangri La Frontier - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -15189,16 +14679,6 @@
       "actualTitle": "Reborn as a Vending Machine",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Reborn as a Vending Machine (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/tower-of-god-season-2/": {
-      "id": 153406,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/tower-of-god-season-2/",
-      "actualTitle": "Tower of God Season 2",
-      "sourceEpisodes": 26,
-      "titleRaw": "Tower of God Season 2 - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -15602,16 +15082,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/yuru-camp%e2%96%b3-season-3/": {
-      "id": 155908,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/yuru-camp%e2%96%b3-season-3/",
-      "actualTitle": "Yuru Camp△ Season 3",
-      "sourceEpisodes": 12,
-      "titleRaw": "Yuru Camp△ Season 3 - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/dosanko-gal-wa-namara-menkoi-sub-indo": {
       "id": 155963,
       "code": "O",
@@ -15852,16 +15322,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/2-5-jigen-no-ririsa/": {
-      "id": 158559,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/2-5-jigen-no-ririsa/",
-      "actualTitle": "2.5 jigen no Ririsa",
-      "sourceEpisodes": 24,
-      "titleRaw": "2.5 jigen no Ririsa - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/watashi-no-oshi-wa-akuyaku-reijou-sub-indo": {
       "id": 158704,
       "code": "O",
@@ -15909,16 +15369,6 @@
       "actualTitle": "Kamonohashi Ron no Kindan Suiri",
       "sourceEpisodes": 13,
       "titleRaw": "Nonton Kamonohashi Ron no Kindan Suiri (Episode 1-13 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/spy-x-family-season-2/": {
-      "id": 158927,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/spy-x-family-season-2/",
-      "actualTitle": "Spy x Family Season 2",
-      "sourceEpisodes": 12,
-      "titleRaw": "Spy x Family Season 2 - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -16242,16 +15692,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/roshidere/": {
-      "id": 162804,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/roshidere/",
-      "actualTitle": "Roshidere",
-      "sourceEpisodes": 12,
-      "titleRaw": "Roshidere - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/3-nen-z-gumi-ginpachi-sensei-sub-indo": {
       "id": 162890,
       "code": "O",
@@ -16502,16 +15942,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/tensei-kizoku-kantei-skill-de-nariagaru/": {
-      "id": 164702,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/tensei-kizoku-kantei-skill-de-nariagaru/",
-      "actualTitle": "Tensei Kizoku, Kantei Skill de Nariagaru",
-      "sourceEpisodes": 12,
-      "titleRaw": "Tensei Kizoku, Kantei Skill de Nariagaru - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/medalist-sub-indo": {
       "id": 165171,
       "code": "O",
@@ -16692,16 +16122,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/mushoku-tensei-ii-isekai-ittara-honki-dasu-part-2/": {
-      "id": 166873,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/mushoku-tensei-ii-isekai-ittara-honki-dasu-part-2/",
-      "actualTitle": "Mushoku Tensei II: Isekai Ittara Honki Dasu Part 2",
-      "sourceEpisodes": 12,
-      "titleRaw": "Mushoku Tensei II: Isekai Ittara Honki Dasu Part 2 - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/bokura-no-ameiro-protocol-sub-indo": {
       "id": 166896,
       "code": "O",
@@ -16842,16 +16262,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/haigakura/": {
-      "id": 168537,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/haigakura/",
-      "actualTitle": "Haigakura",
-      "sourceEpisodes": 7,
-      "titleRaw": "Haigakura - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/ao-no-miburo-sub-indo": {
       "id": 169258,
       "code": "O",
@@ -16882,16 +16292,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/remonster/": {
-      "id": 169417,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/remonster/",
-      "actualTitle": "Re:Monster",
-      "sourceEpisodes": 12,
-      "titleRaw": "Re:Monster - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/class-de-2-banme-ni-kawaii-onnanoko-to-tomodachi-ni-natta-sub-indo": {
       "id": 169580,
       "code": "O",
@@ -16899,26 +16299,6 @@
       "actualTitle": "Kuranika",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Kuranika (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/magical%e2%98%85explorer/": {
-      "id": 169581,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/magical%e2%98%85explorer/",
-      "actualTitle": "Magical★Explorer",
-      "sourceEpisodes": 13,
-      "titleRaw": "Magical★Explorer - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/degarashi-ouji/": {
-      "id": 169582,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/degarashi-ouji/",
-      "actualTitle": "Degarashi Ouji",
-      "sourceEpisodes": 12,
-      "titleRaw": "Degarashi Ouji - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -16959,16 +16339,6 @@
       "actualTitle": "The Strongest Tank's Labyrinth Raids",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton The Strongest Tank's Labyrinth Raids (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/dragon-ball-daima/": {
-      "id": 170083,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/dragon-ball-daima/",
-      "actualTitle": "Dragon Ball Daima",
-      "sourceEpisodes": 20,
-      "titleRaw": "Dragon Ball Daima - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -17442,16 +16812,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/yami-healer/": {
-      "id": 175872,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/yami-healer/",
-      "actualTitle": "Yami Healer",
-      "sourceEpisodes": 12,
-      "titleRaw": "Yami Healer - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/yofukashi-no-uta-season-2-sub-indo": {
       "id": 175914,
       "code": "O",
@@ -17479,16 +16839,6 @@
       "actualTitle": "Good Bye, Dragon Life",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Good Bye, Dragon Life (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/ishura-2nd-season/": {
-      "id": 176234,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/ishura-2nd-season/",
-      "actualTitle": "Ishura 2nd Season",
-      "sourceEpisodes": 12,
-      "titleRaw": "Ishura 2nd Season - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -17539,16 +16889,6 @@
       "actualTitle": "Solo Leveling Season 2",
       "sourceEpisodes": 13,
       "titleRaw": "Nonton Solo Leveling Season 2 (Episode 1-13 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/shangri-la-frontier-season-2/": {
-      "id": 176508,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/shangri-la-frontier-season-2/",
-      "actualTitle": "Shangri La Frontier Season 2",
-      "sourceEpisodes": 25,
-      "titleRaw": "Shangri La Frontier Season 2 - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -17802,16 +17142,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/hazure-skill-kinomi-master-skill-no-mi-tabetara-shinu-wo-mugen-ni-taberareru-you-ni-natta-ken-ni-tsuite/": {
-      "id": 178100,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/hazure-skill-kinomi-master-skill-no-mi-tabetara-shinu-wo-mugen-ni-taberareru-you-ni-natta-ken-ni-tsuite/",
-      "actualTitle": "Kinomi Master",
-      "sourceEpisodes": 12,
-      "titleRaw": "Kinomi Master - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/farmagia-sub-indo": {
       "id": 178312,
       "code": "O",
@@ -17849,26 +17179,6 @@
       "actualTitle": "Tasokare Hotel",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Tasokare Hotel (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/ranma-%c2%bd-2024/": {
-      "id": 178533,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/ranma-%c2%bd-2024/",
-      "actualTitle": "Ranma ½ (2024)",
-      "sourceEpisodes": 12,
-      "titleRaw": "Ranma ½ (2024) - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/fuguushoku-kanteishi-ga-jitsu-wa-saikyou-datta/": {
-      "id": 178548,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/fuguushoku-kanteishi-ga-jitsu-wa-saikyou-datta/",
-      "actualTitle": "Fugukan",
-      "sourceEpisodes": 12,
-      "titleRaw": "Fugukan - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -17929,16 +17239,6 @@
       "actualTitle": "Magic Knight Rayearth (2026)",
       "sourceEpisodes": 9,
       "titleRaw": "Nonton Magic Knight Rayearth (2026) (Episode Terbaru 9) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/clevatess/": {
-      "id": 178869,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/clevatess/",
-      "actualTitle": "Clevatess",
-      "sourceEpisodes": 12,
-      "titleRaw": "Clevatess - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -18102,16 +17402,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/haite-kudasai-takamine-san/": {
-      "id": 179965,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/haite-kudasai-takamine-san/",
-      "actualTitle": "Haite Kudasai, Takamine-san",
-      "sourceEpisodes": 12,
-      "titleRaw": "Haite Kudasai, Takamine-san - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/silent-witch-chinmoku-no-majo-no-kakushigoto-sub-indo": {
       "id": 179966,
       "code": "O",
@@ -18169,16 +17459,6 @@
       "actualTitle": "Juukishi",
       "sourceEpisodes": 25,
       "titleRaw": "Nonton Juukishi (Episode 1-25) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/arafou-otoko-no-isekai-tsuuhan-seikatsu/": {
-      "id": 180292,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/arafou-otoko-no-isekai-tsuuhan-seikatsu/",
-      "actualTitle": "Arafou Otoko no Isekai Tsuuhan Seikatsu",
-      "sourceEpisodes": 13,
-      "titleRaw": "Arafou Otoko no Isekai Tsuuhan Seikatsu - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -18242,16 +17522,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/classroom-of-the-elite-season-4/": {
-      "id": 180745,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/classroom-of-the-elite-season-4/",
-      "actualTitle": "Classroom of the Elite Season 4",
-      "sourceEpisodes": 16,
-      "titleRaw": "Classroom of the Elite Season 4 - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/shibou-yuugi-de-meshi-wo-kuu-sub-indo": {
       "id": 180746,
       "code": "O",
@@ -18269,16 +17539,6 @@
       "actualTitle": "GaCen Shoujo to Ibunka Kouryuu",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton GaCen Shoujo to Ibunka Kouryuu (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/a-rank-party-wo-ridatsu-shita-ore-wa-moto-oshiego-tachi-to-meikyuu-shinbu-wo-mezasu/": {
-      "id": 180812,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/a-rank-party-wo-ridatsu-shita-ore-wa-moto-oshiego-tachi-to-meikyuu-shinbu-wo-mezasu/",
-      "actualTitle": "Aparida",
-      "sourceEpisodes": 24,
-      "titleRaw": "Aparida - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -18382,16 +17642,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/one-piece-fan-letter/": {
-      "id": 182469,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/one-piece-fan-letter/",
-      "actualTitle": "One Piece Fan Letter",
-      "sourceEpisodes": 1,
-      "titleRaw": "One Piece Fan Letter - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/himekishi-wa-barbaroi-no-yome-sub-indo": {
       "id": 182483,
       "code": "O",
@@ -18399,16 +17649,6 @@
       "actualTitle": "Hime Kishi wa Barbaroi no Yome",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Hime Kishi wa Barbaroi no Yome (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/mission-yozakura-family-season-2/": {
-      "id": 182578,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/mission-yozakura-family-season-2/",
-      "actualTitle": "Mission Yozakura Family Season 2",
-      "sourceEpisodes": 12,
-      "titleRaw": "Mission Yozakura Family Season 2 - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -18429,16 +17669,6 @@
       "actualTitle": "Odayaka Kizoku no Kyuuka no Susume.",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Odayaka Kizoku no Kyuuka no Susume. (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/kowloon-generic-romance/": {
-      "id": 182814,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/kowloon-generic-romance/",
-      "actualTitle": "Kowloon Generic Romance",
-      "sourceEpisodes": 13,
-      "titleRaw": "Kowloon Generic Romance - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -18502,16 +17732,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/one-piece-gyojin-tou-hen/": {
-      "id": 183423,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/one-piece-gyojin-tou-hen/",
-      "actualTitle": "One Piece: Gyojin Tou-hen",
-      "sourceEpisodes": 21,
-      "titleRaw": "One Piece: Gyojin Tou-hen - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/kaya-chan-wa-kowakunai-sub-indo": {
       "id": 183660,
       "code": "O",
@@ -18569,26 +17789,6 @@
       "actualTitle": "Ballpark de Tsukamaete!",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Ballpark de Tsukamaete! (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/mugen-gacha/": {
-      "id": 184322,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/mugen-gacha/",
-      "actualTitle": "Mugen Gacha",
-      "sourceEpisodes": 12,
-      "titleRaw": "Mugen Gacha - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/tomb-raider-king/": {
-      "id": 184356,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/tomb-raider-king/",
-      "actualTitle": "Tomb Raider King",
-      "sourceEpisodes": 12,
-      "titleRaw": "Tomb Raider King - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -18972,16 +18172,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/sawaranaide-kotesashi-kun/": {
-      "id": 187331,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/sawaranaide-kotesashi-kun/",
-      "actualTitle": "Sawaranaide Kotesashi-kun",
-      "sourceEpisodes": 12,
-      "titleRaw": "Sawaranaide Kotesashi-kun - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/toujima-tanzaburou-wa-kamen-rider-ni-naritai-sub-indo": {
       "id": 187464,
       "code": "O",
@@ -19262,16 +18452,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/the-beginning-after-the-end-season-2/": {
-      "id": 194317,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/the-beginning-after-the-end-season-2/",
-      "actualTitle": "The Beginning After the End Season 2",
-      "sourceEpisodes": 12,
-      "titleRaw": "The Beginning After the End Season 2 - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/aishiteru-game-wo-owarasetai-sub-indo": {
       "id": 194393,
       "code": "O",
@@ -19329,16 +18509,6 @@
       "actualTitle": "Haibara-kun no Tsuyokute Seishun New Game",
       "sourceEpisodes": 12,
       "titleRaw": "Nonton Haibara-kun no Tsuyokute Seishun New Game (Episode 1-12 End) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/yuukawa/": {
-      "id": 195515,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/yuukawa/",
-      "actualTitle": "Yuukawa",
-      "sourceEpisodes": 13,
-      "titleRaw": "Yuukawa - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -19559,16 +18729,6 @@
       "actualTitle": "Chitose-kun wa Ramune Bin no Naka Part 2",
       "sourceEpisodes": 11,
       "titleRaw": "Nonton Chitose-kun wa Ramune Bin no Naka Part 2 (Episode 1-11) Subtitle Indonesia | Otakudesu",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
-    "S|https://v1.samehadaku.si/anime/clevatess-season-2/": {
-      "id": 198946,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/clevatess-season-2/",
-      "actualTitle": "Clevatess Season 2",
-      "sourceEpisodes": 13,
-      "titleRaw": "Clevatess Season 2 - Samehadaku",
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
@@ -19932,16 +19092,6 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/monster-eater/": {
-      "id": 210234,
-      "code": "S",
-      "url": "https://v1.samehadaku.si/anime/monster-eater/",
-      "actualTitle": "Monster Eater",
-      "sourceEpisodes": 12,
-      "titleRaw": "Monster Eater - Samehadaku",
-      "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
-    },
     "O|https://otakudesu.digital/anime/sekai-saikyou-no-majo-hajimemashita-sub-indo": {
       "id": 211778,
       "code": "O",
@@ -19962,15 +19112,865 @@
       "ldType": "",
       "fetchedAt": "2026-12-24T06:54:09.656Z"
     },
-    "S|https://v1.samehadaku.si/anime/mission-yozakura-family-season-2-part-2/": {
+    "S|https://samehadaku.casa/anime/hunter-x-hunter-2011/": {
+      "id": 11061,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/hunter-x-hunter-2011/",
+      "actualTitle": "Hunter x Hunter (2011)",
+      "sourceEpisodes": 148,
+      "titleRaw": "Hunter x Hunter (2011) - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:28.998Z"
+    },
+    "S|https://samehadaku.casa/anime/k-on-season-2/": {
+      "id": 7791,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/k-on-season-2/",
+      "actualTitle": "K-ON! Season 2",
+      "sourceEpisodes": 26,
+      "titleRaw": "K-ON! Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.124Z"
+    },
+    "S|https://samehadaku.casa/anime/btooom/": {
+      "id": 14345,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/btooom/",
+      "actualTitle": "Btooom!",
+      "sourceEpisodes": 12,
+      "titleRaw": "Btooom! - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.141Z"
+    },
+    "S|https://samehadaku.casa/anime/overlord/": {
+      "id": 20832,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/overlord/",
+      "actualTitle": "Overlord",
+      "sourceEpisodes": 13,
+      "titleRaw": "Overlord - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.143Z"
+    },
+    "S|https://samehadaku.casa/anime/shingeki-no-kyojin/": {
+      "id": 16498,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/shingeki-no-kyojin/",
+      "actualTitle": "Shingeki no Kyojin",
+      "sourceEpisodes": 25,
+      "titleRaw": "Shingeki no Kyojin - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.146Z"
+    },
+    "S|https://samehadaku.casa/anime/gate-jieitai-kanochi-nite-kaku-tatakaeri/": {
+      "id": 20994,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/gate-jieitai-kanochi-nite-kaku-tatakaeri/",
+      "actualTitle": "Gate: Jieitai Kanochi nite, Kaku Tatakaeri",
+      "sourceEpisodes": 12,
+      "titleRaw": "Gate: Jieitai Kanochi nite, Kaku Tatakaeri - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.190Z"
+    },
+    "S|https://samehadaku.casa/anime/no-game-no-life/": {
+      "id": 19815,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/no-game-no-life/",
+      "actualTitle": "No Game No Life",
+      "sourceEpisodes": 12,
+      "titleRaw": "No Game No Life - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.275Z"
+    },
+    "S|https://samehadaku.casa/anime/one-punch-man/": {
+      "id": 21087,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/one-punch-man/",
+      "actualTitle": "One Punch Man",
+      "sourceEpisodes": 12,
+      "titleRaw": "One Punch Man - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.332Z"
+    },
+    "S|https://samehadaku.casa/anime/made-in-abyss/": {
+      "id": 97986,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/made-in-abyss/",
+      "actualTitle": "Made in Abyss",
+      "sourceEpisodes": 13,
+      "titleRaw": "Made in Abyss - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.358Z"
+    },
+    "S|https://samehadaku.casa/anime/noragami-aragoto/": {
+      "id": 21128,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/noragami-aragoto/",
+      "actualTitle": "Noragami Aragoto",
+      "sourceEpisodes": 13,
+      "titleRaw": "Noragami Aragoto - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.364Z"
+    },
+    "S|https://samehadaku.casa/anime/kaguya-sama-wa-kokurasetai-tensai-tachi-no-renai-zunousen/": {
+      "id": 101921,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/kaguya-sama-wa-kokurasetai-tensai-tachi-no-renai-zunousen/",
+      "actualTitle": "Kaguya-sama wa Kokurasetai?: Tensai-tachi no Renai Zunousen",
+      "sourceEpisodes": 12,
+      "titleRaw": "Kaguya-sama wa Kokurasetai?: Tensai-tachi no Renai Zunousen - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.367Z"
+    },
+    "S|https://samehadaku.casa/anime/dragon-ball-heroes/": {
+      "id": 102352,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/dragon-ball-heroes/",
+      "actualTitle": "Dragon Ball Heroes",
+      "sourceEpisodes": 50,
+      "titleRaw": "Dragon Ball Heroes - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.379Z"
+    },
+    "S|https://samehadaku.casa/anime/yuru-camp%e2%96%b3-season-2/": {
+      "id": 104459,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/yuru-camp%e2%96%b3-season-2/",
+      "actualTitle": "Yuru Camp△ Season 2",
+      "sourceEpisodes": 13,
+      "titleRaw": "Yuru Camp△ Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.478Z"
+    },
+    "S|https://samehadaku.casa/anime/darwins-game/": {
+      "id": 105190,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/darwins-game/",
+      "actualTitle": "Darwin's Game",
+      "sourceEpisodes": 11,
+      "titleRaw": "Darwin's Game - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.551Z"
+    },
+    "S|https://samehadaku.casa/anime/mebius-dust/": {
+      "id": 108992,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/mebius-dust/",
+      "actualTitle": "Mebius Dust",
+      "sourceEpisodes": 12,
+      "titleRaw": "Mebius Dust - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.567Z"
+    },
+    "S|https://samehadaku.casa/anime/dungeon-ni-deai-wo-motomeru-no-wa-machigatteiru-darou-ka-iii/": {
+      "id": 112124,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/dungeon-ni-deai-wo-motomeru-no-wa-machigatteiru-darou-ka-iii/",
+      "actualTitle": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka III",
+      "sourceEpisodes": 12,
+      "titleRaw": "Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka III - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.581Z"
+    },
+    "S|https://samehadaku.casa/anime/tate-no-yuusha-no-nariagari-season-2/": {
+      "id": 111321,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/tate-no-yuusha-no-nariagari-season-2/",
+      "actualTitle": "Tate no Yuusha no Nariagari Season 2",
+      "sourceEpisodes": 13,
+      "titleRaw": "Tate no Yuusha no Nariagari Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.583Z"
+    },
+    "S|https://samehadaku.casa/anime/2-43-seiin-koukou-danshi-volley-bu/": {
+      "id": 113231,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/2-43-seiin-koukou-danshi-volley-bu/",
+      "actualTitle": "2.43: Seiin Koukou Danshi Volley-bu",
+      "sourceEpisodes": 12,
+      "titleRaw": "2.43: Seiin Koukou Danshi Volley-bu - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.668Z"
+    },
+    "S|https://samehadaku.casa/anime/fugou-keiji-balance-unlimited/": {
+      "id": 114888,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/fugou-keiji-balance-unlimited/",
+      "actualTitle": "Fugou Keiji: Balance:Unlimited",
+      "sourceEpisodes": 11,
+      "titleRaw": "Fugou Keiji: Balance:Unlimited - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.749Z"
+    },
+    "S|https://samehadaku.casa/anime/made-in-abyss-season-2/": {
+      "id": 114745,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/made-in-abyss-season-2/",
+      "actualTitle": "Made in Abyss Season 2",
+      "sourceEpisodes": 12,
+      "titleRaw": "Made in Abyss Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.768Z"
+    },
+    "S|https://samehadaku.casa/anime/mars-red/": {
+      "id": 115183,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/mars-red/",
+      "actualTitle": "Mars Red",
+      "sourceEpisodes": 13,
+      "titleRaw": "Mars Red - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.798Z"
+    },
+    "S|https://samehadaku.casa/anime/tower-of-god/": {
+      "id": 115230,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/tower-of-god/",
+      "actualTitle": "Tower of God",
+      "sourceEpisodes": 13,
+      "titleRaw": "Tower of God - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.812Z"
+    },
+    "S|https://samehadaku.casa/anime/tensei-shitara-slime-datta-ken-season-2-part-2/": {
+      "id": 116742,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/tensei-shitara-slime-datta-ken-season-2-part-2/",
+      "actualTitle": "Tensei shitara Slime Datta Ken 2nd Season Part 2",
+      "sourceEpisodes": 12,
+      "titleRaw": "Tensei shitara Slime Datta Ken 2nd Season Part 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.853Z"
+    },
+    "S|https://samehadaku.casa/anime/mahouka-koukou-no-rettousei-raihousha-hen/": {
+      "id": 112300,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/mahouka-koukou-no-rettousei-raihousha-hen/",
+      "actualTitle": "Mahouka Koukou no Rettousei: Raihousha-hen",
+      "sourceEpisodes": 13,
+      "titleRaw": "Mahouka Koukou no Rettousei: Raihousha-hen - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.879Z"
+    },
+    "S|https://samehadaku.casa/anime/majutsushi-orphen-hagure-tabi-kimluck-hen/": {
+      "id": 117085,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/majutsushi-orphen-hagure-tabi-kimluck-hen/",
+      "actualTitle": "Majutsushi Orphen Hagure Tabi: Kimluck-hen",
+      "sourceEpisodes": 11,
+      "titleRaw": "Majutsushi Orphen Hagure Tabi: Kimluck-hen - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.961Z"
+    },
+    "S|https://samehadaku.casa/anime/rezero-kara-hajimeru-isekai-seikatsu-2nd-season-part-2/": {
+      "id": 119661,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/rezero-kara-hajimeru-isekai-seikatsu-2nd-season-part-2/",
+      "actualTitle": "Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season Part 2",
+      "sourceEpisodes": 12,
+      "titleRaw": "Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season Part 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:29.990Z"
+    },
+    "S|https://samehadaku.casa/anime/princess-connect-re-dive-season-2/": {
+      "id": 122808,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/princess-connect-re-dive-season-2/",
+      "actualTitle": "Princess Connect! Re Dive Season 2",
+      "sourceEpisodes": 12,
+      "titleRaw": "Princess Connect! Re Dive Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.013Z"
+    },
+    "S|https://samehadaku.casa/anime/kaguya-sama-wa-kokurasetai-ultra-romantic/": {
+      "id": 125367,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/kaguya-sama-wa-kokurasetai-ultra-romantic/",
+      "actualTitle": "Kaguya-sama wa Kokurasetai: Ultra Romantic",
+      "sourceEpisodes": 12,
+      "titleRaw": "Kaguya-sama wa Kokurasetai: Ultra Romantic - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.039Z"
+    },
+    "S|https://samehadaku.casa/anime/code-geass-dakkan-no-roze/": {
+      "id": 126830,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/code-geass-dakkan-no-roze/",
+      "actualTitle": "Code Geass: Dakkan no Rozé",
+      "sourceEpisodes": 12,
+      "titleRaw": "Code Geass: Dakkan no Rozé - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.057Z"
+    },
+    "S|https://samehadaku.casa/anime/100-man-no-inochi-no-ue-ni-ore-wa-tatteiru-2nd-season/": {
+      "id": 127366,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/100-man-no-inochi-no-ue-ni-ore-wa-tatteiru-2nd-season/",
+      "actualTitle": "100-man no Inochi no Ue ni Ore wa Tatteiru 2nd Season",
+      "sourceEpisodes": 12,
+      "titleRaw": "100-man no Inochi no Ue ni Ore wa Tatteiru 2nd Season - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.081Z"
+    },
+    "S|https://samehadaku.casa/anime/shinka-no-mi-shiranai-uchi-ni-kachigumi-jinsei/": {
+      "id": 129068,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/shinka-no-mi-shiranai-uchi-ni-kachigumi-jinsei/",
+      "actualTitle": "Shinka no Mi: Shiranai Uchi ni Kachigumi Jinsei",
+      "sourceEpisodes": 12,
+      "titleRaw": "Shinka no Mi: Shiranai Uchi ni Kachigumi Jinsei - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.170Z"
+    },
+    "S|https://samehadaku.casa/anime/takt-op-destiny/": {
+      "id": 131565,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/takt-op-destiny/",
+      "actualTitle": "Takt Op. Destiny",
+      "sourceEpisodes": 12,
+      "titleRaw": "Takt Op. Destiny - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.199Z"
+    },
+    "S|https://samehadaku.casa/anime/youjo-senki-ii/": {
+      "id": 135865,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/youjo-senki-ii/",
+      "actualTitle": "Youjo Senki II",
+      "sourceEpisodes": 12,
+      "titleRaw": "Youjo Senki II - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.235Z"
+    },
+    "S|https://samehadaku.casa/anime/vanitas-no-carte/": {
+      "id": 131646,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/vanitas-no-carte/",
+      "actualTitle": "Vanitas no Carte",
+      "sourceEpisodes": 24,
+      "titleRaw": "Vanitas no Carte - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.237Z"
+    },
+    "S|https://samehadaku.casa/anime/kono-subarashii-sekai-ni-shukufuku-wo-3/": {
+      "id": 136804,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/kono-subarashii-sekai-ni-shukufuku-wo-3/",
+      "actualTitle": "Kono Subarashii Sekai ni Shukufuku wo! 3",
+      "sourceEpisodes": 13,
+      "titleRaw": "Kono Subarashii Sekai ni Shukufuku wo! 3 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.248Z"
+    },
+    "S|https://samehadaku.casa/anime/fairy-tail-100-years-quest/": {
+      "id": 139095,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/fairy-tail-100-years-quest/",
+      "actualTitle": "Fairy Tail: 100 Years Quest",
+      "sourceEpisodes": 25,
+      "titleRaw": "Fairy Tail: 100 Years Quest - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.276Z"
+    },
+    "S|https://samehadaku.casa/anime/mobile-suit-gundam-the-witch-from-mercury/": {
+      "id": 139274,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/mobile-suit-gundam-the-witch-from-mercury/",
+      "actualTitle": "Mobile Suit Gundam: The Witch from Mercury",
+      "sourceEpisodes": 12,
+      "titleRaw": "Mobile Suit Gundam: The Witch from Mercury - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.349Z"
+    },
+    "S|https://samehadaku.casa/anime/disney-twisted-wonderland-episode-of-heartslabyul/": {
+      "id": 140291,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/disney-twisted-wonderland-episode-of-heartslabyul/",
+      "actualTitle": "Twisted Wonderland",
+      "sourceEpisodes": 8,
+      "titleRaw": "Twisted Wonderland - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.388Z"
+    },
+    "S|https://samehadaku.casa/anime/spy-x-family/": {
+      "id": 140960,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/spy-x-family/",
+      "actualTitle": "Spy x Family",
+      "sourceEpisodes": 12,
+      "titleRaw": "Spy x Family - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.437Z"
+    },
+    "S|https://samehadaku.casa/anime/edens-zero-2nd-season/": {
+      "id": 144932,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/edens-zero-2nd-season/",
+      "actualTitle": "Edens Zero 2nd Season",
+      "sourceEpisodes": 25,
+      "titleRaw": "Edens Zero 2nd Season - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.439Z"
+    },
+    "S|https://samehadaku.casa/anime/rurouni-kenshin-meiji-kenkaku-romantan-2023/": {
+      "id": 142877,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/rurouni-kenshin-meiji-kenkaku-romantan-2023/",
+      "actualTitle": "Rurouni Kenshin: Meiji Kenkaku Romantan (2023)",
+      "sourceEpisodes": 24,
+      "titleRaw": "Rurouni Kenshin: Meiji Kenkaku Romantan (2023) - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.440Z"
+    },
+    "S|https://samehadaku.casa/anime/nierautomata-ver1-1a/": {
+      "id": 145665,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/nierautomata-ver1-1a/",
+      "actualTitle": "NieR:Automata Ver1.1a",
+      "sourceEpisodes": 12,
+      "titleRaw": "NieR:Automata Ver1.1a - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.467Z"
+    },
+    "S|https://samehadaku.casa/anime/mushoku-tensei-ii-isekai-ittara-honki-dasu/": {
+      "id": 146065,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/mushoku-tensei-ii-isekai-ittara-honki-dasu/",
+      "actualTitle": "Mushoku Tensei II: Isekai Ittara Honki Dasu",
+      "sourceEpisodes": 12,
+      "titleRaw": "Mushoku Tensei II: Isekai Ittara Honki Dasu - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.556Z"
+    },
+    "S|https://samehadaku.casa/anime/classroom-of-the-elite-season-3/": {
+      "id": 146066,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/classroom-of-the-elite-season-3/",
+      "actualTitle": "Classroom of the Elite Season 3",
+      "sourceEpisodes": 13,
+      "titleRaw": "Classroom of the Elite Season 3 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.575Z"
+    },
+    "S|https://samehadaku.casa/anime/masamune-kun-no-revenge-r/": {
+      "id": 146953,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/masamune-kun-no-revenge-r/",
+      "actualTitle": "Masamune-kun no Revenge R",
+      "sourceEpisodes": 12,
+      "titleRaw": "Masamune-kun no Revenge R - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.621Z"
+    },
+    "S|https://samehadaku.casa/anime/kinsou-no-vermeil-gakeppuchi-majutsushi-wa-saikyou-no-yakusai-to-mahou-sekai-wo-tsukisusumu/": {
+      "id": 146210,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/kinsou-no-vermeil-gakeppuchi-majutsushi-wa-saikyou-no-yakusai-to-mahou-sekai-wo-tsukisusumu/",
+      "actualTitle": "Kinsou no Vermeil: Gakeppuchi Majutsushi wa Saikyou no Yakusai to Mahou Sekai wo Tsukisusumu",
+      "sourceEpisodes": 12,
+      "titleRaw": "Kinsou no Vermeil: Gakeppuchi Majutsushi wa Saikyou no Yakusai to Mahou Sekai wo Tsukisusumu - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.632Z"
+    },
+    "S|https://samehadaku.casa/anime/shingeki-no-kyojin-the-final-season-part-3/": {
+      "id": 146984,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/shingeki-no-kyojin-the-final-season-part-3/",
+      "actualTitle": "Shingeki no Kyojin The Final Season Part 3",
+      "sourceEpisodes": 1,
+      "titleRaw": "Shingeki no Kyojin The Final Season Part 3 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.634Z"
+    },
+    "S|https://samehadaku.casa/anime/isekai-wa-smartphone-to-tomo-ni-2/": {
+      "id": 147571,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/isekai-wa-smartphone-to-tomo-ni-2/",
+      "actualTitle": "Isekai wa Smartphone to Tomo ni. 2",
+      "sourceEpisodes": 12,
+      "titleRaw": "Isekai wa Smartphone to Tomo ni. 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.667Z"
+    },
+    "S|https://samehadaku.casa/anime/date-a-live-v/": {
+      "id": 151380,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/date-a-live-v/",
+      "actualTitle": "Date A Live V",
+      "sourceEpisodes": 12,
+      "titleRaw": "Date A Live V - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.739Z"
+    },
+    "S|https://samehadaku.casa/anime/kaguya-sama-wa-kokurasetai-first-kiss-wa-owaranai/": {
+      "id": 151384,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/kaguya-sama-wa-kokurasetai-first-kiss-wa-owaranai/",
+      "actualTitle": "Kaguya-sama wa Kokurasetai: First Kiss wa Owaranai",
+      "sourceEpisodes": 4,
+      "titleRaw": "Kaguya-sama wa Kokurasetai: First Kiss wa Owaranai - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.769Z"
+    },
+    "S|https://samehadaku.casa/anime/shangri-la-frontier/": {
+      "id": 151970,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/shangri-la-frontier/",
+      "actualTitle": "Shangri La Frontier",
+      "sourceEpisodes": 25,
+      "titleRaw": "Shangri La Frontier - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.812Z"
+    },
+    "S|https://samehadaku.casa/anime/tower-of-god-season-2/": {
+      "id": 153406,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/tower-of-god-season-2/",
+      "actualTitle": "Tower of God Season 2",
+      "sourceEpisodes": 26,
+      "titleRaw": "Tower of God Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.822Z"
+    },
+    "S|https://samehadaku.casa/anime/yuru-camp%e2%96%b3-season-3/": {
+      "id": 155908,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/yuru-camp%e2%96%b3-season-3/",
+      "actualTitle": "Yuru Camp△ Season 3",
+      "sourceEpisodes": 12,
+      "titleRaw": "Yuru Camp△ Season 3 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.847Z"
+    },
+    "S|https://samehadaku.casa/anime/2-5-jigen-no-ririsa/": {
+      "id": 158559,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/2-5-jigen-no-ririsa/",
+      "actualTitle": "2.5 jigen no Ririsa",
+      "sourceEpisodes": 24,
+      "titleRaw": "2.5 jigen no Ririsa - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.856Z"
+    },
+    "S|https://samehadaku.casa/anime/spy-x-family-season-2/": {
+      "id": 158927,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/spy-x-family-season-2/",
+      "actualTitle": "Spy x Family Season 2",
+      "sourceEpisodes": 12,
+      "titleRaw": "Spy x Family Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.923Z"
+    },
+    "S|https://samehadaku.casa/anime/roshidere/": {
+      "id": 162804,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/roshidere/",
+      "actualTitle": "Roshidere",
+      "sourceEpisodes": 12,
+      "titleRaw": "Roshidere - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:30.954Z"
+    },
+    "S|https://samehadaku.casa/anime/tensei-kizoku-kantei-skill-de-nariagaru/": {
+      "id": 164702,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/tensei-kizoku-kantei-skill-de-nariagaru/",
+      "actualTitle": "Tensei Kizoku, Kantei Skill de Nariagaru",
+      "sourceEpisodes": 12,
+      "titleRaw": "Tensei Kizoku, Kantei Skill de Nariagaru - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.011Z"
+    },
+    "S|https://samehadaku.casa/anime/haigakura/": {
+      "id": 168537,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/haigakura/",
+      "actualTitle": "Haigakura",
+      "sourceEpisodes": 7,
+      "titleRaw": "Haigakura - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.034Z"
+    },
+    "S|https://samehadaku.casa/anime/mushoku-tensei-ii-isekai-ittara-honki-dasu-part-2/": {
+      "id": 166873,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/mushoku-tensei-ii-isekai-ittara-honki-dasu-part-2/",
+      "actualTitle": "Mushoku Tensei II: Isekai Ittara Honki Dasu Part 2",
+      "sourceEpisodes": 12,
+      "titleRaw": "Mushoku Tensei II: Isekai Ittara Honki Dasu Part 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.051Z"
+    },
+    "S|https://samehadaku.casa/anime/remonster/": {
+      "id": 169417,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/remonster/",
+      "actualTitle": "Re:Monster",
+      "sourceEpisodes": 12,
+      "titleRaw": "Re:Monster - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.078Z"
+    },
+    "S|https://samehadaku.casa/anime/magical%e2%98%85explorer/": {
+      "id": 169581,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/magical%e2%98%85explorer/",
+      "actualTitle": "Magical★Explorer",
+      "sourceEpisodes": 13,
+      "titleRaw": "Magical★Explorer - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.115Z"
+    },
+    "S|https://samehadaku.casa/anime/degarashi-ouji/": {
+      "id": 169582,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/degarashi-ouji/",
+      "actualTitle": "Degarashi Ouji",
+      "sourceEpisodes": 12,
+      "titleRaw": "Degarashi Ouji - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.149Z"
+    },
+    "S|https://samehadaku.casa/anime/dragon-ball-daima/": {
+      "id": 170083,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/dragon-ball-daima/",
+      "actualTitle": "Dragon Ball Daima",
+      "sourceEpisodes": 20,
+      "titleRaw": "Dragon Ball Daima - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.193Z"
+    },
+    "S|https://samehadaku.casa/anime/yami-healer/": {
+      "id": 175872,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/yami-healer/",
+      "actualTitle": "Yami Healer",
+      "sourceEpisodes": 12,
+      "titleRaw": "Yami Healer - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.223Z"
+    },
+    "S|https://samehadaku.casa/anime/ishura-2nd-season/": {
+      "id": 176234,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/ishura-2nd-season/",
+      "actualTitle": "Ishura 2nd Season",
+      "sourceEpisodes": 12,
+      "titleRaw": "Ishura 2nd Season - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.262Z"
+    },
+    "S|https://samehadaku.casa/anime/shangri-la-frontier-season-2/": {
+      "id": 176508,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/shangri-la-frontier-season-2/",
+      "actualTitle": "Shangri La Frontier Season 2",
+      "sourceEpisodes": 25,
+      "titleRaw": "Shangri La Frontier Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.272Z"
+    },
+    "S|https://samehadaku.casa/anime/hazure-skill-kinomi-master-skill-no-mi-tabetara-shinu-wo-mugen-ni-taberareru-you-ni-natta-ken-ni-tsuite/": {
+      "id": 178100,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/hazure-skill-kinomi-master-skill-no-mi-tabetara-shinu-wo-mugen-ni-taberareru-you-ni-natta-ken-ni-tsuite/",
+      "actualTitle": "Kinomi Master",
+      "sourceEpisodes": 12,
+      "titleRaw": "Kinomi Master - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.301Z"
+    },
+    "S|https://samehadaku.casa/anime/ranma-%c2%bd-2024/": {
+      "id": 178533,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/ranma-%c2%bd-2024/",
+      "actualTitle": "Ranma ½ (2024)",
+      "sourceEpisodes": 12,
+      "titleRaw": "Ranma ½ (2024) - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.353Z"
+    },
+    "S|https://samehadaku.casa/anime/fuguushoku-kanteishi-ga-jitsu-wa-saikyou-datta/": {
+      "id": 178548,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/fuguushoku-kanteishi-ga-jitsu-wa-saikyou-datta/",
+      "actualTitle": "Fugukan",
+      "sourceEpisodes": 12,
+      "titleRaw": "Fugukan - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.402Z"
+    },
+    "S|https://samehadaku.casa/anime/clevatess/": {
+      "id": 178869,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/clevatess/",
+      "actualTitle": "Clevatess",
+      "sourceEpisodes": 12,
+      "titleRaw": "Clevatess - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.407Z"
+    },
+    "S|https://samehadaku.casa/anime/arafou-otoko-no-isekai-tsuuhan-seikatsu/": {
+      "id": 180292,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/arafou-otoko-no-isekai-tsuuhan-seikatsu/",
+      "actualTitle": "Arafou Otoko no Isekai Tsuuhan Seikatsu",
+      "sourceEpisodes": 13,
+      "titleRaw": "Arafou Otoko no Isekai Tsuuhan Seikatsu - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.463Z"
+    },
+    "S|https://samehadaku.casa/anime/haite-kudasai-takamine-san/": {
+      "id": 179965,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/haite-kudasai-takamine-san/",
+      "actualTitle": "Haite Kudasai, Takamine-san",
+      "sourceEpisodes": 12,
+      "titleRaw": "Haite Kudasai, Takamine-san - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.471Z"
+    },
+    "S|https://samehadaku.casa/anime/a-rank-party-wo-ridatsu-shita-ore-wa-moto-oshiego-tachi-to-meikyuu-shinbu-wo-mezasu/": {
+      "id": 180812,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/a-rank-party-wo-ridatsu-shita-ore-wa-moto-oshiego-tachi-to-meikyuu-shinbu-wo-mezasu/",
+      "actualTitle": "Aparida",
+      "sourceEpisodes": 24,
+      "titleRaw": "Aparida - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.565Z"
+    },
+    "S|https://samehadaku.casa/anime/one-piece-fan-letter/": {
+      "id": 182469,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/one-piece-fan-letter/",
+      "actualTitle": "One Piece Fan Letter",
+      "sourceEpisodes": 1,
+      "titleRaw": "One Piece Fan Letter - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.581Z"
+    },
+    "S|https://samehadaku.casa/anime/mission-yozakura-family-season-2/": {
+      "id": 182578,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/mission-yozakura-family-season-2/",
+      "actualTitle": "Mission Yozakura Family Season 2",
+      "sourceEpisodes": 12,
+      "titleRaw": "Mission Yozakura Family Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.596Z"
+    },
+    "S|https://samehadaku.casa/anime/kowloon-generic-romance/": {
+      "id": 182814,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/kowloon-generic-romance/",
+      "actualTitle": "Kowloon Generic Romance",
+      "sourceEpisodes": 13,
+      "titleRaw": "Kowloon Generic Romance - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.663Z"
+    },
+    "S|https://samehadaku.casa/anime/one-piece-gyojin-tou-hen/": {
+      "id": 183423,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/one-piece-gyojin-tou-hen/",
+      "actualTitle": "One Piece: Gyojin Tou-hen",
+      "sourceEpisodes": 21,
+      "titleRaw": "One Piece: Gyojin Tou-hen - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.679Z"
+    },
+    "S|https://samehadaku.casa/anime/classroom-of-the-elite-season-4/": {
+      "id": 180745,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/classroom-of-the-elite-season-4/",
+      "actualTitle": "Classroom of the Elite Season 4",
+      "sourceEpisodes": 16,
+      "titleRaw": "Classroom of the Elite Season 4 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.743Z"
+    },
+    "S|https://samehadaku.casa/anime/tomb-raider-king/": {
+      "id": 184356,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/tomb-raider-king/",
+      "actualTitle": "Tomb Raider King",
+      "sourceEpisodes": 12,
+      "titleRaw": "Tomb Raider King - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.772Z"
+    },
+    "S|https://samehadaku.casa/anime/mugen-gacha/": {
+      "id": 184322,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/mugen-gacha/",
+      "actualTitle": "Mugen Gacha",
+      "sourceEpisodes": 12,
+      "titleRaw": "Mugen Gacha - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.775Z"
+    },
+    "S|https://samehadaku.casa/anime/sawaranaide-kotesashi-kun/": {
+      "id": 187331,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/sawaranaide-kotesashi-kun/",
+      "actualTitle": "Sawaranaide Kotesashi-kun",
+      "sourceEpisodes": 12,
+      "titleRaw": "Sawaranaide Kotesashi-kun - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.783Z"
+    },
+    "S|https://samehadaku.casa/anime/the-beginning-after-the-end-season-2/": {
+      "id": 194317,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/the-beginning-after-the-end-season-2/",
+      "actualTitle": "The Beginning After the End Season 2",
+      "sourceEpisodes": 12,
+      "titleRaw": "The Beginning After the End Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.869Z"
+    },
+    "S|https://samehadaku.casa/anime/yuukawa/": {
+      "id": 195515,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/yuukawa/",
+      "actualTitle": "Yuukawa",
+      "sourceEpisodes": 13,
+      "titleRaw": "Yuukawa - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.887Z"
+    },
+    "S|https://samehadaku.casa/anime/clevatess-season-2/": {
+      "id": 198946,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/clevatess-season-2/",
+      "actualTitle": "Clevatess Season 2",
+      "sourceEpisodes": 13,
+      "titleRaw": "Clevatess Season 2 - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.951Z"
+    },
+    "S|https://samehadaku.casa/anime/mission-yozakura-family-season-2-part-2/": {
       "id": 213657,
       "code": "S",
-      "url": "https://v1.samehadaku.si/anime/mission-yozakura-family-season-2-part-2/",
+      "url": "https://samehadaku.casa/anime/mission-yozakura-family-season-2-part-2/",
       "actualTitle": "Mission: Yozakura Family Season 2 Part 2",
       "sourceEpisodes": 11,
       "titleRaw": "Mission: Yozakura Family Season 2 Part 2 - Samehadaku",
       "ldType": "",
-      "fetchedAt": "2026-12-24T06:54:09.656Z"
+      "fetchedAt": "2026-12-25T14:16:31.960Z"
+    },
+    "S|https://samehadaku.casa/anime/monster-eater/": {
+      "id": 210234,
+      "code": "S",
+      "url": "https://samehadaku.casa/anime/monster-eater/",
+      "actualTitle": "Monster Eater",
+      "sourceEpisodes": 12,
+      "titleRaw": "Monster Eater - Samehadaku",
+      "ldType": "",
+      "fetchedAt": "2026-12-25T14:16:31.971Z"
     }
   }
 }

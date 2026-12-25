@@ -1,7 +1,7 @@
 -- ============================================================================
 -- YAS-HUB MULTIAPP — ALL-IN-ONE SUPABASE SQL SCHEMA
 -- ============================================================================
--- File     : supabase/yashub-all-in-one.sql
+-- File     : supabase/archive/yashub-all-in-one.sql (arsip)
 -- Version  : 2.0 (Consolidated Full Platform Schema)
 -- Usage    : Salin seluruh isi file ini -> buka Supabase Dashboard ->
 --            SQL Editor -> New Query -> tempel -> klik RUN.

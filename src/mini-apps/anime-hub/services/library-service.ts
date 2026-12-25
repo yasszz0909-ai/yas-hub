@@ -1,4 +1,10 @@
-import type { AnimeLibraryStatus, AnimeUserLibrary, LibraryItem, MetadataProvider } from "../types";
+import type {
+  AnimeLibraryStatus,
+  AnimeUserLibrary,
+  LibraryItem,
+  MetadataProvider,
+  WatchStatus,
+} from "../types";
 
 export type LibraryKind = "watchlist" | "favorites" | "history";
 
@@ -88,8 +94,11 @@ export async function fetchUserLibrary(): Promise<AnimeUserLibrary> {
 
 export interface LibraryMutation {
   kind: LibraryKind;
-  action: "add" | "remove" | "progress";
+  action: "add" | "remove" | "progress" | "status";
   item: {
+    /** Status tonton untuk kind "watchlist" dan action "status". */
+    status?: WatchStatus;
+    episodesWatched?: number;
     animeId: number;
     provider: MetadataProvider;
     title: string;
@@ -121,6 +130,25 @@ export async function mutateUserLibrary(mutation: LibraryMutation): Promise<Libr
   } catch {
     return { ok: false, error: "Koneksi gagal. Coba lagi." };
   }
+}
+
+/** Simpan status tonton dan jumlah episode Watchlist. */
+export async function setWatchlistStatus(
+  item: LibraryItem,
+  status: WatchStatus,
+  episodesWatched?: number
+): Promise<LibraryMutationResult> {
+  return mutateUserLibrary({
+    kind: "watchlist",
+    action: "status",
+    item: {
+      animeId: item.animeId,
+      provider: item.provider,
+      title: item.title,
+      status,
+      episodesWatched: episodesWatched ?? item.episodesWatched ?? 0,
+    },
+  });
 }
 
 export function isInLibrary(items: LibraryItem[], animeId: number, provider: MetadataProvider): boolean {

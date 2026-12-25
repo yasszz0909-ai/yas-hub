@@ -4,7 +4,7 @@
 -- Status: BELUM DIJALANKAN. Jalankan hanya setelah ditinjau dan disetujui.
 --
 -- Jalur aman:
---   1. Tinjau file ini bersama supabase/anime-hub-user-data.proposed.sql.
+--   1. Tinjau file ini bersama supabase/archive/anime-hub-user-data.proposed.sql.
 --   2. Jalankan di Supabase SQL Editor atau dengan `psql "$DATABASE_URL" -f`.
 --   3. Periksa tabel: public.anime_hub_watchlist, anime_hub_favorites,
 --      anime_hub_history ada dan RLS aktif.

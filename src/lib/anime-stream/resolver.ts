@@ -3,7 +3,7 @@
  *
  * Sumber utama:
  * 1. Otakudesu (otakudesu.digital) — MP4 langsung (lewat proxy /api/anime/media).
- * 2. Samehadaku (v1.samehadaku.si) — MP4 langsung (wibufile) atau iframe embed
+ * 2. Samehadaku (samehadaku.casa) — MP4 langsung (wibufile) atau iframe embed
  *    (Blogger) jika MP4 tidak tersedia.
  * 3. Nimegami (nimegami.id) — MP4 langsung (stream-stor.berkasdrive.com) lewat
  *    proxy; melengkapi judul/movie yang tidak ada di Otakudesu/Samehadaku.
@@ -24,6 +24,7 @@ import type {
   StreamType,
 } from "./types";
 import { VERIFIED_SOURCE_MAP } from "./verified-sources";
+import { normalizeSeasonMarker } from "./title-normalizer";
 import { queuedFetch } from "./request-queue";
 import { RuleBasedAdapter } from "./rule-adapter";
 import {
@@ -308,7 +309,11 @@ function pickBestMatch(
   for (const query of queryTitles) {
     const querySig = seasonSignature(normalizeTitle(query));
     for (const result of results) {
-      let score = titleSimilarity(query, result.title);
+      // Samakan penanda musim lebih dulu agar "S2" dan "Season 2" dihitung cocok.
+      let score = titleSimilarity(
+        normalizeSeasonMarker(query),
+        normalizeSeasonMarker(result.title)
+      );
       const resultSig = seasonSignature(normalizeTitle(result.title));
       // Judul dengan musim/bagian berbeda adalah anime yang berbeda.
   // Jika salah satu tidak memiliki penanda musim, penalti lebih ringan.
@@ -488,7 +493,7 @@ class SamehadakuAdapter implements StreamAdapter {
   constructor(source: AdapterIdentity = {}) {
     this.name = source.name ?? "Samehadaku";
     this.priority = source.priority ?? 2;
-    this.baseUrl = source.baseUrl ?? envBaseUrl("SAMEHADAKU_BASE_URL", "https://v1.samehadaku.si");
+    this.baseUrl = source.baseUrl ?? envBaseUrl("SAMEHADAKU_BASE_URL", "https://samehadaku.casa");
   }
 
   async search(title: string): Promise<SearchResult[]> {
@@ -2335,7 +2340,8 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
 
   function queryVariants(value: string): string[] {
     const variants = new Set<string>();
-    const trimmed = value.trim();
+    // Bentuk baku musim: "S2", "2nd Season", dan "Musim 2" menjadi "Season 2".
+    const trimmed = normalizeSeasonMarker(value).replace(/\s+/g, " ").trim();
     if (trimmed) variants.add(trimmed);
     // Hapus penanda musim/bagian.
     const noSeason = trimmed
@@ -2368,6 +2374,12 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   // sinonim/alias (mis. alias film yang sama dengan judul serial TV), dan
   // wajib cocok EXACT setelah normalisasi (bukan fuzzy).
   const safeTitles = [options.title].filter((title) => Boolean(title && title.trim()));
+  // Skor kecocokan memakai judul apa adanya (tanpa varian yang musimnya
+  // dibuang). Varian tanpa penanda musim membuat "X Season 2" bisa cocok ke
+  // halaman "X" — ini penyebab judul salah putar.
+  const scoringTitles = Array.from(
+    new Set(rawTitles.map((title) => title.trim()).filter(Boolean))
+  );
   const safeNormalizedTitle = normalizeTitle(options.title);
   const skipTitleMatchedSources = AMBIGUOUS_PRIMARY_TITLES.has(safeNormalizedTitle);
 
@@ -2382,7 +2394,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     const sourceTitle = (parts[2] && parts[2].trim()) || titleFromVerifiedUrl(url);
     let verifiedScore = 0;
     if (sourceTitle) {
-      const best = pickBestMatch(queryTitles, [{ id: url, title: sourceTitle }]);
+      const best = pickBestMatch(scoringTitles, [{ id: url, title: sourceTitle }]);
       verifiedScore = best ? best.score : 0;
     }
     if (adapter && verifiedScore >= VERIFIED_MATCH_SCORE) {
@@ -2691,6 +2703,9 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
       hasAds: c.hasAds ?? c.type === "embed",
       resolution: c.resolution ?? qualityToResolution(c.quality),
       serverGroup: c.serverGroup ?? inferServerGroup(c.label),
+      // `direct` = MP4/HLS yang diputar langsung; `embed` = halaman pihak lain
+      // yang bisa menampilkan iklan. Pemutar memakai penanda ini.
+      kind: c.type === "embed" ? ("embed" as const) : ("direct" as const),
     }));
 
   // Anonimkan label: Server 1, Server 2, dst. Nama sumber tidak tampil di UI.

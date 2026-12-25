@@ -4,6 +4,14 @@
  */
 export async function ensureAnimeHubTables(sql: any): Promise<void> {
   await sql`
+    CREATE TABLE IF NOT EXISTS anime_source_checks (
+      id TEXT PRIMARY KEY,
+      checked_at TIMESTAMPTZ DEFAULT NOW(),
+      payload JSONB
+    );
+  `;
+
+  await sql`
     CREATE TABLE IF NOT EXISTS anime_source_reports (
       id TEXT PRIMARY KEY,
       anime_id INTEGER,
@@ -23,20 +31,6 @@ export async function ensureAnimeHubTables(sql: any): Promise<void> {
       episode INTEGER,
       anime_title TEXT,
       created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-  `;
-
-  await sql`
-    CREATE TABLE IF NOT EXISTS anime_title_corrections (
-      id TEXT PRIMARY KEY,
-      user_id TEXT,
-      anime_id INTEGER,
-      provider TEXT,
-      current_title TEXT,
-      suggested_title TEXT,
-      status TEXT DEFAULT 'pending',
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      reviewed_at TIMESTAMPTZ
     );
   `;
 

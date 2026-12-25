@@ -49,7 +49,7 @@ export default function FavoritesView({ allApps }: { allApps: MiniApp[] }) {
       if (payload.schemaReady === false) {
         setSchemaNotice(
           payload.message ||
-            "Tabel favorites belum aktif di database. Jalankan migrasi supabase/favorites.sql."
+            "Tabel favorites belum aktif di database. Jalankan migrasi supabase/migrations/20261225_018_favorites_table.sql."
         )
         setFavoriteIds([])
         return

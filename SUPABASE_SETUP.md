@@ -60,7 +60,7 @@ Untuk fitur verifikasi email OTP, Anda perlu mengubah template email di Supabase
 ## 5. Buat Tabel `favorites` dengan RLS
 
 1. Di Supabase Dashboard, buka **SQL Editor**
-2. Salin isi file `supabase/favorites.sql` dan tempelkan ke SQL Editor
+2. Salin isi file `supabase/migrations/20261225_018_favorites_table.sql` dan tempelkan ke SQL Editor. Berkas `supabase/archive/favorites.sql` hanya arsip; jangan dijalankan terpisah.
 3. Klik "Run" untuk menjalankan migrasi
 
 SQL akan membuat:
@@ -119,14 +119,15 @@ src/app/
 src/middleware.ts      — Proteksi route dan session
 src/app/providers.tsx   — ThemeProvider + AuthProvider
 supabase/
-└── favorites.sql      — SQL pembuatan tabel + RLS
+├── migrations/        — Urutan migrasi (001–018)
+└── archive/           — SQL lepas lama, hanya arsip
 ```
 
 ## 9. Keamanan
 
 - Service role key **tidak pernah** digunakan di browser/client
 - Semua query favorites difilter oleh `user_id` (auth.uid())
-- `supabase/favorites.sql` mendefinisikan empat policy owner-scoped; verifikasi policy dan grants yang aktif di Supabase Dashboard sebelum menganggap proteksi live sesuai.
+- `supabase/archive/favorites.sql` mendefinisikan empat policy owner-scoped; verifikasi policy dan grants yang aktif di Supabase Dashboard sebelum menganggap proteksi live sesuai.
 - Audit live 2026-12-14 menemukan policy UPDATE tidak ada, role aplikasi tidak memiliki privilege DML efektif, dan role `anon`/`authenticated` memiliki privilege TRUNCATE/TRIGGER. Lihat [`docs/security/RLS_AUDIT.md`](docs/security/RLS_AUDIT.md); jangan menganggap SQL lokal mencerminkan database live.
 - Middleware melindungi route `/akun` dan `/favorit`
 - `.env.local` **tidak di-commit** (sudah di `.gitignore`)

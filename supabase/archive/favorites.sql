@@ -1,5 +1,6 @@
--- Tabel favorites untuk menyimpan mini-app yang difavoritkan pengguna
--- STATIC MIGRATION FILE: Tinjau lalu jalankan secara manual di Supabase Dashboard -> SQL Editor.
+-- ARSIP. Isi berkas ini sudah dipindah ke migrasi berurutan:
+-- supabase/migrations/20261225_018_favorites_table.sql
+-- Jalankan migrasi itu, bukan berkas ini.
 
 create table if not exists public.favorites (
   id uuid default gen_random_uuid() primary key,

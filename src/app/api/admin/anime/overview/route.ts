@@ -28,7 +28,6 @@ export async function GET() {
 
   let reports: any[] = [];
   let errors: any[] = [];
-  let corrections: any[] = [];
 
   if (isNeonConfigured()) {
     try {
@@ -42,12 +41,6 @@ export async function GET() {
       `;
       errors = await sql`
         SELECT * FROM anime_player_errors
-        ORDER BY created_at DESC
-        LIMIT 50
-      `;
-      corrections = await sql`
-        SELECT * FROM anime_title_corrections
-        WHERE status = 'pending'
         ORDER BY created_at DESC
         LIMIT 50
       `;
@@ -71,7 +64,6 @@ export async function GET() {
     failedMatches: listMatchFailures(),
     reports,
     errors,
-    corrections,
     health,
   });
 }

@@ -24,6 +24,11 @@ export interface StreamCandidate {
   resolution?: number;
   /** Nama server/penyedia sumber, mis. Otakudesu. */
   serverGroup?: string;
+  /**
+   * `direct` = berkas MP4/HLS yang diputar langsung oleh pemutar;
+   * `embed` = halaman pemutar pihak lain yang mungkin menampilkan iklan.
+   */
+  kind?: "direct" | "embed";
   subtitles?: SubtitleTrack[];
 }
 

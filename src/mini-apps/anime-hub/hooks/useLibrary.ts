@@ -11,7 +11,13 @@ import {
   type LibraryKind,
   type LibraryMutation,
 } from "../services/library-service";
-import type { AnimeUserLibrary, LibraryItem, MetadataProvider } from "../types";
+import { setWatchlistStatus } from "../services/library-service";
+import type {
+  AnimeUserLibrary,
+  LibraryItem,
+  MetadataProvider,
+  WatchStatus,
+} from "../types";
 
 export function useLibrary() {
   const { user, loading: authLoading } = useAuth();
@@ -119,6 +125,33 @@ export function useLibrary() {
     [userId, library.status, refresh]
   );
 
+  const setWatchStatus = useCallback(
+    async (item: LibraryItem, status: WatchStatus, episodesWatched?: number) => {
+      if (!userId) {
+        setNotice("Masuk dengan Google untuk menyimpan data ini.");
+        return false;
+      }
+      if (library.status !== "ok") {
+        setNotice(libraryStatusMessage(library.status) || "Data akun belum bisa dipakai.");
+        return false;
+      }
+      setBusy(true);
+      setNotice("");
+      try {
+        const result = await setWatchlistStatus(item, status, episodesWatched);
+        if (!result.ok) {
+          setNotice(result.error || "Gagal menyimpan status tonton.");
+          return false;
+        }
+        await refresh();
+        return true;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [userId, library.status, refresh]
+  );
+
   const isSaved = useCallback(
     (kind: "watchlist" | "favorites", animeId: number, provider: MetadataProvider) =>
       isInLibrary(kind === "watchlist" ? library.watchlist : library.favorites, animeId, provider),
@@ -139,6 +172,7 @@ export function useLibrary() {
     notice,
     setNotice,
     toggle,
+    setWatchStatus,
     recordHistory,
     isSaved,
     historyFor,

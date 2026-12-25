@@ -57,27 +57,22 @@ export default function StoryViewerModal({
   const [paused, setPaused] = useState(false);
   const [holding, setHolding] = useState(false);
   const [muted, setMuted] = useState(true);
-  const [imgFailed, setImgFailed] = useState(false);
-  const [actualDurationSec, setActualDurationSec] = useState<number | null>(null);
+  const [failedStoryId, setFailedStoryId] = useState<string | null>(null);
+  const [durationById, setDurationById] = useState<Record<string, number>>({});
   const [deleting, setDeleting] = useState(false);
   const [reacting, setReacting] = useState(false);
 
   const activeGroup = groups[groupIndex] ?? null;
   const activeStory = activeGroup?.stories[storyIndex] ?? null;
   const activeStoryId = activeStory?.id ?? null;
+  // Status gagal muat dan durasi disimpan per cerita, jadi tidak perlu direset
+  // lewat effect saat cerita berganti.
+  const imgFailed = activeStoryId !== null && failedStoryId === activeStoryId;
+  const actualDurationSec = activeStoryId ? (durationById[activeStoryId] ?? null) : null;
 
   const [reactions, setReactions] = useState<Record<string, number>>(
     () => activeStory?.reactions ?? {}
   );
-
-  useEffect(() => {
-    setActualDurationSec(
-      activeStory?.media_type === "video" && typeof activeStory.video_duration_sec === "number"
-        ? activeStory.video_duration_sec
-        : null
-    );
-    setImgFailed(false);
-  }, [activeStory?.id]);
 
   const durationMs = useMemo(() => {
     if (!activeStory) return 6000;
@@ -102,7 +97,6 @@ export default function StoryViewerModal({
       onClose();
       return;
     }
-    setImgFailed(false);
     if (storyIndex + 1 < activeGroup.stories.length) {
       setStoryIndex((prev) => prev + 1);
       setProgress(0);
@@ -116,7 +110,6 @@ export default function StoryViewerModal({
   }, [activeGroup, groupIndex, groups.length, onClose, storyIndex]);
 
   const goPrev = useCallback(() => {
-    setImgFailed(false);
     if (storyIndex > 0) {
       setStoryIndex((prev) => prev - 1);
       setProgress(0);
@@ -453,10 +446,13 @@ export default function StoryViewerModal({
                       onLoadedMetadata={(e) => {
                         const d = e.currentTarget.duration;
                         if (Number.isFinite(d) && d > 0) {
-                          setActualDurationSec(Math.min(Math.max(d, 3), 60));
+                          if (activeStoryId) {
+                            const clamped = Math.min(Math.max(d, 3), 60);
+                            setDurationById((prev) => ({ ...prev, [activeStoryId]: clamped }));
+                          }
                         }
                       }}
-                      onError={() => setImgFailed(true)}
+                      onError={() => setFailedStoryId(activeStoryId)}
                       className="max-h-[65vh] w-full rounded-xl object-contain shadow-lg"
                     />
                   ) : (
@@ -484,7 +480,7 @@ export default function StoryViewerModal({
                     src={url}
                     alt={text || "Story Media"}
                     referrerPolicy="no-referrer"
-                    onError={() => setImgFailed(true)}
+                    onError={() => setFailedStoryId(activeStoryId)}
                     className="max-h-full w-full rounded-xl object-contain shadow-lg"
                   />
                 ) : (

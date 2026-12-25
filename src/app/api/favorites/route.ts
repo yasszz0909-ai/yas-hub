@@ -41,7 +41,7 @@ export async function GET() {
             data: [],
             configured: true,
             schemaReady: false,
-            message: "Tabel favorites belum tersedia. Jalankan supabase/favorites.sql.",
+            message: "Tabel favorites belum tersedia. Jalankan supabase/migrations/20261225_018_favorites_table.sql.",
           },
           { status: 200 }
         );
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       if (isSupabaseSchemaMissingError(error)) {
         return NextResponse.json(
-          { error: "Tabel favorites belum tersedia. Jalankan supabase/favorites.sql." },
+          { error: "Tabel favorites belum tersedia. Jalankan supabase/migrations/20261225_018_favorites_table.sql." },
           { status: 503 }
         );
       }
