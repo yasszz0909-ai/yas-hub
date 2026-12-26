@@ -1,6 +1,47 @@
 [
   {
     "manifestVersion": 1,
+    "id": "anime-hub",
+    "slug": "anime-hub",
+    "name": "AnimeHub",
+    "description": "Katalog anime dan pemutar streaming sub Indo dengan arsitektur hybrid 3 lapisan.",
+    "category": "Entertainment",
+    "implementationStatus": "implemented",
+    "defaultAvailabilityStatus": "active",
+    "version": "1.0.0",
+    "icon": "🎬",
+    "authRequired": false,
+    "entryPoint": "anime-hub",
+    "wrapper": "./MiniAppWrapper",
+    "tags": ["anime", "streaming", "sub-indo", "katalog"],
+    "permissions": [],
+    "compatibility": {
+      "minPlatformVersion": "1.0.0"
+    },
+    "changelog": [
+      {
+        "version": "1.0.0",
+        "date": "2026-12-27",
+        "summary": "Rilis perdana AnimeHub sebagai MiniApp Yas-Hub.",
+        "changes": [
+          "Arsitektur hybrid 3 lapisan: katalog metadata, YouTube resmi, failover streaming non-YouTube.",
+          "5 sumber metadata publik: Jikan, AniList, Kitsu, Shikimori, Anime News Network.",
+          "YouTube resmi: Muse Indonesia, Ani-One Indonesia.",
+          "Failover streaming non-YouTube: SankaVollereii, Sansekai, Akuari, Anitop, Consumet.",
+          "Integrasi Supabase dengan RLS untuk katalog, pemetaan YouTube, dan watchlist."
+        ]
+      }
+    ],
+    "sourceAttribution": {
+      "type": "in-house"
+    },
+    "author": "Yas-Hub Team",
+    "createdAt": "2026-12-27T00:00:00Z",
+    "updatedAt": "2026-12-27T00:00:00Z",
+    "sourceFolder": "anime-hub"
+  },
+  {
+    "manifestVersion": 1,
     "id": "file-converter",
     "slug": "file-converter",
     "name": "File Converter",
