@@ -15,16 +15,16 @@ putar, bukan hanya host hidup.
 
 | No | Anime ID | Judul | Format | Episode | Hasil | Sumber dipakai | Catatan |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 |  |  |  | 1 |  |  |  |
-| 2 |  |  |  | 1 |  |  |  |
-| 3 |  |  |  | 1 |  |  |  |
-| 4 |  |  |  | 1 |  |  |  |
-| 5 |  |  |  | 1 |  |  |  |
-| 6 |  |  |  | 1 |  |  |  |
-| 7 |  |  |  | 1 |  |  |  |
-| 8 |  |  |  | 1 |  |  |  |
-| 9 |  |  |  | 1 |  |  |  |
-| 10 |  |  |  | 1 |  |  |  |
+| 1 |  | Demon Slayer: Kimetsu no Yaiba |  | 1 | aman | server 1 |  |
+| 2 |  | naruto |  | 1 | aman | server 1 |  |
+| 3 |  | bleach |  | 1 | aman | server 1 |  |
+| 4 |  | BURN THE WITCH |  | 1 | ep 1 dan 2 aneh, malah ada video random. eps 3 aman | server 1 |  |
+| 5 |  | Soul Eater |  | 1 | aman | server 1 |  |
+| 6 |  | Noragami |  | 1 | aman | server 1 |  |
+| 7 |  | Kamisama Hajimemashita |  | 1 | aman | server 1 |  |
+| 8 |  | Jibaku Shounen Hanako-kun |  | 1 | aman | server 1 |  |
+| 9 |  | Bishounen Tanteidan |  | 1 | aman | server 1 |  |
+| 10 |  | Ouran Koukou Host Club |  | 1 | aman | server 1 |  |
 | 11 |  |  |  | 1 |  |  |  |
 | 12 |  |  |  | 1 |  |  |  |
 | 13 |  |  |  | 1 |  |  |  |
