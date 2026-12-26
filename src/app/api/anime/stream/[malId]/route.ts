@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/api-utils";
 import { ANALYTICS_RATE_LIMIT } from "@/lib/rate-limit";
-import { getYoutubeMappingByMalId } from "@/lib/anime/youtube";
+import { getYoutubeMappingByMalId, getYoutubeEmbedUrl } from "@/lib/anime/youtube";
+import { searchAnimeFallback, normalizeTitle } from "@/lib/anime/failover";
 
 export type StreamType = "youtube" | "fallback" | "unavailable";
 
@@ -12,6 +13,10 @@ export interface StreamResult {
   videoId?: string;
   episodeNumber?: number;
   embedUrl?: string;
+  sourceId?: string;
+  sourceTitle?: string;
+  sourceSlug?: string;
+  matchedViaNormalizedTitle?: boolean;
   message?: string;
 }
 
@@ -45,11 +50,7 @@ export async function GET(
 
     if (youtubeResult.data) {
       const mapping = youtubeResult.data;
-      const embedUrl = mapping.playlistId
-        ? `https://www.youtube.com/embed/videoseries?list=${mapping.playlistId}`
-        : mapping.videoId
-          ? `https://www.youtube.com/embed/${mapping.videoId}`
-          : undefined;
+      const embedUrl = getYoutubeEmbedUrl(mapping.channel, mapping.playlistId, mapping.videoId);
 
       const result: StreamResult = {
         type: "youtube",
@@ -66,16 +67,39 @@ export async function GET(
       });
     }
 
-    // Langkah 2: Belum ada pemetaan YouTube → akan ditangani oleh failover non-YouTube (Fase 4)
-    // Untuk sekarang, kembalikan unavailable agar frontend tahu perlu mencoba sumber cadangan
+    // Langkah 2: Tidak ada di YouTube resmi → failover non-YouTube (Lapisan 3)
+    // Ambil judul dari query parameter untuk pencarian fallback
+    const { searchParams } = new URL(request.url);
+    const title = searchParams.get("title") || "";
+
+    if (title) {
+      const normalized = normalizeTitle(title);
+      const fallback = await searchAnimeFallback(normalized);
+
+      if (fallback) {
+        const result: StreamResult = {
+          type: "fallback",
+          sourceId: fallback.source,
+          sourceTitle: fallback.titleRomaji,
+          matchedViaNormalizedTitle: fallback.matchedViaNormalizedTitle,
+        };
+
+        return NextResponse.json({
+          data: result,
+          schemaReady: true,
+        });
+      }
+    }
+
+    // Semua sumber gagal
     const result: StreamResult = {
       type: "unavailable",
-      message: "Tidak tersedia di YouTube resmi. Mencoba sumber cadangan...",
+      message: "Tidak tersedia di sumber mana pun",
     };
 
     return NextResponse.json({
       data: result,
-      schemaReady: youtubeResult.schemaReady,
+      schemaReady: true,
     });
   } catch {
     return NextResponse.json({ error: "Kesalahan server internal" }, { status: 500 });
