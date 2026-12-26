@@ -3,6 +3,8 @@
  * Normalisasi judul dan mencoba sumber non-YouTube secara berurutan dengan timeout.
  */
 
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { ANIME_STREAMING_SOURCES, ANIME_STREAMING_TIMEOUT_PER_SOURCE_MS, ANIME_STREAMING_TIMEOUT_TOTAL_MS } from "./sources.config";
 
 export type AnimeStreamingSourceId =
@@ -182,4 +184,143 @@ export async function getEpisodeFromSource(
   } catch {
     return null;
   }
+}
+
+/**
+ * Simpan atau update pemetaan sumber streaming ke database.
+ * Digunakan setelah failover berhasil menemukan anime di sumber cadangan.
+ */
+export async function saveStreamingSourceMapping(
+  malId: number,
+  sourceId: AnimeStreamingSourceId,
+  sourceTitle: string,
+  sourceSlug: string,
+  episodeNumber?: number
+): Promise<void> {
+  if (!isSupabaseConfigured()) {
+    return;
+  }
+
+  const supabase = await createClient();
+  const now = new Date().toISOString();
+
+  const { error } = await supabase
+    .from("anime_streaming_source_mapping")
+    .upsert(
+      {
+        mal_id: malId,
+        source_id: sourceId,
+        source_title: sourceTitle,
+        source_slug: sourceSlug,
+        episode_number: episodeNumber ?? null,
+        checked_at: now,
+      },
+      { onConflict: "mal_id,source_id,episode_number" }
+    );
+
+  if (error && error.code !== "PGRST205") {
+    console.error("Gagal menyimpan mapping sumber streaming:", error);
+  }
+}
+
+/**
+ * Catat hasil pemantauan ketersediaan sumber streaming.
+ */
+export async function recordSourceCheck(
+  sourceId: AnimeStreamingSourceId,
+  checkType: "search" | "detail" | "episode",
+  query: string,
+  status: "ok" | "empty" | "timeout" | "error",
+  responseTimeMs?: number
+): Promise<void> {
+  if (!isSupabaseConfigured()) {
+    return;
+  }
+
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("anime_source_check").insert({
+    source_id: sourceId,
+    check_type: checkType,
+    query,
+    status,
+    response_time_ms: responseTimeMs ?? null,
+  });
+
+  if (error && error.code !== "PGRST205") {
+    console.error("Gagal mencatat pemantauan sumber:", error);
+  }
+}
+
+/**
+ * Wrapper pencarian failover yang juga mencatat hasil pemantauan.
+ */
+export async function searchAnimeFallbackWithMonitoring(
+  normalizedTitle: string
+): Promise<SearchResult | null> {
+  const startTime = Date.now();
+
+  for (const source of ANIME_STREAMING_SOURCES) {
+    if (Date.now() - startTime >= ANIME_STREAMING_TIMEOUT_TOTAL_MS) {
+      break;
+    }
+
+    const remaining = ANIME_STREAMING_TIMEOUT_TOTAL_MS - (Date.now() - startTime);
+    const timeoutForSource = Math.min(
+      source.timeoutMs ?? ANIME_STREAMING_TIMEOUT_PER_SOURCE_MS,
+      remaining
+    );
+
+    if (timeoutForSource <= 0) {
+      break;
+    }
+
+    const sourceStart = Date.now();
+    let status: "ok" | "empty" | "timeout" | "error" = "error";
+
+    try {
+      const result = await searchOneSource(source, normalizedTitle);
+      const responseTimeMs = Date.now() - sourceStart;
+
+      if (result) {
+        status = "ok";
+        await recordSourceCheck(
+          source.id,
+          "search",
+          normalizedTitle,
+          status,
+          responseTimeMs
+        );
+        await saveStreamingSourceMapping(
+          result.malId,
+          result.source,
+          result.titleRomaji,
+          result.titleRomaji,
+          undefined
+        );
+        return result;
+      }
+
+      status = "empty";
+      await recordSourceCheck(
+        source.id,
+        "search",
+        normalizedTitle,
+        status,
+        responseTimeMs
+      );
+    } catch {
+      const responseTimeMs = Date.now() - sourceStart;
+      await recordSourceCheck(
+        source.id,
+        "search",
+        normalizedTitle,
+        status,
+        responseTimeMs
+      );
+      continue;
+    }
+  }
+
+  return null;
 }

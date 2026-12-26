@@ -14,6 +14,11 @@ export interface CatalogSearchParams {
   limit?: number;
   offset?: number;
   source?: string;
+  genre?: string;
+  status?: string;
+  season?: string;
+  year?: number;
+  sort?: string;
 }
 
 export interface CatalogItem {
@@ -76,9 +81,34 @@ export async function getCatalogFromCache(params: CatalogSearchParams = {}): Pro
     query = query.eq("source", params.source);
   }
 
+  if (params.genre) {
+    query = query.contains("genres", [params.genre]);
+  }
+
+  if (params.status) {
+    query = query.eq("status", params.status);
+  }
+
+  if (params.season) {
+    query = query.eq("season", params.season);
+  }
+
+  if (params.year) {
+    query = query.eq("year", params.year);
+  }
+
   if (params.query) {
     const q = params.query.toLowerCase().trim();
     query = query.or(`title_romaji.ilike.%${q}%,title_english.ilike.%${q}%,title_indonesian.ilike.%${q}%,title_normalized.ilike.%${q}%`);
+  }
+
+  // Sorting
+  if (params.sort) {
+    const sortField = params.sort.replace(/^-/, "");
+    const ascending = !params.sort.startsWith("-");
+    query = query.order(sortField, { ascending });
+  } else {
+    query = query.order("title_romaji", { ascending: true });
   }
 
   if (params.limit) {

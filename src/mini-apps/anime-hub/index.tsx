@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { fetchWithTimeout } from "@/lib/anime/client-fetch";
 import MiniAppShell from "@/mini-apps/shell/MiniAppShell";
 import SearchBar from "./components/SearchBar";
 import AnimeGrid from "./components/AnimeGrid";
@@ -44,6 +45,9 @@ interface DetailState {
 export default function AnimeHub() {
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [query, setQuery] = useState("");
+  const [genre, setGenre] = useState("");
+  const [status, setStatus] = useState("");
+  const [sort, setSort] = useState("name");
   const [items, setItems] = useState<AnimeItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,17 +60,25 @@ export default function AnimeHub() {
     setItems([]);
 
     try {
-      const res = await fetch(`/api/anime/search?q=${encodeURIComponent(q)}`);
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (genre) params.set("genre", genre);
+      if (status) params.set("status", status);
+      if (sort) params.set("sort", sort);
+
+      const res = await fetchWithTimeout(`/api/anime/search?${params.toString()}`, {
+        timeoutMs: 10000,
+      });
       if (!res.ok) throw new Error("Gagal mencari anime");
       const data = await res.json();
 
-      const catalogItems: AnimeItem[] = (data.catalog ?? []).map((item: any) => ({
-        malId: item.malId,
-        titleRomaji: item.titleRomaji,
-        titleEnglish: item.titleEnglish,
-        posterUrl: item.posterUrl,
-        score: item.score,
-        hasYoutube: false, // akan diperiksa di detail
+      const catalogItems: AnimeItem[] = (data.catalog ?? []).map((item: Record<string, unknown>) => ({
+        malId: Number(item.malId ?? 0),
+        titleRomaji: String(item.titleRomaji ?? ""),
+        titleEnglish: item.titleEnglish ? String(item.titleEnglish) : undefined,
+        posterUrl: item.posterUrl ? String(item.posterUrl) : undefined,
+        score: item.score ? Number(item.score) : undefined,
+        hasYoutube: false,
       }));
 
       setItems(catalogItems);
@@ -96,18 +108,21 @@ export default function AnimeHub() {
 
     try {
       // Cek YouTube resmi dulu
-      const streamRes = await fetch(
-        `/api/anime/stream/${malId}?title=${encodeURIComponent(titleRomaji)}`
+      const streamRes = await fetchWithTimeout(
+        `/api/anime/stream/${malId}?title=${encodeURIComponent(titleRomaji)}`,
+        { timeoutMs: 10000 }
       );
       if (!streamRes.ok) throw new Error("Gagal memuat sumber stream");
       const streamData = await streamRes.json();
-      const stream = streamData.data;
+      const stream = streamData.data as Record<string, unknown> | undefined;
 
       // Ambil detail katalog
-      const detailRes = await fetch(`/api/anime/catalog/${malId}`);
+      const detailRes = await fetchWithTimeout(`/api/anime/catalog/${malId}`, {
+        timeoutMs: 10000,
+      });
       if (!detailRes.ok) throw new Error("Gagal memuat detail anime");
       const detailData = await detailRes.json();
-      const catalog = detailData.data;
+      const catalog = detailData.data as Record<string, unknown> | undefined;
 
       setDetail({
         malId,
@@ -151,6 +166,44 @@ export default function AnimeHub() {
         backHref="/apps"
       >
         <SearchBar onSearch={searchAnime} />
+
+        <div className="flex flex-wrap gap-3 mb-6">
+          <select
+            value={genre}
+            onChange={(e) => setGenre(e.target.value)}
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-input-bg)] px-3 py-2 text-sm text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]"
+          >
+            <option value="">Semua Genre</option>
+            <option value="Action">Action</option>
+            <option value="Adventure">Adventure</option>
+            <option value="Comedy">Comedy</option>
+            <option value="Drama">Drama</option>
+            <option value="Fantasy">Fantasy</option>
+            <option value="Romance">Romance</option>
+            <option value="Sci-Fi">Sci-Fi</option>
+            <option value="Slice of Life">Slice of Life</option>
+            <option value="Thriller">Thriller</option>
+          </select>
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-input-bg)] px-3 py-2 text-sm text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]"
+          >
+            <option value="">Semua Status</option>
+            <option value="airing">Airing</option>
+            <option value="completed">Completed</option>
+            <option value="upcoming">Upcoming</option>
+          </select>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-input-bg)] px-3 py-2 text-sm text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]"
+          >
+            <option value="name">Nama (A-Z)</option>
+            <option value="year">Tahun</option>
+            <option value="score">Skor</option>
+          </select>
+        </div>
 
         {matchedViaNormalizedTitle && (
           <TitleMatchWarning matchedViaNormalizedTitle />
