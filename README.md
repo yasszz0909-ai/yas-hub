@@ -73,6 +73,7 @@ Catatan:
 - Penjadwal lain juga bisa memakai `GET /api/anime-hub/source-health/check` dengan header `Authorization: Bearer <CRON_SECRET>`.
 - Hasil cek terakhir, termasuk host tujuan dan kegagalan, disimpan di tabel `anime_source_checks` dan ditampilkan di `/admin/kesehatan`.
 - Cek ini hanya menguji host sumber, bukan pemutaran video. Pemutaran nyata diuji manual dengan daftar di `docs/UJI_PEMUTARAN_20_JUDUL.md`.
+- Status `blocked` berarti host hidup tetapi embed menolak (401/403/451); pemutar tidak ditampilkan dari sumber itu sampai status berubah.
 - Koreksi judul manual sudah dihapus. Pencocokan judul sepenuhnya otomatis dan memakai bentuk baku musim (`S2` = `Season 2` = `2nd Season`).
 
 ## Skrip Pengembangan & Validasi
