@@ -26,6 +26,18 @@ Sumber legal terbagi dua kelompok.
 
 Total A: ~800 (AS) / 1.000+ (global) judul yang bisa diputar di app.
 
+### Subtitle Indonesia (sub indo)
+
+| Sumber | Perkiraan judul | Sub indo |
+|---|---|---|
+| Muse Indonesia | ~398-429 proyek (DB Tontonan) | Ya, semua |
+| Ani-One Indonesia | ~256-296 proyek (DB Tontonan) | Ya, sebagian |
+| Roxxy Hub (playlist lengkap) | 452 show / 8.595 eps (gabungan) | 391 sub indo, 61 dub indo |
+| Atashin'chi Official | 1 show | Ya |
+| GundamInfo / Animelog / TV Tokyo | Tidak pasti | Belum terverifikasi |
+
+Total sub indo legal: ~450-700 judul unik. Jauh di bawah 1.000.
+
 ### B. Hanya tautan keluar (tidak bisa di-embed) — lebih besar
 
 | Sumber | Perkiraan judul unik | Catatan |
@@ -102,6 +114,7 @@ Stream Resolver
 - Internet Archive lisensi tidak dapat dipercaya tanpa verifikasi manual.
 - AniList/Kitsu bisa rate-limit; perlu cache.
 - Target streaming di app: 1.000 judul (global, dengan gating region).
+- Target streaming sub indo: ~450-700 judul (Muse Indonesia + Ani-One Indonesia).
 - Target katalog metadata: 2.000 judul.
 
 ## 7. Yang tidak dilakukan
@@ -115,6 +128,7 @@ Stream Resolver
 - Mini-app AnimeHub muncul di registry.
 - Metadata tampil untuk minimal 2.000 judul (dari anime-offline-database/AniList, disaring TV series, diurut popularitas).
 - Minimal 1.000 judul dapat diputar dari sumber legal (YouTube resmi + Commons/Archive), dengan gating region.
+- Sub indo: ~450-700 judul (Muse Indonesia + Ani-One Indonesia).
 - Sisanya menampilkan pesan jujur "tidak tersedia".
 - Atribusi lisensi tampil untuk setiap video yang di-embed.
 - Tes dan build lulus.
