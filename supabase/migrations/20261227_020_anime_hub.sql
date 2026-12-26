@@ -15,44 +15,86 @@ create table if not exists public.anime_hub_catalog (
 );
 
 alter table public.anime_hub_catalog
-  add column if not exists mal_id integer not null default 0,
-  add column if not exists title_romaji text not null default '',
-  add column if not exists title_english text,
-  add column if not exists title_indonesian text,
-  add column if not exists title_normalized text,
-  add column if not exists synopsis text,
-  add column if not exists episodes integer,
-  add column if not exists status text,
-  add column if not exists season text,
-  add column if not exists year integer,
-  add column if not exists score numeric(3,2),
-  add column if not exists poster_url text,
-  add column if not exists poster_url_small text,
-  add column if not exists poster_url_large text,
-  add column if not exists genres text[],
-  add column if not exists studios text[],
-  add column if not exists source text not null default 'jikan',
-  add column if not exists fetched_at timestamp with time zone default now() not null,
-  add column if not exists updated_at timestamp with time zone default now() not null;
+  add column if not exists mal_id integer;
 
--- Hapus default placeholder pada mal_id setelah kolom tersedia
 alter table public.anime_hub_catalog
-  alter column mal_id drop default,
-  alter column title_romaji drop default;
+  add column if not exists title_romaji text;
 
--- Constraint pada mal_id (hanya jika belum ada)
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.anime_hub_catalog'::regclass
-      and conname = 'anime_hub_catalog_mal_id_check'
-  ) then
-    alter table public.anime_hub_catalog
-      add constraint anime_hub_catalog_mal_id_check check (mal_id > 0);
-  end if;
-end $$;
+alter table public.anime_hub_catalog
+  add column if not exists title_english text;
 
+alter table public.anime_hub_catalog
+  add column if not exists title_indonesian text;
+
+alter table public.anime_hub_catalog
+  add column if not exists title_normalized text;
+
+alter table public.anime_hub_catalog
+  add column if not exists synopsis text;
+
+alter table public.anime_hub_catalog
+  add column if not exists episodes integer;
+
+alter table public.anime_hub_catalog
+  add column if not exists status text;
+
+alter table public.anime_hub_catalog
+  add column if not exists season text;
+
+alter table public.anime_hub_catalog
+  add column if not exists year integer;
+
+alter table public.anime_hub_catalog
+  add column if not exists score numeric(3,2);
+
+alter table public.anime_hub_catalog
+  add column if not exists poster_url text;
+
+alter table public.anime_hub_catalog
+  add column if not exists poster_url_small text;
+
+alter table public.anime_hub_catalog
+  add column if not exists poster_url_large text;
+
+alter table public.anime_hub_catalog
+  add column if not exists genres text[];
+
+alter table public.anime_hub_catalog
+  add column if not exists studios text[];
+
+alter table public.anime_hub_catalog
+  add column if not exists source text default 'jikan';
+
+alter table public.anime_hub_catalog
+  add column if not exists fetched_at timestamp with time zone default now();
+
+alter table public.anime_hub_catalog
+  add column if not exists updated_at timestamp with time zone default now();
+
+-- Set nilai default untuk baris yang sudah ada (jika ada)
+update public.anime_hub_catalog
+  set mal_id = 0
+  where mal_id is null;
+
+update public.anime_hub_catalog
+  set title_romaji = ''
+  where title_romaji is null;
+
+update public.anime_hub_catalog
+  set source = 'jikan'
+  where source is null;
+
+-- Terapkan NOT NULL setelah data diisi
+alter table public.anime_hub_catalog
+  alter column mal_id set not null;
+
+alter table public.anime_hub_catalog
+  alter column title_romaji set not null;
+
+alter table public.anime_hub_catalog
+  alter column source set not null;
+
+-- Constraint unique pada mal_id
 do $$
 begin
   if not exists (
@@ -62,6 +104,19 @@ begin
   ) then
     alter table public.anime_hub_catalog
       add constraint anime_hub_catalog_mal_id_key unique (mal_id);
+  end if;
+end $$;
+
+-- Constraint check mal_id > 0
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.anime_hub_catalog'::regclass
+      and conname = 'anime_hub_catalog_mal_id_check'
+  ) then
+    alter table public.anime_hub_catalog
+      add constraint anime_hub_catalog_mal_id_check check (mal_id > 0);
   end if;
 end $$;
 
@@ -93,7 +148,7 @@ create table if not exists public.anime_youtube_mapping (
   video_id text,
   episode_number integer,
   is_official boolean default true,
-  verified_at timestamp with time zone default now() not null
+  verified_at timestamp with time zone default now()
 );
 
 alter table public.anime_youtube_mapping enable row level security;
@@ -123,7 +178,7 @@ create table if not exists public.anime_streaming_source_mapping (
   source_title text not null,
   source_slug text not null,
   episode_number integer,
-  checked_at timestamp with time zone default now() not null
+  checked_at timestamp with time zone default now()
 );
 
 alter table public.anime_streaming_source_mapping enable row level security;
@@ -152,7 +207,7 @@ create table if not exists public.anime_source_check (
   query text not null,
   status text not null check (status in ('ok','empty','timeout','error')),
   response_time_ms integer,
-  checked_at timestamp with time zone default now() not null
+  checked_at timestamp with time zone default now()
 );
 
 alter table public.anime_source_check enable row level security;
@@ -178,8 +233,8 @@ create table if not exists public.anime_hub_watchlist (
   mal_id integer not null,
   status text default 'watching' check (status in ('watching','completed','dropped','plan_to_watch')),
   current_episode integer default 0 check (current_episode >= 0),
-  created_at timestamp with time zone default now() not null,
-  updated_at timestamp with time zone default now() not null
+  created_at timestamp with time zone default now(),
+  updated_at timestamp with time zone default now()
 );
 
 alter table public.anime_hub_watchlist enable row level security;
