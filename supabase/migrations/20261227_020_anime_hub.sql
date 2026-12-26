@@ -7,29 +7,63 @@
 -- Semua perintah idempoten, aman dijalankan ulang.
 -- =============================================================================
 
--- Tabel katalog metadata anime (kunci utama aplikasi: mal_id; primary key internal: id)
+-- =============================================================================
+-- 1. Tabel katalog metadata anime
+-- =============================================================================
 create table if not exists public.anime_hub_catalog (
-  id uuid default gen_random_uuid() primary key,
-  mal_id integer not null unique check (mal_id > 0),
-  title_romaji text not null,
-  title_english text,
-  title_indonesian text,
-  title_normalized text,
-  synopsis text,
-  episodes integer,
-  status text,
-  season text,
-  year integer,
-  score numeric(3,2),
-  poster_url text,
-  poster_url_small text,
-  poster_url_large text,
-  genres text[],
-  studios text[],
-  source text not null default 'jikan',
-  fetched_at timestamp with time zone default now() not null,
-  updated_at timestamp with time zone default now() not null
+  id uuid default gen_random_uuid() primary key
 );
+
+alter table public.anime_hub_catalog
+  add column if not exists mal_id integer not null default 0,
+  add column if not exists title_romaji text not null default '',
+  add column if not exists title_english text,
+  add column if not exists title_indonesian text,
+  add column if not exists title_normalized text,
+  add column if not exists synopsis text,
+  add column if not exists episodes integer,
+  add column if not exists status text,
+  add column if not exists season text,
+  add column if not exists year integer,
+  add column if not exists score numeric(3,2),
+  add column if not exists poster_url text,
+  add column if not exists poster_url_small text,
+  add column if not exists poster_url_large text,
+  add column if not exists genres text[],
+  add column if not exists studios text[],
+  add column if not exists source text not null default 'jikan',
+  add column if not exists fetched_at timestamp with time zone default now() not null,
+  add column if not exists updated_at timestamp with time zone default now() not null;
+
+-- Hapus default placeholder pada mal_id setelah kolom tersedia
+alter table public.anime_hub_catalog
+  alter column mal_id drop default,
+  alter column title_romaji drop default;
+
+-- Constraint pada mal_id (hanya jika belum ada)
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.anime_hub_catalog'::regclass
+      and conname = 'anime_hub_catalog_mal_id_check'
+  ) then
+    alter table public.anime_hub_catalog
+      add constraint anime_hub_catalog_mal_id_check check (mal_id > 0);
+  end if;
+end $$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.anime_hub_catalog'::regclass
+      and conname = 'anime_hub_catalog_mal_id_key'
+  ) then
+    alter table public.anime_hub_catalog
+      add constraint anime_hub_catalog_mal_id_key unique (mal_id);
+  end if;
+end $$;
 
 alter table public.anime_hub_catalog enable row level security;
 alter table public.anime_hub_catalog force row level security;
@@ -47,8 +81,9 @@ create index if not exists idx_anime_hub_catalog_mal_id on public.anime_hub_cata
 create index if not exists idx_anime_hub_catalog_title_normalized on public.anime_hub_catalog(title_normalized);
 create index if not exists idx_anime_hub_catalog_source on public.anime_hub_catalog(source);
 
--- Tabel pemetaan YouTube resmi (Muse Indonesia, Ani-One Indonesia)
--- Merujuk ke primary key id dari anime_hub_catalog
+-- =============================================================================
+-- 2. Tabel pemetaan YouTube resmi (Muse Indonesia, Ani-One Indonesia)
+-- =============================================================================
 create table if not exists public.anime_youtube_mapping (
   id uuid default gen_random_uuid() primary key,
   catalog_id uuid not null references public.anime_hub_catalog(id) on delete cascade,
@@ -58,8 +93,7 @@ create table if not exists public.anime_youtube_mapping (
   video_id text,
   episode_number integer,
   is_official boolean default true,
-  verified_at timestamp with time zone default now() not null,
-  unique (catalog_id, channel, episode_number)
+  verified_at timestamp with time zone default now() not null
 );
 
 alter table public.anime_youtube_mapping enable row level security;
@@ -78,7 +112,9 @@ create index if not exists idx_anime_youtube_mapping_catalog_id on public.anime_
 create index if not exists idx_anime_youtube_mapping_mal_id on public.anime_youtube_mapping(mal_id);
 create index if not exists idx_anime_youtube_mapping_channel on public.anime_youtube_mapping(channel);
 
--- Tabel pemetaan sumber streaming non-YouTube (cadangan)
+-- =============================================================================
+-- 3. Tabel pemetaan sumber streaming non-YouTube (cadangan)
+-- =============================================================================
 create table if not exists public.anime_streaming_source_mapping (
   id uuid default gen_random_uuid() primary key,
   catalog_id uuid not null references public.anime_hub_catalog(id) on delete cascade,
@@ -87,8 +123,7 @@ create table if not exists public.anime_streaming_source_mapping (
   source_title text not null,
   source_slug text not null,
   episode_number integer,
-  checked_at timestamp with time zone default now() not null,
-  unique (catalog_id, source_id, episode_number)
+  checked_at timestamp with time zone default now() not null
 );
 
 alter table public.anime_streaming_source_mapping enable row level security;
@@ -107,7 +142,9 @@ create index if not exists idx_anime_streaming_source_mapping_catalog_id on publ
 create index if not exists idx_anime_streaming_source_mapping_mal_id on public.anime_streaming_source_mapping(mal_id);
 create index if not exists idx_anime_streaming_source_mapping_source on public.anime_streaming_source_mapping(source_id, checked_at desc);
 
--- Tabel pemantauan ketersediaan sumber streaming
+-- =============================================================================
+-- 4. Tabel pemantauan ketersediaan sumber streaming
+-- =============================================================================
 create table if not exists public.anime_source_check (
   id uuid default gen_random_uuid() primary key,
   source_id text not null,
@@ -132,7 +169,9 @@ create policy "Authenticated users can view source check"
 
 create index if not exists idx_anime_source_check_source on public.anime_source_check(source_id, checked_at desc);
 
--- Tabel watchlist anime (hanya untuk pengguna login)
+-- =============================================================================
+-- 5. Tabel watchlist anime (hanya untuk pengguna login)
+-- =============================================================================
 create table if not exists public.anime_hub_watchlist (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users(id) on delete cascade not null,
@@ -140,8 +179,7 @@ create table if not exists public.anime_hub_watchlist (
   status text default 'watching' check (status in ('watching','completed','dropped','plan_to_watch')),
   current_episode integer default 0 check (current_episode >= 0),
   created_at timestamp with time zone default now() not null,
-  updated_at timestamp with time zone default now() not null,
-  unique (user_id, mal_id)
+  updated_at timestamp with time zone default now() not null
 );
 
 alter table public.anime_hub_watchlist enable row level security;
@@ -172,7 +210,9 @@ create index if not exists idx_anime_hub_watchlist_user_id on public.anime_hub_w
 create index if not exists idx_anime_hub_watchlist_mal_id on public.anime_hub_watchlist(mal_id);
 create index if not exists idx_anime_hub_watchlist_user_created on public.anime_hub_watchlist(user_id, created_at desc);
 
+-- =============================================================================
 -- Catat migrasi
+-- =============================================================================
 insert into public.schema_migrations (version)
 values ('20261227_020_anime_hub')
 on conflict (version) do nothing;
