@@ -37,7 +37,8 @@ alter table public.anime_hub_catalog force row level security;
 revoke all on table public.anime_hub_catalog from public, anon, authenticated;
 grant select on table public.anime_hub_catalog to authenticated;
 
-create policy if not exists "Authenticated users can view catalog"
+drop policy if exists "Authenticated users can view catalog" on public.anime_hub_catalog;
+create policy "Authenticated users can view catalog"
   on public.anime_hub_catalog for select
   to authenticated
   using (true);
@@ -65,7 +66,8 @@ alter table public.anime_youtube_mapping force row level security;
 revoke all on table public.anime_youtube_mapping from public, anon, authenticated;
 grant select on table public.anime_youtube_mapping to authenticated;
 
-create policy if not exists "Authenticated users can view youtube mapping"
+drop policy if exists "Authenticated users can view youtube mapping" on public.anime_youtube_mapping;
+create policy "Authenticated users can view youtube mapping"
   on public.anime_youtube_mapping for select
   to authenticated
   using (true);
@@ -91,7 +93,8 @@ alter table public.anime_streaming_source_mapping force row level security;
 revoke all on table public.anime_streaming_source_mapping from public, anon, authenticated;
 grant select on table public.anime_streaming_source_mapping to authenticated;
 
-create policy if not exists "Authenticated users can view streaming source mapping"
+drop policy if exists "Authenticated users can view streaming source mapping" on public.anime_streaming_source_mapping;
+create policy "Authenticated users can view streaming source mapping"
   on public.anime_streaming_source_mapping for select
   to authenticated
   using (true);
@@ -116,7 +119,8 @@ alter table public.anime_source_check force row level security;
 revoke all on table public.anime_source_check from public, anon, authenticated;
 grant select on table public.anime_source_check to authenticated;
 
-create policy if not exists "Authenticated users can view source check"
+drop policy if exists "Authenticated users can view source check" on public.anime_source_check;
+create policy "Authenticated users can view source check"
   on public.anime_source_check for select
   to authenticated
   using (true);
@@ -141,17 +145,20 @@ alter table public.anime_hub_watchlist force row level security;
 revoke all on table public.anime_hub_watchlist from public, anon, authenticated;
 grant select, insert, delete on table public.anime_hub_watchlist to authenticated;
 
-create policy if not exists "Users can view own watchlist"
+drop policy if exists "Users can view own watchlist" on public.anime_hub_watchlist;
+create policy "Users can view own watchlist"
   on public.anime_hub_watchlist for select
   to authenticated
   using (auth.uid() = user_id);
 
-create policy if not exists "Users can insert own watchlist"
+drop policy if exists "Users can insert own watchlist" on public.anime_hub_watchlist;
+create policy "Users can insert own watchlist"
   on public.anime_hub_watchlist for insert
   to authenticated
   with check (auth.uid() = user_id);
 
-create policy if not exists "Users can delete own watchlist"
+drop policy if exists "Users can delete own watchlist" on public.anime_hub_watchlist;
+create policy "Users can delete own watchlist"
   on public.anime_hub_watchlist for delete
   to authenticated
   using (auth.uid() = user_id);
