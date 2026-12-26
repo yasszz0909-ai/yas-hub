@@ -38,7 +38,7 @@ Total A: ~800 (AS) / 1.000+ (global) judul yang bisa diputar di app.
 
 Total sub indo legal: ~450-700 judul unik. Jauh di bawah 1.000.
 
-### B. Hanya tautan keluar (tidak bisa di-embed) — lebih besar
+### B. Tidak dipakai untuk streaming (hanya katalog metadata)
 
 | Sumber | Perkiraan judul unik | Catatan |
 |---|---|---|
@@ -50,7 +50,7 @@ Total sub indo legal: ~450-700 judul unik. Jauh di bawah 1.000.
 | AsianCrush | ~13-31 | Campuran Asia; anime bukan fokus |
 | CONtv Anime | ~24 seri | Klasik/kultus |
 
-Total B: sekitar 800-900 judul unik yang bisa ditautkan (setelah hapus duplikat).
+Total B: sekitar 800-900 judul, hanya metadata, tidak bisa diputar di app dan tidak ada tautan keluar.
 
 Total streaming legal di app: ~800 (AS) / 1.000+ (global).
 
@@ -110,7 +110,7 @@ Stream Resolver
 ## 6. Risiko
 
 - Dengan YouTube resmi: ~800 judul (AS) / 1.000+ (global) bisa diputar di app. Tanpa YouTube: ~100-150.
-- Sumber B (Tubi, RetroCrush, dll.) tidak di-embed; hanya katalog metadata.
+- Sumber B (Tubi, RetroCrush, dll.) tidak dipakai: tidak di-embed dan tidak ada tautan keluar.
 - Internet Archive lisensi tidak dapat dipercaya tanpa verifikasi manual.
 - AniList/Kitsu bisa rate-limit; perlu cache.
 - Target streaming di app: ~450-700 judul, semuanya sub indo.
