@@ -29,6 +29,8 @@ import {
   normalizeTitleKey,
   titleSimilarity as scoreTitleSimilarity,
 } from "./title-normalizer";
+import { canPlay } from "./match-gate";
+import { getBlockedSources } from "./source-blocks";
 import { queuedFetch } from "./request-queue";
 import { RuleBasedAdapter } from "./rule-adapter";
 import {
@@ -67,6 +69,7 @@ import {
   isSourceDisabled,
   recordSourceFailure,
   recordSourceSuccess,
+  probeStream,
 } from "./source-health";
 import { normalizeSubtitles } from "./subtitles";
 
@@ -2262,7 +2265,12 @@ function isSourceEpisodeCountCompatible(
   const expected = expectedEpisodes && expectedEpisodes > 0 ? expectedEpisodes : undefined;
   const normalizedFormat = (format ?? "").trim().toUpperCase();
   if (normalizedFormat === "MOVIE" || expected === 1) return actualCount <= 1;
-  if (expected) return actualCount <= expected + Math.max(5, Math.ceil(expected * 0.5));
+  if (expected) {
+    const tolerance = Math.max(5, Math.ceil(expected * 0.4));
+    const lower = Math.max(1, expected - tolerance);
+    const upper = expected + tolerance;
+    return actualCount >= lower && actualCount <= upper;
+  }
   return true;
 }
 
@@ -2310,6 +2318,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   // Muat telemetri sumber dari database agar status nonaktif tetap berlaku
   // setelah proses restart. Dibungkus batas waktu agar tidak menahan request.
   await withTimeout(hydrateSourceHealth(), 1500);
+  const blockedSources = (await withTimeout(getBlockedSources(options.animeId ?? 0), 1500)) ?? new Set<string>();
 
   function queryVariants(value: string): string[] {
     const variants = new Set<string>();
@@ -2365,12 +2374,15 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     const url = parts[1];
     // Judul yang disimpulkan dari slug URL sumber, untuk validasi kecocokan.
     const sourceTitle = (parts[2] && parts[2].trim()) || titleFromVerifiedUrl(url);
+    // Keputusan lewat gerbang judul tunggal (match-gate), bukan skor sendiri.
     let verifiedScore = 0;
     if (sourceTitle) {
-      const best = pickBestMatch(scoringTitles, [{ id: url, title: sourceTitle }]);
-      verifiedScore = best ? best.score : 0;
+      for (const query of scoringTitles) {
+        const decision = canPlay({ queryTitle: query, sourceTitle });
+        if (decision.score > verifiedScore) verifiedScore = decision.score;
+      }
     }
-    if (adapter && verifiedScore >= VERIFIED_MATCH_SCORE) {
+    if (adapter && verifiedScore >= VERIFIED_MATCH_SCORE && !blockedSources.has(adapter.name)) {
       verifiedPlan = { adapter, url, sourceTitle, score: verifiedScore };
     }
   }
@@ -2390,10 +2402,23 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
       if (!targetEpisode) return null;
       const streams = await adapter.resolveStreams(targetEpisode.url);
       if (streams.length === 0) return null;
+      // Uji stream sebelum tayang; buang kandidat yang mati. Bila semua mati,
+      // tetap kembalikan semula agar tidak memperburuk "tidak tersedia".
+      const probeResults = await Promise.all(
+        streams.map(async (candidate) => {
+          if (candidate.type === "embed" || candidate.type === "youtube") return candidate;
+          const ok = await probeStream(candidate.url);
+          return ok ? candidate : null;
+        })
+      );
+      const probed = probeResults.filter(
+        (item): item is StreamCandidate => item !== null
+      );
+      const finalStreams = probed.length > 0 ? probed : streams;
       recordSourceSuccess(adapter.name);
       return {
         source: adapter.name,
-        candidates: streams,
+        candidates: finalStreams,
         matchedTitle,
         matchScore,
         episodes: episodes.map((e) => e.episode),
@@ -2425,6 +2450,8 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
         isTitleCandidateCompatible(safeTitles, result.title)
     );
     if (!match) return null;
+    // Keputusan lewat gerbang judul tunggal.
+    if (!canPlay({ queryTitle: options.title, sourceTitle: match.title }).allowed) return null;
     // Validasi judul: sumber berbasis pencarian wajib cocok >= 0.9 (exact = 1).
     return resolveViaAdapter(adapter, match.id, match.title, 1);
   };
@@ -2443,6 +2470,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
 
   for (const adapter of adapters) {
     if (isSourceDisabled(adapter.name)) continue;
+    if (blockedSources.has(adapter.name)) continue;
     const sourceConfig = findConfigForAdapter(adapter);
     const strategy = sourceConfig?.match ?? "search";
     let task: Promise<CollectedSource | null> | null = null;

@@ -284,6 +284,15 @@ terlihat, karena AniPm embed membuat hampir semua judul punya satu sumber.
    perubahan kecil.
 5. Tahap 5 dan 6 terakhir.
 
+## Rencana khusus salah putar dan streaming tidak tersedia
+
+Rencana terpisah ada di `docs/RENCANA_ANTI_DRAMA_STREAMING.md` (26 Desember 2026).
+Isinya: ukur keluhan dulu, satu gerbang judul, uji stream sebelum tayang, rantai
+cadangan, blokir sumber per judul setelah laporan, batas jumlah episode, dan pagar
+rilis 20 judul. Rencana itu memakai urutan yang sama dengan tahap 1-6 di atas,
+namun menambahkan Tahap 0 (garis dasar keluhan) dan Tahap 4 (laporan pengguna
+langsung memblokir sumber untuk judul itu).
+
 ## Risiko yang membatasi rencana
 
 - VM ini diblokir Cloudflare oleh AniPm dan Otakudesu. Uji pemutaran nyata harus

@@ -23,6 +23,10 @@ export interface SourceProbeResult {
   hostChanged?: boolean;
   /** True bila host menolak permintaan (401/403/451): hidup, tetapi embed tak bisa dipakai. */
   blocked?: boolean;
+  /** Contoh URL embed yang diuji (bila sumber punya embedPath). */
+  embedUrl?: string;
+  /** Status uji embed: ok / blocked / down. */
+  embedStatus?: "ok" | "blocked" | "down";
 }
 
 export interface LastSourceCheck {

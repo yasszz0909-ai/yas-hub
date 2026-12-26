@@ -192,6 +192,47 @@ export function listSourceHealth(): Record<string, SourceHealth> {
   return result;
 }
 
+const PROBE_TTL_MS = 10 * 60 * 1000;
+const probeCache = new Map<string, { ok: boolean; at: number }>();
+const PROBE_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+/**
+ * Uji apakah URL stream bisa diputar sebelum ditampilkan. Hasil di-cache 10 menit.
+ * Hanya dipakai untuk URL langsung (mp4/hls/archive/proxy). Embed dan YouTube
+ * dilewati (dianggap lolos) karena isinya tidak bisa diperiksa dari server.
+ */
+export async function probeStream(url: string): Promise<boolean> {
+  if (!url) return false;
+  // URL virtual (anipm://, megaplay://, dsb.) dan path lokal dianggap lolos.
+  if (!/^https?:\/\//i.test(url)) return true;
+  const cached = probeCache.get(url);
+  if (cached && Date.now() - cached.at < PROBE_TTL_MS) return cached.ok;
+
+  let ok = false;
+  try {
+    const res = await fetch(url, {
+      method: "GET",
+      headers: { "User-Agent": PROBE_USER_AGENT, Range: "bytes=0-1" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 200 || res.status === 206) {
+      const ct = (res.headers.get("content-type") || "").toLowerCase();
+      // Tolak halaman blokir (HTML) yang menyamar jadi stream.
+      if (ct === "" || !/text\/html/i.test(ct)) ok = true;
+    }
+    try {
+      await res.arrayBuffer();
+    } catch {
+      // Abaikan kegagalan membaca body.
+    }
+  } catch {
+    ok = false;
+  }
+  probeCache.set(url, { ok, at: Date.now() });
+  return ok;
+}
+
 export function resetSourceHealth(source?: string): void {
   if (source) health.delete(source);
   else health.clear();

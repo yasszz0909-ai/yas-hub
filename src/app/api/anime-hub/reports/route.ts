@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getNeonSql, isNeonConfigured } from "@/lib/neon/server";
 import { ensureAnimeHubTables } from "@/lib/anime-hub-tables";
+import { recordSourceBlock } from "@/lib/anime-stream/source-blocks";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { enforceRateLimit, readSafeJsonBody } from "@/lib/api-utils";
@@ -52,6 +53,10 @@ export async function POST(request: NextRequest) {
         ${reason || "episode tidak dapat diputar"}
       )
     `;
+
+    if (Number.isFinite(animeId) && animeId > 0) {
+      void recordSourceBlock(animeId, sourceLabel || provider, reason || "salah putar").catch(() => {});
+    }
 
     return NextResponse.json({ ok: true, stored: true });
   } catch {

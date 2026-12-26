@@ -67,4 +67,25 @@ export async function ensureAnimeHubTables(sql: any): Promise<void> {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
   `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS anime_stream_probe (
+      url TEXT PRIMARY KEY,
+      ok BOOLEAN NOT NULL,
+      checked_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS anime_source_blocks (
+      anime_id INTEGER NOT NULL,
+      source TEXT NOT NULL,
+      reason TEXT,
+      hits INTEGER NOT NULL DEFAULT 1,
+      until_at TIMESTAMPTZ NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      updated_at TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (anime_id, source)
+    );
+  `;
 }

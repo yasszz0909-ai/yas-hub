@@ -104,7 +104,7 @@ export const KIND_QUALIFIER_TOKENS: ReadonlySet<string> = new Set([
 /** Skor maksimum bila jenis karyanya berbeda (serial vs film/OVA/special). */
 export const KIND_MISMATCH_MAX_SCORE = 0.6;
 
-function hasKindQualifier(value: string): boolean {
+export function hasKindQualifier(value: string): boolean {
   return value.split(" ").some((token) => KIND_QUALIFIER_TOKENS.has(token));
 }
 

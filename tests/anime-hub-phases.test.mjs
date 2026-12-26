@@ -194,6 +194,6 @@ test("hasil resolver mencatat jumlah sumber yang memberi kandidat", () => {
 test("skor sumber terverifikasi tidak memakai varian tanpa penanda musim", () => {
   const resolver = read("src/lib/anime-stream/resolver.ts");
   assert.match(resolver, /const scoringTitles/);
-  assert.match(resolver, /pickBestMatch\(scoringTitles/);
+  assert.match(resolver, /canPlay\(\{ queryTitle: query, sourceTitle \}\)/);
   assert.match(resolver, /kind: c\.type === "embed"/);
 });
