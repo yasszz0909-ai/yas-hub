@@ -4,10 +4,10 @@
 -- Status: SIAP DIJALANKAN MANUAL oleh pengguna di Supabase SQL Editor.
 -- Tujuan: menyimpan katalog metadata, pemetaan YouTube, pemetaan sumber
 -- streaming, pemantauan sumber, dan watchlist AnimeHub.
--- Semua perintah idempoten (IF EXISTS / ON CONFLICT), aman dijalankan ulang.
+-- Semua perintah idempoten, aman dijalankan ulang.
 -- =============================================================================
 
--- Tabel katalog metadata anime (kunci utama: mal_id)
+-- Tabel katalog metadata anime (kunci utama aplikasi: mal_id; primary key internal: id)
 create table if not exists public.anime_hub_catalog (
   id uuid default gen_random_uuid() primary key,
   mal_id integer not null unique check (mal_id > 0),
@@ -48,16 +48,18 @@ create index if not exists idx_anime_hub_catalog_title_normalized on public.anim
 create index if not exists idx_anime_hub_catalog_source on public.anime_hub_catalog(source);
 
 -- Tabel pemetaan YouTube resmi (Muse Indonesia, Ani-One Indonesia)
+-- Merujuk ke primary key id dari anime_hub_catalog
 create table if not exists public.anime_youtube_mapping (
   id uuid default gen_random_uuid() primary key,
-  mal_id integer not null references public.anime_hub_catalog(mal_id) on delete cascade,
+  catalog_id uuid not null references public.anime_hub_catalog(id) on delete cascade,
+  mal_id integer not null,
   channel text not null check (channel in ('muse_id','ani_one_id')),
   playlist_id text,
   video_id text,
   episode_number integer,
   is_official boolean default true,
   verified_at timestamp with time zone default now() not null,
-  unique (mal_id, channel, episode_number)
+  unique (catalog_id, channel, episode_number)
 );
 
 alter table public.anime_youtube_mapping enable row level security;
@@ -72,19 +74,21 @@ create policy "Authenticated users can view youtube mapping"
   to authenticated
   using (true);
 
+create index if not exists idx_anime_youtube_mapping_catalog_id on public.anime_youtube_mapping(catalog_id);
 create index if not exists idx_anime_youtube_mapping_mal_id on public.anime_youtube_mapping(mal_id);
 create index if not exists idx_anime_youtube_mapping_channel on public.anime_youtube_mapping(channel);
 
 -- Tabel pemetaan sumber streaming non-YouTube (cadangan)
 create table if not exists public.anime_streaming_source_mapping (
   id uuid default gen_random_uuid() primary key,
-  mal_id integer not null references public.anime_hub_catalog(mal_id) on delete cascade,
+  catalog_id uuid not null references public.anime_hub_catalog(id) on delete cascade,
+  mal_id integer not null,
   source_id text not null,
   source_title text not null,
   source_slug text not null,
   episode_number integer,
   checked_at timestamp with time zone default now() not null,
-  unique (mal_id, source_id, episode_number)
+  unique (catalog_id, source_id, episode_number)
 );
 
 alter table public.anime_streaming_source_mapping enable row level security;
@@ -99,6 +103,7 @@ create policy "Authenticated users can view streaming source mapping"
   to authenticated
   using (true);
 
+create index if not exists idx_anime_streaming_source_mapping_catalog_id on public.anime_streaming_source_mapping(catalog_id);
 create index if not exists idx_anime_streaming_source_mapping_mal_id on public.anime_streaming_source_mapping(mal_id);
 create index if not exists idx_anime_streaming_source_mapping_source on public.anime_streaming_source_mapping(source_id, checked_at desc);
 
