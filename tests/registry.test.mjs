@@ -40,7 +40,7 @@ test("Auto discovery: every MiniApp folder manifest is discovered and generates 
   assert.equal(exists(generatedPath), true, "generated registry must exist (run npm run registry:generate)");
   const generated = JSON.parse(read(generatedPath));
   const slugs = generated.map((a) => a.slug).sort();
-  assert.deepEqual(slugs, ["anime-hub", "file-converter", "pdf-tools", "qr-generator", "weather"]);
+  assert.deepEqual(slugs, ["file-converter", "pdf-tools", "qr-generator", "weather"]);
 
   // Every implemented app has a discovered manifest, a wrapper file and a generated entry point.
   const entryPoints = read("src/mini-apps/generated/entry-points.generated.tsx");
@@ -240,14 +240,3 @@ test("Sync API requires server-side admin authorization and uses server-only wri
   assert.match(page, /Missing from code/);
 });
 
-test("AnimeHub is part of the automatic registry with validated manifest and admin status untouched", () => {
-  const generated = JSON.parse(read("src/mini-apps/generated/miniapp-apps.generated.json"));
-  const app = generated.find((a) => a.slug === "anime-hub");
-  assert.ok(app);
-  assert.equal(app.entryPoint, "anime-hub");
-  const manifest = JSON.parse(read("src/mini-apps/anime-hub/manifest.json"));
-  assert.equal(manifest.slug, "anime-hub");
-  assert.equal(manifest.defaultAvailabilityStatus, "active");
-  const report = JSON.parse(read("src/mini-apps/generated/validation-report.generated.json"));
-  assert.ok(report.valid.includes("anime-hub"));
-});

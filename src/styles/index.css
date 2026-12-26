@@ -824,22 +824,3 @@ html {
 .motion-stagger > *:nth-child(5) { animation-delay: 0.25s; }
 .motion-stagger > *:nth-child(6) { animation-delay: 0.3s; }
 
-/* ==========================================================================
-   AnimeHub search progress bar (indeterminate)
-   ========================================================================== */
-@keyframes search-progress {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(300%); }
-}
-
-.search-progress-bar {
-  animation: search-progress 1.1s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .search-progress-bar {
-    animation: none;
-    width: 100%;
-    opacity: 0.6;
-  }
-}
