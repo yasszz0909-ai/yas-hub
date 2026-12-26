@@ -25,8 +25,9 @@ Status: P0 butir 2 sudah diubah di kode dan lulus tes. Butir lain masih rencana.
 - P1-6: panduan penjadwal kedua ada di `docs/PENJADWAL_KEDUA.md`.
 - P2-8: panel laporan sudah ada di `/admin/anime` (daftar laporan, galat
   pemutar, dan kondisi sumber). Tidak perlu halaman baru.
-- Masih butuh pengguna: jalankan migrasi 017/018, cek tampilan admin, dan uji
-  putar 20 judul dari jaringan pengguna.
+- Migrasi 017 dan 018 sudah dijalankan pengguna (26 Desember 2026).
+- Masih butuh pengguna: cek tampilan admin dan uji putar 20 judul dari jaringan
+  pengguna. Commit `11e04c0` belum di-push, jadi kode baru belum live.
 
 ## Bukti yang dipakai
 
@@ -180,6 +181,109 @@ dan resume butuh login admin, jadi dikerjakan bersama pengguna.
 Migrasi `017`/`018` di Supabase, pemindahan JSON recheck ke artifact, dan ukur
 durasi cek sumber di produksi.
 
+## Rencana tahap 2 (26 Desember 2026)
+
+Fakta baru yang mengubah prioritas:
+
+- Migrasi 017 dan 018 sudah terpasang.
+- Selisih episode bukan satu masalah, tetapi tiga. Per sumber: Internet Archive
+  289, Otakudesu 135, Nimegami 68, Samehadaku 7, Miruro 2. Selisih >= 5 episode:
+  archive 183, Otakudesu 24, Nimegami 19, Samehadaku 2.
+- 9 dari 10 baris terparah memakai Internet Archive. Adapter archive memilih satu
+  grup item saja (`groups.find(...) ?? groups[0]`). Satu seri yang dipecah jadi
+  banyak item archive.org karena itu terlihat kurang episode.
+- Commit `11e04c0` masih lokal. Selama belum di-push dan deploy, kode baru belum
+  dipakai penjadwal.
+
+### Gerbang 0 — Push, deploy, dan bukti bahwa kode baru hidup (pengguna)
+
+1. Push branch, gabungkan ke master, lalu deploy.
+2. Buka `/admin/kesehatan`. Harus muncul bagian "Tren 7 hari" setelah cek
+   pertama jalan.
+3. Lihat label sumber AniPm. Harus "diblokir", bukan "hidup", bila balasannya
+   403.
+
+Selesai bila: halaman menampilkan tren dan minimal satu label diblokir. Ini juga
+membuktikan tabel `anime_source_check_history` terbentuk otomatis.
+
+### Tahap 1 — Bukti untuk Internet Archive (tanpa jaringan)
+
+1. Tambah ringkasan per sumber di awal `reports/anime-recheck/episode-mismatch.md`:
+   jumlah selisih dan 15 baris teratas untuk tiap sumber. Hanya ubah
+   `scripts/report-episode-mismatch.mjs`.
+2. Isi `docs/CEK_MANUAL_EPISODE.md`. Butuh jaringan pengguna.
+3. Ambil keputusan setelah 10 baris terisi:
+   - Bila 7 baris atau lebih berstatus "sumber pecah per item", ubah adapter
+     archive agar menggabungkan semua grup dengan kunci judul yang sama, bukan
+     satu grup.
+   - Bila tidak, jangan ubah adapter. Perbaiki pelaporan saja.
+
+Perubahan adapter yang diusulkan: kumpulkan episode dari semua grup yang kuncinya
+sama, buang nomor ganda (nomor pertama menang), batasi 5.000 episode, dan
+pertahankan aturan film satu file. Tes baru: dua item archive untuk satu seri
+harus menghasilkan gabungan episode tanpa duplikat; film satu file tetap 1
+episode.
+
+Ukur ulang hanya sampel archive 20 judul, bukan 15.424 judul. Selesai bila:
+jumlah episode contoh naik, tidak ada nomor ganda, dan tes lulus.
+
+### Tahap 2 — Otakudesu dan Nimegami (butuh bukti halaman)
+
+1. Buka 5 baris Otakudesu dan 5 baris Nimegami dari laporan.
+2. Bedakan tiga sebab: daftar mulai dari 0, episode spesial tidak dihitung, atau
+   adapter berhenti di batch.
+3. Tambah kolom nomor episode pertama dan terakhir di laporan agar sebab ini
+   terlihat tanpa membuka halaman.
+
+Jangan ubah pemutar sebelum sebabnya jelas. Selesai bila: tiap kelompok punya
+sebab tertulis dan tindakan (perbaiki adapter, perbaiki laporan, atau biarkan).
+
+### Tahap 3 — Ukur cadangan berantai (butuh satu kali jaringan)
+
+`sourceCount` sudah dicatat resolver, tetapi laporan recheck belum menyimpannya.
+
+1. Tambah kolom `sourceCount` di `scripts/anime-recheck.mjs`. Koordinasikan dulu
+   bila skrip itu masih dipakai pemeriksaan lain.
+2. Jalankan satu tahap kecil (300 judul, campur TV dan MOVIE).
+3. Hitung porsi judul dengan `sourceCount >= 2`.
+
+Selesai bila: angka porsi ada. Target 30% baru dipakai setelah angka dasar
+terlihat, karena AniPm embed membuat hampir semua judul punya satu sumber.
+
+### Tahap 4 — Cek embed per sumber (hati-hati)
+
+1. Tambah kolom `embedStatus` terpisah dari `ok`. Uji satu contoh URL embed per
+   sumber yang punya `embedPath`.
+2. Jangan kirim peringatan pada minggu pertama. Kumpulkan data dulu, karena
+   Cloudflare bisa memblokir server pemeriksa, bukan pengguna.
+3. Nyalakan peringatan hanya bila sumber yang sama gagal 3 kali berturut-turut.
+
+### Tahap 5 — Verifikasi oleh pengguna
+
+1. Isi `docs/UJI_PEMUTARAN_20_JUDUL.md` dari jaringan rumah.
+2. Cek `/admin/kesehatan`: tren, label diblokir, peringatan pindah host.
+3. Cek watchlist: status tonton dan jumlah episode tersimpan setelah migrasi 017.
+4. Cek laporan salah putar muncul di `/admin/anime` setelah menekan tombol di
+   pemutar.
+
+### Tahap 6 — Kebersihan
+
+1. Perbarui README: label "diblokir", tren 7 hari, dan skrip laporan baru.
+2. Tambah peringatan `blocked` di workflow GitHub Actions. Sekarang workflow hanya
+   melaporkan `!ok`.
+3. Pindahkan JSON tahap recheck ke artifact GitHub setelah Tahap 1 selesai, dan
+   pertahankan `summary.md` serta dua laporan baru.
+
+### Urutan dan ketergantungan
+
+1. Gerbang 0 dulu, karena semua pengukuran berikutnya memakai kode baru.
+2. Tahap 1 tidak butuh jaringan untuk bagian kode, tetapi keputusan butuh isi
+   tabel manual.
+3. Tahap 2 sesudah Tahap 1, supaya perbaikan archive tidak menutupi masalah lain.
+4. Tahap 3 dan 4 setelah angka dasar ada. Jangan jalankan recheck penuh untuk
+   perubahan kecil.
+5. Tahap 5 dan 6 terakhir.
+
 ## Risiko yang membatasi rencana
 
 - VM ini diblokir Cloudflare oleh AniPm dan Otakudesu. Uji pemutaran nyata harus
@@ -189,3 +293,8 @@ durasi cek sumber di produksi.
   tidak mengubah skrip itu.
 - Jadwal GitHub Actions mati setelah 60 hari tanpa aktivitas repo. Itu alasan
   Langkah 5 butir 4.
+- Menggabungkan grup archive bisa mencampur dua seri berbeda yang judulnya sama.
+  Karena itu keputusan menunggu 10 baris cek manual, dan tes wajib ada.
+- Mengubah `scripts/anime-recheck.mjs` bisa bentrok dengan pemeriksaan lain yang
+  sedang jalan. Tunggu sampai selesai, atau pakai skrip sampel terpisah.
+- Selama commit belum di-push, penjadwal GitHub tetap memanggil kode lama.
