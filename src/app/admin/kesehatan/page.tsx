@@ -18,6 +18,7 @@ interface Diagnostics {
     { disabled?: boolean; lastError?: string | null; successCount?: number; failureCount?: number }
   >;
   lastSourceCheck: { checkedAt: string; results: CheckResult[]; error?: string } | null;
+  sourceCheckHistory: Array<{ checkedAt: string; results: CheckResult[]; error?: string }>;
   matchFailures: Array<{ id: string; title: string; episode: number; reason?: string }>;
 }
 
@@ -35,6 +36,7 @@ interface CheckResult {
   error?: string;
   redirectTo?: string;
   hostChanged?: boolean;
+  blocked?: boolean;
 }
 
 export default function AdminKesehatanPage() {
@@ -202,16 +204,24 @@ export default function AdminKesehatanPage() {
                 <span className="font-medium text-[var(--yh-text-primary)]">{item.name}</span>
                 <span
                   className={
-                    item.ok
-                      ? "rounded-[var(--yh-radius-pill)] bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300"
-                      : "rounded-[var(--yh-radius-pill)] bg-red-500/15 px-2 py-0.5 text-xs text-red-700 dark:text-red-300"
+                    item.blocked
+                      ? "rounded-[var(--yh-radius-pill)] bg-amber-500/15 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-300"
+                      : item.ok
+                        ? "rounded-[var(--yh-radius-pill)] bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300"
+                        : "rounded-[var(--yh-radius-pill)] bg-red-500/15 px-2 py-0.5 text-xs text-red-700 dark:text-red-300"
                   }
                 >
-                  {item.ok ? "hidup" : "gagal"}
+                  {item.blocked ? "diblokir" : item.ok ? "hidup" : "gagal"}
                 </span>
                 <span className="text-xs text-[var(--yh-text-muted)]">
                   {item.status ? `HTTP ${item.status}` : item.error ?? "tidak ada jawaban"} · {item.latencyMs} ms
                 </span>
+                {item.blocked && (
+                  <span className="w-full text-xs text-amber-700 dark:text-amber-300">
+                    Host menjawab, tetapi embed menolak permintaan. Jangan tampilkan pemutar dari
+                    sumber ini sampai status berubah.
+                  </span>
+                )}
                 {item.redirectTo && (
                   <span
                     role={item.hostChanged ? "alert" : undefined}
@@ -234,6 +244,36 @@ export default function AdminKesehatanPage() {
           <p className="mb-2 text-xs text-[var(--yh-text-muted)]">
             Cek sumber terakhir: {new Date(checkedAt).toLocaleString("id-ID")}
           </p>
+        )}
+        {data.sourceCheckHistory.length > 0 && (
+          <div className="mb-4 mt-2">
+            <h3 className="mb-2 text-xs font-semibold uppercase text-[var(--yh-text-muted)]">
+              Tren 7 hari ({data.sourceCheckHistory.length} cek terakhir)
+            </h3>
+            <ul className="space-y-1 text-xs text-[var(--yh-text-secondary)]">
+              {data.sourceCheckHistory.slice(0, 12).map((check) => {
+                const blocked = check.results.filter((item) => item.blocked).length;
+                const failed = check.results.filter((item) => !item.ok).length;
+                const moved = check.results.filter((item) => item.hostChanged).length;
+                return (
+                  <li key={check.checkedAt} className="flex flex-wrap gap-2">
+                    <span>{new Date(check.checkedAt).toLocaleString("id-ID")}</span>
+                    <span>{check.results.length - failed} hidup</span>
+                    {blocked > 0 && (
+                      <span className="text-amber-700 dark:text-amber-300">{blocked} diblokir</span>
+                    )}
+                    {failed > 0 && (
+                      <span className="text-red-700 dark:text-red-300">{failed} gagal</span>
+                    )}
+                    {moved > 0 && (
+                      <span className="text-amber-700 dark:text-amber-300">{moved} pindah host</span>
+                    )}
+                    {check.error && <span className="text-red-700 dark:text-red-300">{check.error}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
         {Object.keys(data.streamSources).length === 0 ? (
           <p className="text-sm text-[var(--yh-text-secondary)]">Belum ada data kondisi sumber.</p>

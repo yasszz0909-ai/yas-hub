@@ -162,6 +162,35 @@ test("rate limit bisa diwajibkan memakai Upstash", () => {
   assert.match(rateLimit, /RATE_LIMIT_REQUIRE_UPSTASH/);
 });
 
+test("cek sumber menandai embed yang menolak (401/403/451) sebagai diblokir", () => {
+  const route = read("src/app/api/anime-hub/source-health/check/route.ts");
+  assert.match(route, /\[401, 403, 451\]/);
+  assert.match(route, /blocked/);
+  assert.match(read("src/lib/anime-stream/source-checks.ts"), /blocked\?: boolean/);
+  const page = read("src/app/admin/kesehatan/page.tsx");
+  assert.match(page, /diblokir/);
+  assert.match(page, /embed menolak/);
+});
+
+test("riwayat cek sumber disimpan 7 hari dan tampil sebagai tren", () => {
+  const tables = read("src/lib/anime-hub-tables.ts");
+  assert.match(tables, /CREATE TABLE IF NOT EXISTS anime_source_check_history/);
+  const store = read("src/lib/anime-stream/source-checks.ts");
+  assert.match(store, /getSourceCheckHistory/);
+  assert.match(store, /INTERVAL '7 days'/);
+  const diagnostics = read("src/app/api/anime-hub/diagnostics/route.ts");
+  assert.match(diagnostics, /sourceCheckHistory/);
+  const page = read("src/app/admin/kesehatan/page.tsx");
+  assert.match(page, /Tren 7 hari/);
+});
+
+test("hasil resolver mencatat jumlah sumber yang memberi kandidat", () => {
+  const types = read("src/lib/anime-stream/types.ts");
+  assert.match(types, /sourceCount\?: number/);
+  const resolver = read("src/lib/anime-stream/resolver.ts");
+  assert.match(resolver, /sourceCount: new Set/);
+});
+
 test("skor sumber terverifikasi tidak memakai varian tanpa penanda musim", () => {
   const resolver = read("src/lib/anime-stream/resolver.ts");
   assert.match(resolver, /const scoringTitles/);

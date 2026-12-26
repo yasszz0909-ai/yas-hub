@@ -21,6 +21,8 @@ export interface SourceProbeResult {
   redirectTo?: string;
   /** True bila host tujuan berbeda dari host yang dipanggil. */
   hostChanged?: boolean;
+  /** True bila host menolak permintaan (401/403/451): hidup, tetapi embed tak bisa dipakai. */
+  blocked?: boolean;
 }
 
 export interface LastSourceCheck {
@@ -31,6 +33,8 @@ export interface LastSourceCheck {
 }
 
 const ROW_ID = "last";
+/** Riwayat cek disimpan 7 hari, lalu dibuang. */
+export const HISTORY_DAYS = 7;
 
 let last: LastSourceCheck | null = null;
 let hydratePromise: Promise<void> | null = null;
@@ -76,6 +80,19 @@ export async function saveLastSourceCheck(check: LastSourceCheck): Promise<void>
         checked_at = EXCLUDED.checked_at,
         payload = EXCLUDED.payload
     `;
+    // Riwayat untuk tren di admin. Tabel dibuat oleh ensureAnimeHubTables.
+    await sql`
+      INSERT INTO anime_source_check_history (id, checked_at, payload)
+      VALUES (
+        ${crypto.randomUUID()},
+        ${check.checkedAt},
+        ${JSON.stringify({ results: check.results, error: check.error ?? null })}
+      )
+    `;
+    await sql`
+      DELETE FROM anime_source_check_history
+      WHERE checked_at < NOW() - INTERVAL '7 days'
+    `;
   } catch {
     // Hasil tetap tersimpan di memori proses ini.
   }
@@ -113,4 +130,26 @@ export async function getLastSourceCheck(): Promise<LastSourceCheck | null> {
 export function resetLastSourceCheck(): void {
   last = null;
   hydratePromise = null;
+}
+
+/** Riwayat cek sumber, terbaru dulu. Dipakai halaman admin untuk melihat tren. */
+export async function getSourceCheckHistory(limit = 48): Promise<LastSourceCheck[]> {
+  if (!isNeonConfigured()) return [];
+  try {
+    const sql = getNeonSql();
+    await ensureAnimeHubTables(sql);
+    const rows = (await sql`
+      SELECT checked_at, payload FROM anime_source_check_history
+      ORDER BY checked_at DESC
+      LIMIT ${Math.max(1, Math.min(limit, 500))}
+    `) as Array<Record<string, unknown>>;
+    const out: LastSourceCheck[] = [];
+    for (const row of rows) {
+      const parsed = parseLastCheck(row.payload, row.checked_at);
+      if (parsed) out.push(parsed);
+    }
+    return out;
+  } catch {
+    return [];
+  }
 }

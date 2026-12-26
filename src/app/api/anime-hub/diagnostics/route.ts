@@ -5,7 +5,7 @@ import { checkAdminStatus } from "@/lib/admin-auth";
 import { getRateLimitBackendName } from "@/lib/rate-limit";
 import { listSourceHealth } from "@/lib/anime-stream/source-health";
 import { listMatchFailures } from "@/lib/anime-stream/match-failures";
-import { getLastSourceCheck } from "@/lib/anime-stream/source-checks";
+import { getLastSourceCheck, getSourceCheckHistory } from "@/lib/anime-stream/source-checks";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +77,8 @@ export async function GET() {
     }
   }
 
+  const sourceCheckHistory = await getSourceCheckHistory(48);
+
   return NextResponse.json(
     {
       checkedAt: new Date().toISOString(),
@@ -91,6 +93,7 @@ export async function GET() {
       errors24h,
       streamSources: listSourceHealth(),
       lastSourceCheck: await getLastSourceCheck(),
+      sourceCheckHistory,
       matchFailures: listMatchFailures().slice(0, 20),
     },
     { headers: { "Cache-Control": "no-store" } }

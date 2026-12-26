@@ -39,6 +39,8 @@ async function probeSource(id: string, name: string, url: string): Promise<Sourc
     });
     const latencyMs = Date.now() - startedAt;
     const ok = response.status < 500 && response.status !== 429;
+    // 401/403/451: host hidup, tetapi embed menolak. Bukan "bisa dipakai".
+    const blocked = [401, 403, 451].includes(response.status);
     const location = response.headers.get("location");
     let redirectTo: string | undefined;
     let hostChanged: boolean | undefined;
@@ -51,7 +53,7 @@ async function probeSource(id: string, name: string, url: string): Promise<Sourc
         // Location tidak valid: biarkan kosong.
       }
     }
-    return { id, name, url, ok, status: response.status, latencyMs, redirectTo, hostChanged };
+    return { id, name, url, ok, status: response.status, latencyMs, redirectTo, hostChanged, ...(blocked ? { blocked } : {}) };
   } catch (error) {
     const latencyMs = Date.now() - startedAt;
     const aborted = error instanceof Error && error.name === "AbortError";
