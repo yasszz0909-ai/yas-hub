@@ -55,7 +55,6 @@ const TAP_MESSAGES = ["Hai~", "Apa?", "Hmm?", "Hehe~"];
 const CHATTER_MESSAGES = [
   "Coba jelajahi MiniApp lain, yuk!",
   "Jangan lupa istirahat~",
-  "Ada anime baru di AnimeHub!",
   "Ketuk dua kali aku untuk kejutan~",
   "Geser aku ke mana saja!",
 ];
@@ -67,13 +66,6 @@ function getContextualChatter(pathname: string): readonly string[] {
       "Atur tampilan sesuai selera, ya~",
       "Ukuran maskot bisa diubah di sini!",
       "Coba gaya lain, siapa tahu cocok~",
-    ];
-  }
-  if (pathname.includes("/apps/anime-hub")) {
-    return [
-      "Tekan putar dan nikmati episodenya~",
-      "Kalau server macet, coba server lain ya.",
-      "Jangan lupa lanjutkan tontonan!" ,
     ];
   }
   if (pathname.startsWith("/favorit")) {

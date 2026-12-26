@@ -31,7 +31,7 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Periksa ukuran bundel AnimeHub
+      - name: Periksa ukuran bundel
         run: node scripts/check-bundle-size.mjs
         env:
           BUNDLE_LIMIT_MB: "20"

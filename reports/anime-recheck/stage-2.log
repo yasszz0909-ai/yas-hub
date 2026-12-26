@@ -1,2 +1,0 @@
-2026-12-25T12:03:49.822Z start stage=2 catalog=reports/anime-recheck/catalog.json pending=0 concurrency=1
-2026-12-25T12:03:49.828Z DONE {"ok":1000,"no-stream":0,"no-match":0,"error":0,"skipped":0}

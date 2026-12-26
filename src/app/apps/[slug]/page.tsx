@@ -25,37 +25,6 @@ export async function generateMetadata({
     }
   }
 
-  const query = await searchParams
-  const titleParam = typeof query.t === "string" ? query.t.trim() : ""
-  const isWatch = slug === "anime-hub" && query.view === "watch"
-
-  if (isWatch) {
-    const title = titleParam
-      ? `${titleParam} — Tonton di AnimeHub`
-      : "Tonton Anime di AnimeHub"
-    const description = titleParam
-      ? `Streaming ${titleParam} sub Indo di AnimeHub Yas-Hub. Pilih server, kualitas, dan lanjutkan dari episode terakhir.`
-      : "Streaming anime sub Indo di AnimeHub Yas-Hub dengan banyak sumber dan pemutar cepat."
-    const ogImage = `/api/og/anime?title=${encodeURIComponent(titleParam || "AnimeHub")}`
-    return {
-      title,
-      description,
-      openGraph: {
-        title,
-        description,
-        type: "video.other",
-        siteName: "Yas-Hub",
-        images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
-      },
-      twitter: {
-        card: "summary_large_image",
-        title,
-        description,
-        images: [ogImage],
-      },
-    }
-  }
-
   return {
     title: app.name,
     description: app.description,
@@ -119,8 +88,6 @@ export default async function MiniAppPage({
     )
   }
 
-  const isAnimeHub = app.slug === "anime-hub"
-
   return (
     <MiniAppShell
       title={app.name}
@@ -129,16 +96,12 @@ export default async function MiniAppPage({
       version={app.version}
       backHref="/apps"
       backLabel="Mini-App"
-      wide={isAnimeHub}
-      hideHeader={isAnimeHub}
     >
-      {!isAnimeHub && (
-        <MiniAppControls
-          miniAppId={app.id}
-          miniAppName={app.name}
-          latestVersion={app.version}
-        />
-      )}
+      <MiniAppControls
+        miniAppId={app.id}
+        miniAppName={app.name}
+        latestVersion={app.version}
+      />
       {miniAppElement}
       <PermissionGate
         miniAppId={app.id}

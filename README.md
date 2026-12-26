@@ -29,8 +29,6 @@ NEXT_PUBLIC_SENTRY_DSN=
 SENTRY_DSN=
 # Opsional: wajibkan Upstash di produksi (gagal cepat bila kosong)
 RATE_LIMIT_REQUIRE_UPSTASH=1
-# Opsional: rahasia untuk penjadwal cek kesehatan sumber AnimeHub
-CRON_SECRET=
 ```
 
 > Tanpa konfigurasi Supabase, katalog publik tetap berjalan dengan fallback statis yang aman.
@@ -54,26 +52,13 @@ Satu sumber kebenaran: berkas berurutan di `supabase/migrations/`. Jalankan seca
 13. `supabase/migrations/20261218_013_monitoring_errors.sql`
 14. `supabase/migrations/20261219_014_feedback_bug_reports_story_reports.sql`
 15. `supabase/migrations/20261221_015_stories_neon.sql`
-16. `supabase/migrations/20261225_016_anime_hub_user_data.sql`
-17. `supabase/migrations/20261225_017_anime_hub_library_source.sql`
-18. `supabase/migrations/20261225_018_favorites_table.sql`
+16. `supabase/migrations/20261225_018_favorites_table.sql`
+17. `supabase/migrations/20261226_019_drop_anime_hub.sql`
 
 Catatan:
 
-- Migrasi `016` dan `017` untuk AnimeHub. Urutan pemasangan: `017` dulu, baru deploy build baru, karena build baru menulis kolom `source_provider`, `status`, dan `episodes_watched`.
 - Berkas SQL lepas sudah dipindah ke `supabase/archive/` (`security-final.sql`, `yashub-all-in-one.sql`, `security-hardening-phase-3-1.sql`, dan seterusnya) dan berstatus **arsip**. Jangan dijalankan bersama migrasi berurutan karena isinya tumpang tindih.
-- Setelah semua migrasi, jalankan `supabase/archive/verify-anime-hub-user-data.sql` untuk memeriksa tabel dan aturan data pengguna.
 - `schema_migrations` mencatat migrasi yang terpasang. Periksa dengan `select * from schema_migrations order by version;`.
-
-## AnimeHub: Cek Sumber dan Uji Pemutaran
-
-- Cek kesehatan sumber bisa dijalankan dari `/admin/kesehatan` (tombol "Cek sumber sekarang").
-- Cek berjalan sendiri setiap 30 menit lewat GitHub Actions: `.github/workflows/anime-source-health.yml`. GitHub memanggil `GET /api/anime-hub/source-health/check` dengan header `Authorization: Bearer <CRON_SECRET>`. Isi dua secret repo (Settings → Secrets and variables → Actions): `SITE_URL` (mis. `https://situs-anda.com`) dan `CRON_SECRET` (sama dengan nilai di server).
-- Vercel Cron tidak dipakai karena paket Hobby hanya mengizinkan jadwal sekali sehari.
-- Penjadwal lain juga bisa memakai `GET /api/anime-hub/source-health/check` dengan header `Authorization: Bearer <CRON_SECRET>`.
-- Hasil cek terakhir, termasuk host tujuan dan kegagalan, disimpan di tabel `anime_source_checks` dan ditampilkan di `/admin/kesehatan`.
-- Cek ini hanya menguji host sumber, bukan pemutaran video. Pemutaran nyata diuji manual dengan daftar di `docs/UJI_PEMUTARAN_20_JUDUL.md`.
-- Koreksi judul manual sudah dihapus. Pencocokan judul sepenuhnya otomatis dan memakai bentuk baku musim (`S2` = `Season 2` = `2nd Season`).
 
 ## Skrip Pengembangan & Validasi
 
