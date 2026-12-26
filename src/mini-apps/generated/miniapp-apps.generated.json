@@ -13,7 +13,12 @@
     "authRequired": false,
     "entryPoint": "anime-hub",
     "wrapper": "./MiniAppWrapper",
-    "tags": ["anime", "streaming", "sub-indo", "katalog"],
+    "tags": [
+      "anime",
+      "streaming",
+      "sub-indo",
+      "katalog"
+    ],
     "permissions": [],
     "compatibility": {
       "minPlatformVersion": "1.0.0"

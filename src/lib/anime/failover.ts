@@ -285,7 +285,7 @@ export async function searchAnimeFallbackWithMonitoring(
       if (result) {
         status = "ok";
         await recordSourceCheck(
-          source.id,
+          source.id as AnimeStreamingSourceId,
           "search",
           normalizedTitle,
           status,
@@ -303,7 +303,7 @@ export async function searchAnimeFallbackWithMonitoring(
 
       status = "empty";
       await recordSourceCheck(
-        source.id,
+        source.id as AnimeStreamingSourceId,
         "search",
         normalizedTitle,
         status,
@@ -312,7 +312,7 @@ export async function searchAnimeFallbackWithMonitoring(
     } catch {
       const responseTimeMs = Date.now() - sourceStart;
       await recordSourceCheck(
-        source.id,
+        source.id as AnimeStreamingSourceId,
         "search",
         normalizedTitle,
         status,

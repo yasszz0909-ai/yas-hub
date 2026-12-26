@@ -58,7 +58,7 @@ export const YOUTUBE_OFFICIAL_CHANNELS: readonly YoutubeOfficialChannel[] = Obje
  * Sumber streaming non-YouTube publik (prioritas streaming 2 / cadangan).
  * Semua bersifat non-resmi, tanpa jaminan uptime.
  */
-export const ANIME_STREAMING_SOURCES: readonly AnimeStreamingSource[] = Object.freeze([
+export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
   {
     id: 'sankavollereii',
     name: 'SankaVollereii',
@@ -129,7 +129,8 @@ export const ANIME_STREAMING_SOURCES: readonly AnimeStreamingSource[] = Object.f
     targetsSubIndo: false,
     notes: 'Mayoritas bahasa Inggris, host gratis sering dimatikan',
   },
-]).sort((a, b) => a.priority - b.priority);
+];
+// Sumber sudah diurutkan berdasarkan prioritas (1 = tertinggi) dalam deklarasi di atas.
 
 /**
  * Batas waktu total mencoba semua sumber streaming (milidetik).

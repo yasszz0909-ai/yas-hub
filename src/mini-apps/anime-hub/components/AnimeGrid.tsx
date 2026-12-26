@@ -1,5 +1,7 @@
 "use client";
 
+import AnimeCard from "./AnimeCard";
+
 interface AnimeGridProps {
   items: Array<{
     malId: number;

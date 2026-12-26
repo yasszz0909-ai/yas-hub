@@ -5,19 +5,20 @@ import { getCatalogDetailFromCache } from "@/lib/anime/catalog";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { malId: string } }
+  { params }: { params: Promise<{ malId: string }> }
 ) {
   const rateLimited = await enforceRateLimit(request, ANALYTICS_RATE_LIMIT);
   if (rateLimited) return rateLimited;
 
-  const malId = Number(params.malId);
+  const { malId } = await params;
+  const id = Number(malId);
 
-  if (!malId || malId <= 0) {
+  if (!id || id <= 0) {
     return NextResponse.json({ error: "mal_id tidak valid" }, { status: 400 });
   }
 
   try {
-    const result = await getCatalogDetailFromCache(malId);
+    const result = await getCatalogDetailFromCache(id);
 
     if (!result.schemaReady) {
       return NextResponse.json(

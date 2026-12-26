@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { fetchWithTimeout } from "@/lib/anime/client-fetch";
+import type { AnimeCatalogItem } from "./types";
 import MiniAppShell from "@/mini-apps/shell/MiniAppShell";
 import SearchBar from "./components/SearchBar";
 import AnimeGrid from "./components/AnimeGrid";
@@ -114,7 +115,16 @@ export default function AnimeHub() {
       );
       if (!streamRes.ok) throw new Error("Gagal memuat sumber stream");
       const streamData = await streamRes.json();
-      const stream = streamData.data as Record<string, unknown> | undefined;
+      const stream = streamData.data as {
+        type?: string;
+        videoId?: string;
+        playlistId?: string;
+        channel?: string;
+        sourceId?: string;
+        sourceTitle?: string;
+        sourceSlug?: string;
+        matchedViaNormalizedTitle?: boolean;
+      } | undefined;
 
       // Ambil detail katalog
       const detailRes = await fetchWithTimeout(`/api/anime/catalog/${malId}`, {
@@ -122,7 +132,7 @@ export default function AnimeHub() {
       });
       if (!detailRes.ok) throw new Error("Gagal memuat detail anime");
       const detailData = await detailRes.json();
-      const catalog = detailData.data as Record<string, unknown> | undefined;
+      const catalog = detailData.data as AnimeCatalogItem | undefined;
 
       setDetail({
         malId,
@@ -132,7 +142,7 @@ export default function AnimeHub() {
         score: catalog?.score,
         episodes: catalog?.episodes,
         status: catalog?.status,
-        streamType: stream?.type ?? "unavailable",
+        streamType: (stream?.type as "youtube" | "fallback" | "unavailable" | "checking") ?? "unavailable",
         videoId: stream?.videoId,
         playlistId: stream?.playlistId,
         channel: stream?.channel,

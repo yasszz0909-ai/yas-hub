@@ -22,20 +22,21 @@ export interface StreamResult {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { malId: string } }
+  { params }: { params: Promise<{ malId: string }> }
 ) {
   const rateLimited = await enforceRateLimit(request, ANALYTICS_RATE_LIMIT);
   if (rateLimited) return rateLimited;
 
-  const malId = Number(params.malId);
+  const { malId } = await params;
+  const id = Number(malId);
 
-  if (!malId || malId <= 0) {
+  if (!id || id <= 0) {
     return NextResponse.json({ error: "mal_id tidak valid" }, { status: 400 });
   }
 
   try {
     // Langkah 1: Cek pemetaan YouTube resmi (Lapisan 2)
-    const youtubeResult = await getYoutubeMappingByMalId(malId);
+    const youtubeResult = await getYoutubeMappingByMalId(id);
 
     if (!youtubeResult.schemaReady) {
       return NextResponse.json(
@@ -68,7 +69,6 @@ export async function GET(
     }
 
     // Langkah 2: Tidak ada di YouTube resmi → failover non-YouTube (Lapisan 3)
-    // Ambil judul dari query parameter untuk pencarian fallback
     const { searchParams } = new URL(request.url);
     const title = searchParams.get("title") || "";
 
