@@ -17,6 +17,7 @@ import {
   seasonSignature,
   titleMarkerSignature,
 } from "./resolver";
+import { canPlay } from "./match-gate";
 import { findSourceById, resolveSourceBaseUrl } from "./sources-config";
 
 const INDEX_TTL_MS = 6 * 60 * 60 * 1000;
@@ -368,6 +369,9 @@ export function matchExactSourceTitles(
   for (const entry of index.entries) {
     if (!queries.has(entry.title)) continue;
     if (requiredTitles && !isTitleCompatibleTitles(requiredTitles, entry.rawTitle)) continue;
+    // Gerbang judul tunggal: exact match tetap harus lolos kind/musim.
+    const gateTitle = requiredTitles?.[0] ?? titles[0];
+    if (gateTitle && !canPlay({ queryTitle: gateTitle, sourceTitle: entry.rawTitle }).allowed) continue;
     const current = bestBySource.get(entry.source);
     if (!current) {
       bestBySource.set(entry.source, {

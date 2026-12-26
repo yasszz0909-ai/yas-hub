@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkAdminStatus } from "@/lib/admin-auth";
-import { getEnabledSources, resolveSourceBaseUrl } from "@/lib/anime-stream/sources-config";
+import { getEnabledSources, resolveSourceBaseUrl, buildEmbedUrlFromTemplate } from "@/lib/anime-stream/sources-config";
 import {
   hydrateSourceHealth,
   listSourceHealth,
@@ -39,6 +39,8 @@ async function probeSource(id: string, name: string, url: string): Promise<Sourc
     });
     const latencyMs = Date.now() - startedAt;
     const ok = response.status < 500 && response.status !== 429;
+    // 401/403/451: host hidup, tetapi embed menolak. Bukan "bisa dipakai".
+    const blocked = [401, 403, 451].includes(response.status);
     const location = response.headers.get("location");
     let redirectTo: string | undefined;
     let hostChanged: boolean | undefined;
@@ -51,7 +53,7 @@ async function probeSource(id: string, name: string, url: string): Promise<Sourc
         // Location tidak valid: biarkan kosong.
       }
     }
-    return { id, name, url, ok, status: response.status, latencyMs, redirectTo, hostChanged };
+    return { id, name, url, ok, status: response.status, latencyMs, redirectTo, hostChanged, ...(blocked ? { blocked } : {}) };
   } catch (error) {
     const latencyMs = Date.now() - startedAt;
     const aborted = error instanceof Error && error.name === "AbortError";
@@ -69,15 +71,37 @@ async function probeSource(id: string, name: string, url: string): Promise<Sourc
   }
 }
 
+async function probeEmbed(source: { id: string; embedPath?: { anilist: string; mal?: string } }, baseUrl: string): Promise<{ embedUrl?: string; embedStatus?: "ok" | "blocked" | "down" }> {
+  const template = source.embedPath?.anilist;
+  if (!template) return {};
+  const embedUrl = buildEmbedUrlFromTemplate(template, baseUrl, { id: 21, episode: 1, sub: "sub" });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  try {
+    const res = await fetch(embedUrl, { method: "GET", redirect: "manual", cache: "no-store", signal: controller.signal, headers: { "User-Agent": "YasHub-AnimeHub-HealthCheck/1.0" } });
+    const blocked = [401, 403, 451].includes(res.status);
+    const status: "ok" | "blocked" | "down" =
+      res.status >= 200 && res.status < 400 ? "ok" : blocked ? "blocked" : "down";
+    return { embedUrl, embedStatus: status };
+  } catch {
+    return { embedUrl, embedStatus: "down" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function runChecks(): Promise<SourceProbeResult[]> {
   await hydrateSourceHealth();
   const sources = getEnabledSources().filter((source) => Boolean(source.baseUrl));
   const results = await Promise.all(
     sources.map(async (source) => {
-      const result = await probeSource(source.id, source.name, resolveSourceBaseUrl(source));
+      const baseUrl = resolveSourceBaseUrl(source);
+      const result = await probeSource(source.id, source.name, baseUrl);
+      const embed = await probeEmbed(source, baseUrl);
+      const merged = { ...result, ...embed };
       if (result.ok) recordSourceSuccess(source.name);
       else recordSourceFailure(source.name, result.error ?? `HTTP ${result.status ?? 0}`);
-      return result;
+      return merged;
     })
   );
   return results;

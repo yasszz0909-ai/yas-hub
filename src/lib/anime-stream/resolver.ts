@@ -24,7 +24,13 @@ import type {
   StreamType,
 } from "./types";
 import { VERIFIED_SOURCE_MAP } from "./verified-sources";
-import { normalizeSeasonMarker } from "./title-normalizer";
+import {
+  normalizeSeasonMarker,
+  normalizeTitleKey,
+  titleSimilarity as scoreTitleSimilarity,
+} from "./title-normalizer";
+import { canPlay } from "./match-gate";
+import { getBlockedSources } from "./source-blocks";
 import { queuedFetch } from "./request-queue";
 import { RuleBasedAdapter } from "./rule-adapter";
 import {
@@ -63,6 +69,7 @@ import {
   isSourceDisabled,
   recordSourceFailure,
   recordSourceSuccess,
+  probeStream,
 } from "./source-health";
 import { normalizeSubtitles } from "./subtitles";
 
@@ -140,53 +147,15 @@ function inferServerGroup(label?: string): string | undefined {
   return first || undefined;
 }
 
-/** Normalisasi judul untuk pencocokan: huruf kecil, hanya a-z dan 0-9. */
-export function normalizeTitle(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
+/**
+ * Normalisasi judul untuk pencocokan: huruf kecil, aksen dibuang, hanya a-z
+ * dan 0-9. Contoh: "Übel Blatt" menjadi "ubel blatt".
+ * Logikanya ada di title-normalizer agar bisa diuji tanpa memuat resolver.
+ */
+export const normalizeTitle = normalizeTitleKey;
 
-function bigrams(value: string): Map<string, number> {
-  const map = new Map<string, number>();
-  for (let i = 0; i < value.length - 1; i++) {
-    const key = value.slice(i, i + 2);
-    map.set(key, (map.get(key) ?? 0) + 1);
-  }
-  return map;
-}
-
-/** Dice coefficient atas bigram, 0..1. Ringan dan cukup akurat untuk judul. */
-function titleSimilarity(a: string, b: string): number {
-  const na = normalizeTitle(a);
-  const nb = normalizeTitle(b);
-  if (!na || !nb) return 0;
-  if (na === nb) return 1;
-  // Tolak pasangan yang tidak memiliki token kata yang sama (mencegah false positive).
-  const STOP = new Set(["no", "the", "of", "to", "and", "a", "an", "in", "on", "for", "is", "wa", "ga", "ni", "wo"]);
-  const wordsA = na.split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w));
-  const wordsB = nb.split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w));
-  if (wordsA.length > 0 && wordsB.length > 0) {
-    const setB = new Set(wordsB);
-    if (!wordsA.some((w) => setB.has(w))) return 0;
-  }
-  if (na.length < 2 || nb.length < 2) return na === nb ? 1 : 0;
-  const ba = bigrams(na);
-  const bb = bigrams(nb);
-  let overlap = 0;
-  let totalA = 0;
-  let totalB = 0;
-  for (const count of ba.values()) totalA += count;
-  for (const [key, count] of bb) {
-    totalB += count;
-    overlap += Math.min(ba.get(key) ?? 0, count);
-  }
-  const dice = (2 * overlap) / (totalA + totalB);
-  // Bonus bila salah satu judul memuat judul lainnya secara utuh.
-  const containment = na.includes(nb) || nb.includes(na) ? 0.1 : 0;
-  return Math.min(1, dice * 0.9 + containment);
-}
+/** Skor kemiripan judul (0..1). Diekspor untuk pemakaian lain dan pengujian. */
+export const titleSimilarity = scoreTitleSimilarity;
 
 interface SearchResult {
   id: string;
@@ -219,6 +188,9 @@ export function seasonSignature(normalized: string): string {
   if (/\bfinal season\b/.test(normalized)) return "final";
   const roman = normalized.match(/\b(ii|iii|iv|v|vi|vii|viii|ix|x)$/);
   if (roman) return `season:${ROMAN_SEASON[roman[1]]}`;
+  // Sumber sering menulis musim sebagai "s2" di akhir judul.
+  const shortSeason = normalized.match(/\bs(\d{1,2})$/);
+  if (shortSeason) return `season:${shortSeason[1]}`;
   // Angka 1-2 digit di akhir bisa jadi nomor musim/bagian; 4 digit (tahun) diabaikan.
   const trailing = normalized.match(/\b(\d{1,2})$/);
   if (trailing) return `num:${trailing[1]}`;
@@ -316,10 +288,14 @@ function pickBestMatch(
       );
       const resultSig = seasonSignature(normalizeTitle(result.title));
       // Judul dengan musim/bagian berbeda adalah anime yang berbeda.
-  // Jika salah satu tidak memiliki penanda musim, penalti lebih ringan.
-  if (querySig !== resultSig) {
-    score *= querySig === "" || resultSig === "" ? 0.8 : 0.3;
-  }
+      // Tanpa penanda musim dianggap musim 1, jadi "X" dan "X s1" tetap cocok.
+      // Jika salah satu tidak memiliki penanda musim, penalti lebih ringan.
+      const seasonOneMismatch =
+        (querySig === "" && resultSig === "season:1") ||
+        (resultSig === "" && querySig === "season:1");
+      if (querySig !== resultSig && !seasonOneMismatch) {
+        score *= querySig === "" || resultSig === "" ? 0.8 : 0.3;
+      }
       if (!best || score > best.score) {
         best = { score, result, query };
       }
@@ -2289,7 +2265,12 @@ function isSourceEpisodeCountCompatible(
   const expected = expectedEpisodes && expectedEpisodes > 0 ? expectedEpisodes : undefined;
   const normalizedFormat = (format ?? "").trim().toUpperCase();
   if (normalizedFormat === "MOVIE" || expected === 1) return actualCount <= 1;
-  if (expected) return actualCount <= expected + Math.max(5, Math.ceil(expected * 0.5));
+  if (expected) {
+    const tolerance = Math.max(5, Math.ceil(expected * 0.4));
+    const lower = Math.max(1, expected - tolerance);
+    const upper = expected + tolerance;
+    return actualCount >= lower && actualCount <= upper;
+  }
   return true;
 }
 
@@ -2337,6 +2318,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
   // Muat telemetri sumber dari database agar status nonaktif tetap berlaku
   // setelah proses restart. Dibungkus batas waktu agar tidak menahan request.
   await withTimeout(hydrateSourceHealth(), 1500);
+  const blockedSources = (await withTimeout(getBlockedSources(options.animeId ?? 0), 1500)) ?? new Set<string>();
 
   function queryVariants(value: string): string[] {
     const variants = new Set<string>();
@@ -2392,12 +2374,15 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     const url = parts[1];
     // Judul yang disimpulkan dari slug URL sumber, untuk validasi kecocokan.
     const sourceTitle = (parts[2] && parts[2].trim()) || titleFromVerifiedUrl(url);
+    // Keputusan lewat gerbang judul tunggal (match-gate), bukan skor sendiri.
     let verifiedScore = 0;
     if (sourceTitle) {
-      const best = pickBestMatch(scoringTitles, [{ id: url, title: sourceTitle }]);
-      verifiedScore = best ? best.score : 0;
+      for (const query of scoringTitles) {
+        const decision = canPlay({ queryTitle: query, sourceTitle });
+        if (decision.score > verifiedScore) verifiedScore = decision.score;
+      }
     }
-    if (adapter && verifiedScore >= VERIFIED_MATCH_SCORE) {
+    if (adapter && verifiedScore >= VERIFIED_MATCH_SCORE && !blockedSources.has(adapter.name)) {
       verifiedPlan = { adapter, url, sourceTitle, score: verifiedScore };
     }
   }
@@ -2417,10 +2402,23 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
       if (!targetEpisode) return null;
       const streams = await adapter.resolveStreams(targetEpisode.url);
       if (streams.length === 0) return null;
+      // Uji stream sebelum tayang; buang kandidat yang mati. Bila semua mati,
+      // tetap kembalikan semula agar tidak memperburuk "tidak tersedia".
+      const probeResults = await Promise.all(
+        streams.map(async (candidate) => {
+          if (candidate.type === "embed" || candidate.type === "youtube") return candidate;
+          const ok = await probeStream(candidate.url);
+          return ok ? candidate : null;
+        })
+      );
+      const probed = probeResults.filter(
+        (item): item is StreamCandidate => item !== null
+      );
+      const finalStreams = probed.length > 0 ? probed : streams;
       recordSourceSuccess(adapter.name);
       return {
         source: adapter.name,
-        candidates: streams,
+        candidates: finalStreams,
         matchedTitle,
         matchScore,
         episodes: episodes.map((e) => e.episode),
@@ -2452,6 +2450,8 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
         isTitleCandidateCompatible(safeTitles, result.title)
     );
     if (!match) return null;
+    // Keputusan lewat gerbang judul tunggal.
+    if (!canPlay({ queryTitle: options.title, sourceTitle: match.title }).allowed) return null;
     // Validasi judul: sumber berbasis pencarian wajib cocok >= 0.9 (exact = 1).
     return resolveViaAdapter(adapter, match.id, match.title, 1);
   };
@@ -2470,6 +2470,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
 
   for (const adapter of adapters) {
     if (isSourceDisabled(adapter.name)) continue;
+    if (blockedSources.has(adapter.name)) continue;
     const sourceConfig = findConfigForAdapter(adapter);
     const strategy = sourceConfig?.match ?? "search";
     let task: Promise<CollectedSource | null> | null = null;
@@ -2731,6 +2732,7 @@ export async function resolveAnimeStream(options: ResolverOptions): Promise<Stre
     matchedTitle,
     matchScore,
     source: sourceName,
+    sourceCount: new Set(neutralCandidates.map((candidate) => candidate.serverGroup)).size,
   };
 
   // Jangan cache hasil kosong: error sumber bisa sementara, pengguna bisa coba lagi.

@@ -11,6 +11,15 @@ export async function ensureAnimeHubTables(sql: any): Promise<void> {
     );
   `;
 
+  // Riwayat cek sumber untuk tren 7 hari. Dibuat otomatis, tanpa migrasi.
+  await sql`
+    CREATE TABLE IF NOT EXISTS anime_source_check_history (
+      id TEXT PRIMARY KEY,
+      checked_at TIMESTAMPTZ DEFAULT NOW(),
+      payload JSONB
+    );
+  `;
+
   await sql`
     CREATE TABLE IF NOT EXISTS anime_source_reports (
       id TEXT PRIMARY KEY,
@@ -56,6 +65,27 @@ export async function ensureAnimeHubTables(sql: any): Promise<void> {
       last_success_at TIMESTAMPTZ,
       last_failure_at TIMESTAMPTZ,
       updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS anime_stream_probe (
+      url TEXT PRIMARY KEY,
+      ok BOOLEAN NOT NULL,
+      checked_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS anime_source_blocks (
+      anime_id INTEGER NOT NULL,
+      source TEXT NOT NULL,
+      reason TEXT,
+      hits INTEGER NOT NULL DEFAULT 1,
+      until_at TIMESTAMPTZ NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      updated_at TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (anime_id, source)
     );
   `;
 }

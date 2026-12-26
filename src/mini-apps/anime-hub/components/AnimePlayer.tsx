@@ -1268,7 +1268,7 @@ const AnimePlayer = forwardRef<AnimePlayerHandle, AnimePlayerProps>(function Ani
             </p>
             <p className="max-w-md text-xs leading-relaxed text-slate-400">
               {errorMessage ||
-                "Belum ada server streaming yang bisa diputar untuk judul atau episode ini. Coba lagi nanti atau pilih judul lain."}
+                "Belum ada server streaming yang bisa diputar untuk judul atau episode ini. Tekan “Coba Lagi” untuk mencoba ulang, atau pilih judul lain."}
             </p>
             <button
               type="button"

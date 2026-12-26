@@ -59,6 +59,124 @@ export function seasonTitleVariants(title: string): string[] {
   return out;
 }
 
+/**
+ * Kata tambahan yang sering ditempel sumber pada judul, mis. "houseki no kuni tv"
+ * atau "... bd sub". Kata ini tidak membedakan anime, jadi dibuang sebelum
+ * skor dihitung.
+ */
+export const SOURCE_QUALIFIER_TOKENS: ReadonlySet<string> = new Set([
+  "tv",
+  "movie",
+  "film",
+  "bd",
+  "bluray",
+  "blu",
+  "sub",
+  "subs",
+  "dub",
+  "indo",
+  "indonesia",
+  "batch",
+  "ova",
+  "ona",
+  "special",
+  "spesial",
+  "complete",
+  "lengkap",
+  "uncensored",
+  "uncen",
+]);
+
+/**
+ * Kata yang menunjukkan jenis karya (film, OVA, special). Bila hanya satu
+ * judul yang punya kata ini, pasangan itu serial vs film dan skornya dibatasi
+ * di bawah ambang 0,9.
+ */
+export const KIND_QUALIFIER_TOKENS: ReadonlySet<string> = new Set([
+  "movie",
+  "film",
+  "ova",
+  "ona",
+  "special",
+  "spesial",
+]);
+
+/** Skor maksimum bila jenis karyanya berbeda (serial vs film/OVA/special). */
+export const KIND_MISMATCH_MAX_SCORE = 0.6;
+
+export function hasKindQualifier(value: string): boolean {
+  return value.split(" ").some((token) => KIND_QUALIFIER_TOKENS.has(token));
+}
+
+/**
+ * Buang kata tambahan sumber dari judul yang sudah dinormalisasi.
+ * Hasil kosong dikembalikan ke bentuk awal supaya judul tidak hilang.
+ */
+export function stripSourceQualifiers(value: string): {
+  text: string;
+  removed: boolean;
+} {
+  const tokens = value.split(" ").filter(Boolean);
+  const kept = tokens.filter((token) => !SOURCE_QUALIFIER_TOKENS.has(token));
+  if (!kept.length) return { text: value, removed: false };
+  return { text: kept.join(" "), removed: kept.length !== tokens.length };
+}
+
+function bigramCounts(value: string): Map<string, number> {
+  const map = new Map<string, number>();
+  for (let i = 0; i < value.length - 1; i++) {
+    const key = value.slice(i, i + 2);
+    map.set(key, (map.get(key) ?? 0) + 1);
+  }
+  return map;
+}
+
+/**
+ * Skor kemiripan judul (0..1) memakai Dice coefficient atas bigram.
+ * Kata tambahan sumber (tv, bd sub) dibuang lebih dulu. Bila hanya satu judul
+ * yang punya kata itu, skor dikali 0.95. Bila kata yang berbeda menunjukkan
+ * jenis karya (movie, film, ova, special), skor dibatasi 0.6 supaya serial dan
+ * filmnya tidak lolos ambang 0.9.
+ */
+export function titleSimilarity(a: string, b: string): number {
+  const rawA = normalizeTitleKey(a);
+  const rawB = normalizeTitleKey(b);
+  if (!rawA || !rawB) return 0;
+  const strippedA = stripSourceQualifiers(rawA);
+  const strippedB = stripSourceQualifiers(rawB);
+  const na = strippedA.text;
+  const nb = strippedB.text;
+  const qualifierFactor = strippedA.removed === strippedB.removed ? 1 : 0.95;
+  const kindMismatch = hasKindQualifier(rawA) !== hasKindQualifier(rawB);
+  const cap = (score: number) =>
+    kindMismatch ? Math.min(score, KIND_MISMATCH_MAX_SCORE) : score;
+  if (!na || !nb) return 0;
+  if (na === nb) return cap(qualifierFactor);
+  // Tolak pasangan yang tidak memiliki token kata yang sama (mencegah false positive).
+  const STOP = new Set(["no", "the", "of", "to", "and", "a", "an", "in", "on", "for", "is", "wa", "ga", "ni", "wo"]);
+  const wordsA = na.split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w));
+  const wordsB = nb.split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w));
+  if (wordsA.length > 0 && wordsB.length > 0) {
+    const setB = new Set(wordsB);
+    if (!wordsA.some((w) => setB.has(w))) return 0;
+  }
+  if (na.length < 2 || nb.length < 2) return na === nb ? 1 : 0;
+  const ba = bigramCounts(na);
+  const bb = bigramCounts(nb);
+  let overlap = 0;
+  let totalA = 0;
+  let totalB = 0;
+  for (const count of ba.values()) totalA += count;
+  for (const [key, count] of bb) {
+    totalB += count;
+    overlap += Math.min(ba.get(key) ?? 0, count);
+  }
+  const dice = (2 * overlap) / (totalA + totalB);
+  // Bonus bila salah satu judul memuat judul lainnya secara utuh.
+  const containment = na.includes(nb) || nb.includes(na) ? 0.1 : 0;
+  return cap(Math.min(1, (dice * 0.9 + containment) * qualifierFactor));
+}
+
 /** Normalisasi dasar: huruf kecil, hanya a-z dan 0-9, spasi tunggal. */
 export function normalizeTitleKey(value: string): string {
   return value

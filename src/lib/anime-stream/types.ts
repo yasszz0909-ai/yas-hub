@@ -44,6 +44,8 @@ export interface StreamResolverResult {
   matchScore?: number;
   /** Nama adapter/sumber yang berhasil. */
   source?: string;
+  /** Jumlah sumber berbeda yang memberi kandidat valid untuk episode ini. */
+  sourceCount?: number;
 }
 
 export interface StreamAdapter {

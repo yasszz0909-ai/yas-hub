@@ -164,6 +164,7 @@ async function processItem(a, ip) {
     matchedTitle = data.matchedTitle || "";
     matchScore = typeof data.matchScore === "number" ? data.matchScore : 0;
     source = data.source || "";
+    const sourceCount = typeof data.sourceCount === "number" ? data.sourceCount : 0;
     firstStreamUrl = srcs.length > 0 ? String(srcs[0].url || "").slice(0, 120) : "";
     if (srcs.length > 0 && firstStreamUrl) status = "ok";
     else if (source || matchedTitle) { status = "no-stream"; reason = "respons tanpa stream"; }
@@ -175,7 +176,7 @@ async function processItem(a, ip) {
   const durationMs = Date.now() - t0;
   const item = {
     animeId: a.animeId, malId: a.malId, title: a.title, episode: 1, format: a.format,
-    status, source, matchedTitle, matchScore, streamCount, streamTypes, episodeCount,
+    status, source, sourceCount, matchedTitle, matchScore, streamCount, streamTypes, episodeCount,
     firstStreamUrl, httpStatus, durationMs, reason,
   };
   items.push(item);

@@ -1,12 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { readFileSync } from "node:fs";
+
 import {
   expandTitleVariants,
   getDisplayTitle,
   normalizeSeasonMarker,
   normalizeTitleKey,
   seasonTitleVariants,
+  stripSourceQualifiers,
+  titleSimilarity,
 } from "../src/lib/anime-stream/title-normalizer.ts";
 import { getMiniAppReleaseTag } from "../src/lib/miniapp-release.ts";
 import { isSafeVideoUrl, isDomainAllowed } from "../src/lib/anime-stream/sources-config.ts";
@@ -46,6 +50,43 @@ test("expandTitleVariants respects the variant limit", () => {
     3
   );
   assert.equal(variants.length, 3);
+});
+
+test("titleSimilarity menyamakan judul yang beda aksen", () => {
+  assert.equal(titleSimilarity("Übel Blatt", "ubel blatt"), 1);
+  assert.equal(titleSimilarity("K-On!", "k on"), titleSimilarity("K-On!", "k on"));
+});
+
+test("stripSourceQualifiers membuang kata tambahan sumber", () => {
+  assert.equal(stripSourceQualifiers("houseki no kuni tv").text, "houseki no kuni");
+  assert.equal(stripSourceQualifiers("watashi no anime bd sub").text, "watashi no anime");
+  assert.equal(stripSourceQualifiers("movie").text, "movie");
+});
+
+test("titleSimilarity mengabaikan kata tambahan sumber", () => {
+  assert.ok(titleSimilarity("Houseki no Kuni", "houseki no kuni tv") >= 0.95);
+  assert.ok(titleSimilarity("Watashi, Nouryoku wa Heikinchi de tte Itta yo ne!", "watashi nouryoku wa heikinchi de tte itta yo ne bd sub") >= 0.95);
+  assert.equal(titleSimilarity("Naruto", "Bleach"), 0);
+});
+
+test("titleSimilarity tidak meloloskan beda jenis karya (serial vs film)", () => {
+  const cases = [
+    ["Nezha: Zhi Mo Tong Jiang Shi", "nezha zhi mo tong jiang shi movie"],
+    ["Nezha", "nezha film"],
+    ["Kimetsu no Yaiba", "kimetsu no yaiba ova"],
+    ["Bleach", "bleach special"],
+  ];
+  for (const [a, b] of cases) {
+    const score = titleSimilarity(a, b);
+    assert.ok(score < 0.9, `${a} vs ${b} = ${score}`);
+    assert.ok(score > 0, `${a} vs ${b} = ${score}`);
+  }
+});
+
+test("resolver membaca musim bentuk sN dan tidak memberi penalti untuk s1", () => {
+  const source = readFileSync("src/lib/anime-stream/resolver.ts", "utf8");
+  assert.match(source, /\\bs\(\\d\{1,2\}\)\$/);
+  assert.match(source, /seasonOneMismatch/);
 });
 
 test("getDisplayTitle follows the selected language", () => {

@@ -68,12 +68,16 @@ jobs:
           const results = Array.isArray(data.results) ? data.results : [];
           const failed = results.filter((row) => !row.ok);
           const moved = results.filter((row) => row.hostChanged);
+          const blocked = results.filter((row) => row.blocked);
           for (const row of failed) {
             console.log(`::warning::Sumber ${row.name} gagal: ${row.error ?? "HTTP " + row.status}`);
           }
           for (const row of moved) {
             console.log(`::warning::Sumber ${row.name} pindah host ke ${row.redirectTo}`);
           }
+          for (const row of blocked) {
+            console.log(`::warning::Sumber ${row.name} diblokir embed (HTTP ${row.status}); host hidup tetapi pemutar tidak bisa dipakai.`);
+          }
           if (data.error) console.log(`::error::${data.error}`);
-          console.log(`Sumber diperiksa: ${results.length}, gagal: ${failed.length}, pindah host: ${moved.length}`);
+          console.log(`Sumber diperiksa: ${results.length}, gagal: ${failed.length}, pindah host: ${moved.length}, diblokir: ${blocked.length}`);
           ' "$file"
