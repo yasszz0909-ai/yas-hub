@@ -10,115 +10,38 @@
 -- =============================================================================
 -- 1. Tabel katalog metadata anime
 -- =============================================================================
-create table if not exists public.anime_hub_catalog (
-  id uuid default gen_random_uuid() primary key
+do $$
+begin
+  if exists (
+    select 1 from information_schema.tables
+    where table_schema = 'public' and table_name = 'anime_hub_catalog'
+  ) then
+    drop table if exists public.anime_hub_catalog cascade;
+  end if;
+end $$;
+
+create table public.anime_hub_catalog (
+  id uuid default gen_random_uuid() primary key,
+  mal_id integer not null unique check (mal_id > 0),
+  title_romaji text not null default '',
+  title_english text,
+  title_indonesian text,
+  title_normalized text,
+  synopsis text,
+  episodes integer,
+  status text,
+  season text,
+  year integer,
+  score numeric(3,2),
+  poster_url text,
+  poster_url_small text,
+  poster_url_large text,
+  genres text[],
+  studios text[],
+  source text not null default 'jikan',
+  fetched_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null
 );
-
-alter table public.anime_hub_catalog
-  add column if not exists mal_id integer;
-
-alter table public.anime_hub_catalog
-  add column if not exists title_romaji text;
-
-alter table public.anime_hub_catalog
-  add column if not exists title_english text;
-
-alter table public.anime_hub_catalog
-  add column if not exists title_indonesian text;
-
-alter table public.anime_hub_catalog
-  add column if not exists title_normalized text;
-
-alter table public.anime_hub_catalog
-  add column if not exists synopsis text;
-
-alter table public.anime_hub_catalog
-  add column if not exists episodes integer;
-
-alter table public.anime_hub_catalog
-  add column if not exists status text;
-
-alter table public.anime_hub_catalog
-  add column if not exists season text;
-
-alter table public.anime_hub_catalog
-  add column if not exists year integer;
-
-alter table public.anime_hub_catalog
-  add column if not exists score numeric(3,2);
-
-alter table public.anime_hub_catalog
-  add column if not exists poster_url text;
-
-alter table public.anime_hub_catalog
-  add column if not exists poster_url_small text;
-
-alter table public.anime_hub_catalog
-  add column if not exists poster_url_large text;
-
-alter table public.anime_hub_catalog
-  add column if not exists genres text[];
-
-alter table public.anime_hub_catalog
-  add column if not exists studios text[];
-
-alter table public.anime_hub_catalog
-  add column if not exists source text default 'jikan';
-
-alter table public.anime_hub_catalog
-  add column if not exists fetched_at timestamp with time zone default now();
-
-alter table public.anime_hub_catalog
-  add column if not exists updated_at timestamp with time zone default now();
-
--- Set nilai default untuk baris yang sudah ada (jika ada)
-update public.anime_hub_catalog
-  set mal_id = 0
-  where mal_id is null;
-
-update public.anime_hub_catalog
-  set title_romaji = ''
-  where title_romaji is null;
-
-update public.anime_hub_catalog
-  set source = 'jikan'
-  where source is null;
-
--- Terapkan NOT NULL setelah data diisi
-alter table public.anime_hub_catalog
-  alter column mal_id set not null;
-
-alter table public.anime_hub_catalog
-  alter column title_romaji set not null;
-
-alter table public.anime_hub_catalog
-  alter column source set not null;
-
--- Constraint unique pada mal_id
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.anime_hub_catalog'::regclass
-      and conname = 'anime_hub_catalog_mal_id_key'
-  ) then
-    alter table public.anime_hub_catalog
-      add constraint anime_hub_catalog_mal_id_key unique (mal_id);
-  end if;
-end $$;
-
--- Constraint check mal_id > 0
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.anime_hub_catalog'::regclass
-      and conname = 'anime_hub_catalog_mal_id_check'
-  ) then
-    alter table public.anime_hub_catalog
-      add constraint anime_hub_catalog_mal_id_check check (mal_id > 0);
-  end if;
-end $$;
 
 alter table public.anime_hub_catalog enable row level security;
 alter table public.anime_hub_catalog force row level security;
@@ -139,7 +62,17 @@ create index if not exists idx_anime_hub_catalog_source on public.anime_hub_cata
 -- =============================================================================
 -- 2. Tabel pemetaan YouTube resmi (Muse Indonesia, Ani-One Indonesia)
 -- =============================================================================
-create table if not exists public.anime_youtube_mapping (
+do $$
+begin
+  if exists (
+    select 1 from information_schema.tables
+    where table_schema = 'public' and table_name = 'anime_youtube_mapping'
+  ) then
+    drop table if exists public.anime_youtube_mapping cascade;
+  end if;
+end $$;
+
+create table public.anime_youtube_mapping (
   id uuid default gen_random_uuid() primary key,
   catalog_id uuid not null references public.anime_hub_catalog(id) on delete cascade,
   mal_id integer not null,
@@ -148,7 +81,8 @@ create table if not exists public.anime_youtube_mapping (
   video_id text,
   episode_number integer,
   is_official boolean default true,
-  verified_at timestamp with time zone default now()
+  verified_at timestamp with time zone default now() not null,
+  unique (catalog_id, channel, episode_number)
 );
 
 alter table public.anime_youtube_mapping enable row level security;
@@ -170,7 +104,17 @@ create index if not exists idx_anime_youtube_mapping_channel on public.anime_you
 -- =============================================================================
 -- 3. Tabel pemetaan sumber streaming non-YouTube (cadangan)
 -- =============================================================================
-create table if not exists public.anime_streaming_source_mapping (
+do $$
+begin
+  if exists (
+    select 1 from information_schema.tables
+    where table_schema = 'public' and table_name = 'anime_streaming_source_mapping'
+  ) then
+    drop table if exists public.anime_streaming_source_mapping cascade;
+  end if;
+end $$;
+
+create table public.anime_streaming_source_mapping (
   id uuid default gen_random_uuid() primary key,
   catalog_id uuid not null references public.anime_hub_catalog(id) on delete cascade,
   mal_id integer not null,
@@ -178,7 +122,8 @@ create table if not exists public.anime_streaming_source_mapping (
   source_title text not null,
   source_slug text not null,
   episode_number integer,
-  checked_at timestamp with time zone default now()
+  checked_at timestamp with time zone default now() not null,
+  unique (catalog_id, source_id, episode_number)
 );
 
 alter table public.anime_streaming_source_mapping enable row level security;
@@ -200,14 +145,24 @@ create index if not exists idx_anime_streaming_source_mapping_source on public.a
 -- =============================================================================
 -- 4. Tabel pemantauan ketersediaan sumber streaming
 -- =============================================================================
-create table if not exists public.anime_source_check (
+do $$
+begin
+  if exists (
+    select 1 from information_schema.tables
+    where table_schema = 'public' and table_name = 'anime_source_check'
+  ) then
+    drop table if exists public.anime_source_check cascade;
+  end if;
+end $$;
+
+create table public.anime_source_check (
   id uuid default gen_random_uuid() primary key,
   source_id text not null,
   check_type text not null check (check_type in ('search','detail','episode')),
   query text not null,
   status text not null check (status in ('ok','empty','timeout','error')),
   response_time_ms integer,
-  checked_at timestamp with time zone default now()
+  checked_at timestamp with time zone default now() not null
 );
 
 alter table public.anime_source_check enable row level security;
@@ -227,14 +182,25 @@ create index if not exists idx_anime_source_check_source on public.anime_source_
 -- =============================================================================
 -- 5. Tabel watchlist anime (hanya untuk pengguna login)
 -- =============================================================================
-create table if not exists public.anime_hub_watchlist (
+do $$
+begin
+  if exists (
+    select 1 from information_schema.tables
+    where table_schema = 'public' and table_name = 'anime_hub_watchlist'
+  ) then
+    drop table if exists public.anime_hub_watchlist cascade;
+  end if;
+end $$;
+
+create table public.anime_hub_watchlist (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users(id) on delete cascade not null,
   mal_id integer not null,
   status text default 'watching' check (status in ('watching','completed','dropped','plan_to_watch')),
   current_episode integer default 0 check (current_episode >= 0),
-  created_at timestamp with time zone default now(),
-  updated_at timestamp with time zone default now()
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null,
+  unique (user_id, mal_id)
 );
 
 alter table public.anime_hub_watchlist enable row level security;
