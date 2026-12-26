@@ -113,8 +113,7 @@ Stream Resolver
 - Sumber B (Tubi, RetroCrush, dll.) tidak di-embed; hanya katalog metadata.
 - Internet Archive lisensi tidak dapat dipercaya tanpa verifikasi manual.
 - AniList/Kitsu bisa rate-limit; perlu cache.
-- Target streaming di app: 1.000 judul (global, dengan gating region).
-- Target streaming sub indo: ~450-700 judul (Muse Indonesia + Ani-One Indonesia).
+- Target streaming di app: ~450-700 judul, semuanya sub indo.
 - Target katalog metadata: 2.000 judul.
 
 ## 7. Yang tidak dilakukan
@@ -127,8 +126,8 @@ Stream Resolver
 
 - Mini-app AnimeHub muncul di registry.
 - Metadata tampil untuk minimal 2.000 judul (dari anime-offline-database/AniList, disaring TV series, diurut popularitas).
-- Minimal 1.000 judul dapat diputar dari sumber legal (YouTube resmi + Commons/Archive), dengan gating region.
-- Sub indo: ~450-700 judul (Muse Indonesia + Ani-One Indonesia).
+- Minimal 450 judul dapat diputar, semuanya sub indo (Muse Indonesia + Ani-One Indonesia).
+- Katalog metadata: 2.000 judul.
 - Sisanya menampilkan pesan jujur "tidak tersedia".
 - Atribusi lisensi tampil untuk setiap video yang di-embed.
 - Tes dan build lulus.
