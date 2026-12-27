@@ -5,7 +5,6 @@ Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [K
 ## [Unreleased]
 
 ### Added
-- **AnimeHub 2.0**: pustaka awan dengan impor bookmark/riwayat lokal (`/apps/anime-hub/pustaka`), rekomendasi personal, saran pencarian, filter musim/tahun, ulasan komunitas dengan proteksi teks eksplisit, notifikasi episode (cron + preferensi MiniApp), telemetri interaksi, dan resolver cadangan yang mencoba seluruh mapping positif sebelum failover live. Migrasi `20261231_024_anime_library_community.sql`.
 - **3 Core MiniApps baru** (in-house, pemrosesan 100% lokal di browser):
   - **JSON Formatter** (`/apps/json-formatter`): pretty print (2/4/tab), minify, validasi dengan baris/kolom error, sort keys, contoh JSON, salin, dan unduh `.json` (batas 500 KB).
   - **Regex Tester** (`/apps/regex-tester`): dukungan flag `g/i/m/s/u`, preset, sorotan hasil, capture groups, deteksi quantifier bersarang, batas input, serta isolasi **Web Worker dengan timeout 350ms** untuk perlindungan ReDoS.
@@ -24,6 +23,9 @@ Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [K
 - **Appearance Studio** diselaraskan menjadi tepat **5 gaya UI**: `modern`, `glass`, `minimal`, `bento`, dan `gradient`, lengkap dengan migrasi otomatis preferensi lama (`aurora` → `gradient`, `solid` → `modern`) di `config.ts` maupun skrip bootstrap inline di `src/app/layout.tsx`.
 - **Dynamic Registry Cache Isolation**: Cache bersama hanya menyimpan row publik `availability_status = 'active'` dari stateless anon client; lookup `/apps/[slug]` kini uncached dan request-scoped.
 - **Weather MiniApp**: Tetap dipertahankan sebagai `planned` / `coming-soon` (**DEFERRED**) hingga keputusan lisensi API cuaca komersial/attribution ditetapkan.
+
+### Removed
+- **AnimeHub dihapus menyeluruh** dari kode, route, MiniApp, tes, dokumentasi, dan database. Migrasi `20270101_027_drop_animehub.sql` siap dijalankan sekali untuk menghapus seluruh tabel `anime_*`. Pembangunan ulang akan dimulai dari nol tanpa YouTube.
 
 ### Security
 - Memisahkan helper `server-only` untuk `SUPABASE_SERVICE_ROLE_KEY`.

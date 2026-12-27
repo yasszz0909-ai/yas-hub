@@ -1,12 +1,1 @@
-{
-  "crons": [
-    {
-      "path": "/api/cron/anime",
-      "schedule": "0 3 * * *"
-    },
-    {
-      "path": "/api/cron/anime/playable",
-      "schedule": "30 3 * * *"
-    }
-  ]
-}
+{}

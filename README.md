@@ -53,28 +53,11 @@ Satu sumber kebenaran: berkas berurutan di `supabase/migrations/`. Jalankan seca
 14. `supabase/migrations/20261219_014_feedback_bug_reports_story_reports.sql`
 15. `supabase/migrations/20261221_015_stories_neon.sql`
 16. `supabase/migrations/20261225_018_favorites_table.sql`
-17. `supabase/migrations/20261226_019_drop_anime_hub.sql` (historische — JANGAN dijalankan ulang; menghapus tabel AnimeHub)
-18. `supabase/migrations/20261227_020_anime_hub.sql` (tabel AnimeHub + RLS)
-19. `supabase/migrations/20261228_021_anime_streaming_mapping_hardening.sql` (unique key mapping, status/match_score, indeks trigram)
-20. `supabase/migrations/20261229_022_anime_hub_public_read.sql` (SELECT anon untuk katalog, mapping YouTube, mapping cadangan)
-21. `supabase/migrations/20261230_023_anime_youtube_sync.sql` (kolom sinkron YouTube + tabel kandidat tinjauan admin)
+17. `supabase/migrations/20270101_027_drop_animehub.sql` (satu kali; hapus database AnimeHub lama)
+
+> AnimeHub lama sudah dihapus menyeluruh dari kode dan database. Jalankan migrasi 027 satu kali jika database lama masih menyimpan tabel `anime_*`. Jangan menjalankan migrasi AnimeHub lama; migrasi tersebut sudah dihapus dari repositori.
 
 > Jalankan migrasi **sebelum** deploy fitur yang bergantung padanya. Jangan edit migrasi yang sudah dijalankan di produksi; buat migrasi bernomor lanjut.
-
-## AnimeHub (operasional)
-
-- Katalog: seed hingga 5.000 judul lewat `/admin/anime` (tombol *Seed hingga 5.000 judul*) atau `POST /api/admin/anime/seed` (`action: "seed"`, provider `anilist`/`jikan`). Job idempoten (`upsert` per `mal_id`) dan melanjutkan dari nomor halaman.
-- Resolver: `POST /api/admin/anime/seed` (`action: "resolve"`, kursor `mal_id`, batch 6 judul) mengisi `anime_streaming_source_mapping` (status `resolved`/`unavailable`/`ambiguous`).
-- YouTube resmi: `POST /api/admin/anime/youtube-sync` (`channel: "muse_id" | "ani_one_id"`) memakai `playlistItems.list` unggahan kanal (hemat kuota, tanpa `search.list`). Butuh `YOUTUBE_API_KEY`.
-- Kesehatan sumber: `/admin/anime` menampilkan uptime/latensi 24 jam & 7 hari dari `anime_source_check`; sumber merah otomatis dilewati failover.
-- Cron harian: `vercel.json` memanggil `/api/cron/anime` (butuh `CRON_SECRET`) — refresh judul tayang, resolver batch kecil, bersihkan negative cache kedaluwarsa, dan kirim notifikasi episode baru.
-- Pustaka awan: `/apps/anime-hub/pustaka` menyimpan status, progres, skor, dan favorit; riwayat/bookmark lokal dapat diimpor tanpa menimpa data awan.
-- Rekomendasi: `/api/anime/recommendations` memakai genre dari judul yang selesai, difavoritkan, atau diberi skor; pengguna anonim mendapat judul populer.
-- Ulasan: `/api/anime/reviews` mendukung satu ulasan per pengguna per judul, rating 1-10, spoiler, dan penyaring konten eksplisit.
-- Notifikasi episode: cron memeriksa judul berstatus Sedang Ditonton, mencatat deduplikasi di `anime_episode_notification`, dan menghormati `notification_preferences.mini_app_enabled`.
-- Telemetri: `/api/anime/events` mencatat interaksi produk tanpa teks pencarian mentah.
-- Badge "Bisa Ditonton" hanya untuk judul dengan mapping terverifikasi (`status = resolved`). Rasio bisa-ditonton dilaporkan per sumber, bukan dijanjikan 100%.
-- Migrasi 2.0: `supabase/migrations/20261231_024_anime_library_community.sql`.
 
 Catatan:
 

@@ -3,83 +3,33 @@
   "id": "anime-hub",
   "slug": "anime-hub",
   "name": "AnimeHub",
-  "description": "Katalog anime, pustaka pribadi, rekomendasi, ulasan, dan pemutar streaming sub Indo dengan arsitektur hybrid 3 lapisan.",
+  "description": "Streaming anime Sub Indo dengan katalog ongoing, tamat, dan segera tayang. Episode hanya tampil setelah seluruh metadata dan pemutarannya terverifikasi.",
   "category": "Entertainment",
   "implementationStatus": "implemented",
-  "defaultAvailabilityStatus": "active",
-  "version": "2.0.0",
+  "defaultAvailabilityStatus": "hidden",
+  "version": "1.0.0",
   "icon": "🎬",
   "authRequired": false,
   "entryPoint": "anime-hub",
   "wrapper": "./MiniAppWrapper",
-  "tags": ["anime", "streaming", "sub-indo", "katalog"],
+  "tags": ["anime", "sub indo", "streaming", "ongoing", "katalog"],
   "permissions": [],
   "compatibility": {
     "minPlatformVersion": "1.0.0"
   },
   "changelog": [
     {
-      "version": "2.0.0",
-      "date": "2026-12-27",
-      "summary": "AnimeHub 2.0 menghadirkan pustaka awan, rekomendasi personal, pencarian pintar, ulasan komunitas yang aman, notifikasi episode, telemetri, dan resolver cadangan yang lebih tahan gagal.",
-      "changes": [
-        "Pustaka awan dengan status tontonan, progres episode, skor, favorit, dan impor riwayat/bookmark lokal.",
-        "Rekomendasi personal berdasarkan genre dari judul yang selesai, difavoritkan, atau diberi skor.",
-        "Saran judul langsung saat mencari serta filter musim dan tahun.",
-        "Ulasan komunitas dengan rating 1-10, penanda spoiler, satu ulasan per pengguna per judul, dan penyaring konten eksplisit.",
-        "Notifikasi episode baru untuk judul berstatus Sedang Ditonton melalui cron dengan deduplikasi dan preferensi MiniApp.",
-        "Telemetri QA untuk pencarian, detail, tombol putar, pustaka, rekomendasi, dan ulasan tanpa menyimpan kata kunci mentah.",
-        "Resolver mencoba seluruh mapping positif, menandai URL episode usang, lalu melanjutkan failover live tanpa mengulang sumber yang sama."
-      ]
-    },
-    {
-      "version": "1.2.0",
-      "date": "2026-12-27",
-      "summary": "Desain ulang UI AnimeHub dengan navigasi internal, beranda sinematik, kartu poster-first, dan pengalaman pemutaran yang lebih fokus.",
-      "changes": [
-        "Navigasi internal AnimeHub untuk Beranda, Katalog, dan Jadwal dengan penanda halaman aktif.",
-        "Beranda baru dengan hero sorotan, rel koleksi yang lebih rapat, dan ajakan membuka jadwal.",
-        "Kartu anime poster-first dengan badge skor, status tayang, dan penanda ketersediaan tontonan.",
-        "Halaman katalog dengan panel filter baru, ringkasan hasil, dan tombol muat lebih banyak yang konsisten.",
-        "Halaman detail dengan backdrop sinematik, aksi tonton dan bookmark di area utama, serta panel informasi yang rapi.",
-        "Pemutar episode baru dengan pemilih sumber yang jelas, navigasi episode, dan panel daftar episode di samping.",
-        "Halaman jadwal dirapikan dengan tab hari yang lebih mudah dipindai dan kartu jadwal baru."
-      ]
-    },
-    {
-      "version": "1.1.0",
-      "date": "2026-12-26",
-      "summary": "Halaman AnimeHub dirombak dengan beranda, katalog, jadwal, detail, dan pemutar episode terpisah.",
-      "changes": [
-        "Beranda dengan pilihan utama, lanjutkan menonton, sedang tayang, dan selesai.",
-        "Halaman katalog dengan pencarian, filter genre/status, urutan, dan muat lebih banyak.",
-        "Halaman jadwal tayang per hari.",
-        "Halaman detail dengan informasi anime, bookmark lokal, dan pemilih episode.",
-        "Halaman episode dengan pemutar YouTube resmi dan navigasi episode sebelum/berikutnya.",
-        "Riwayat tontonan, bookmark, dan progres episode disimpan di penyimpanan lokal browser.",
-        "Pola UI dan logika klien diadaptasi dari otakudesu-fe (MIT License, Copyright (c) 2023 Rizky Haksono)."
-      ]
-    },
-    {
       "version": "1.0.0",
       "date": "2026-12-27",
-      "summary": "Rilis perdana AnimeHub sebagai MiniApp Yas-Hub.",
+      "summary": "Rilis pilot AnimeHub v2 dengan katalog publik dan pemutar terverifikasi.",
       "changes": [
-        "Arsitektur hybrid 3 lapisan: katalog metadata, YouTube resmi, failover streaming non-YouTube.",
-        "5 sumber metadata publik: Jikan, AniList, Kitsu, Shikimori, Anime News Network.",
-        "YouTube resmi: Muse Indonesia, Ani-One Indonesia.",
-        "Failover streaming non-YouTube: SankaVollereii, Sansekai, Akuari, Anitop, Consumet.",
-        "Integrasi Supabase dengan RLS untuk katalog, pemetaan YouTube, dan watchlist."
+        "Katalog publik dengan filter ongoing, tamat, dan segera tayang.",
+        "Pemutar memakai proxy internal; URL sumber tidak ditampilkan ke pengguna.",
+        "Poster dan stream hanya tersedia untuk judul yang lolos gerbang publikasi."
       ]
     }
   ],
-  "sourceAttribution": {
-    "type": "open-source",
-    "name": "otakudesu-fe",
-    "license": "MIT",
-    "url": "https://github.com/rizkyhaksono/otakudesu-fe"
-  },
   "author": "Yas-Hub Team",
   "createdAt": "2026-12-27T00:00:00Z",
-  "updatedAt": "2026-12-27T13:45:00Z"
+  "updatedAt": "2026-12-27T00:00:00Z"
 }

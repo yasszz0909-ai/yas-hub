@@ -152,30 +152,6 @@
 | **Status** | **IN-HOUSE** |
 | **Alasan** | Implementasi internal Yas-Hub, bukan source pihak ketiga. Tidak perlu evaluasi lisensi eksternal. Tidak diubah pada tahap ini. |
 
----
-
-### 2.8 AnimeHub — otakudesu-fe (APPROVED — adaptasi UI terbatas)
-
-| Field | Nilai |
-|-------|-------|
-| Nama MiniApp | AnimeHub |
-| Nama repositori | otakudesu-fe (versi 3.0.0) |
-| URL repositori | https://github.com/rizkyhaksono/otakudesu-fe |
-| Lisensi | MIT (terverifikasi berkas `LICENSE`, copyright 2023 Rizky Haksono) |
-| Teknologi | Next.js 16.5.3, React 19.3.1, Tailwind CSS v4, TypeScript, Bun |
-| Aktivitas pemeliharaan | Aktif — push terakhir 2026-12-23, 23 bintang, 10 fork |
-| Dependensi otakudesu-fe | radix-ui, sonner, vaul, cmdk, embla-carousel, hls.js, disqus-react, @vercel/analytics, class-variance-authority, tailwind-merge, server-only, lucide-react, next-themes |
-| Dependensi yang ditambahkan ke Yas-Hub | Tidak ada — hanya adaptasi komponen dengan React, Tailwind v4, dan `lucide-react` yang sudah ada |
-| Kebutuhan layanan eksternal | Tidak ada layanan baru. Tidak memakai backend `otakudesu-be` dan tidak memakai server otakudesu-fe. Semua data tetap dari arsitektur AnimeHub (Jikan/AniList/Shikimori, YouTube resmi, sumber cadangan) dan Supabase |
-| Risiko keamanan dan privasi | Sedang — kode sumber memakai `API_BASE_URL` server-only dan token internal ke backend terpisah; bagian itu **tidak** diambil. Tidak ada analytics, komentar, atau data pengguna yang dikirim ke pihak ketiga. Atribusi sumber tidak ditampilkan di UI sesuai `YASHUB_ANIMEHUB_POLICY.md` |
-| Aktivitas | — |
-| Kompatibilitas MiniApp Shell / registry | Sedang — struktur halaman otakudesu-fe (home, katalog, jadwal, detail, episode) diadaptasi ke route `/apps/anime-hub/...` dan `MiniAppShell` Yas-Hub |
-| Biaya operasional | Rp0 |
-| **Status** | **APPROVED (UI/MIT, adaptasi terbatas)** |
-| **Alasan** | Lisensi MIT terverifikasi dan cocok untuk diadaptasi. Persetujuan dibatasi pada pola UI/UX dan logika sisi klien: daftar anime, filter, jadwal, detail, pemilih episode, pemutar, riwayat/bookmark lokal. **Dikecualikan:** tabel unduhan (MP4/MKV/batch), backend `otakudesu-be`, Bun, dan seluruh dependensi baru. AnimeHub tetap ada dan dibangun ulang di tempat yang sama (`/apps/anime-hub`) |
-
----
-
 ## 3. Tabel prioritas rekomendasi
 
 | Prioritas | MiniApp | Kandidat | Status | Alasan singkat |

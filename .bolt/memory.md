@@ -2,8 +2,8 @@
 
 ## Status
 
-- AnimeHub lama sudah dihapus seluruhnya pada 26 Des 2026. Pengguna akan membuat ulang dari awal.
-- Belum ada keputusan desain untuk AnimeHub baru. Jangan memakai ulang catatan, data, atau kode AnimeHub lama.
+- AnimeHub lama sudah dihapus seluruhnya dari kode dan repositori pada 27 Des 2026; database perlu dijalankan migrasi `20270101_027_drop_animehub.sql` satu kali.
+- AnimeHub baru akan dibangun dari nol dengan sumber streaming lama tanpa YouTube. Jangan memakai ulang kode atau data AnimeHub lama; desain baru belum ditetapkan.
 
 ## Project
 
