@@ -1,4 +1,5 @@
 import type { SourceSection } from "./adapter";
+import { VERIFICATION_TIMEOUT_MS } from "./config";
 import {
   countUnsyncedAnime,
   markAnimeDetailFailure,
@@ -75,6 +76,23 @@ export async function syncNextAnime(): Promise<SyncAnimeResult | null> {
   }
 }
 
+async function withVerificationTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Waktu verifikasi stream habis")),
+          VERIFICATION_TIMEOUT_MS
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export async function verifyOneEpisode(options: {
   includeVerifiedDue?: boolean;
   animeId?: string;
@@ -84,7 +102,9 @@ export async function verifyOneEpisode(options: {
 
   const adapter = getOtakudesuAdapter();
   try {
-    const resolution = await adapter.resolveEpisodeStream(episode.source_url);
+    const resolution = await withVerificationTimeout(
+      adapter.resolveEpisodeStream(episode.source_url)
+    );
     await markEpisodeVerified(episode, {
       server: resolution.server,
       quality: resolution.quality,
