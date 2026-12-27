@@ -8,6 +8,7 @@
 export const STREAMING_SOURCE_BASE_URLS = Object.freeze({
   sankavollereii: "",
   sansekai: "https://api.sansekai.my.id",
+  oploverz: "https://wajik-anime-api.vercel.app",
   akuari: "",
   anitop: "",
   consumet: "",

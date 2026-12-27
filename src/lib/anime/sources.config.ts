@@ -39,6 +39,8 @@ export interface AnimeStreamingSource {
   isUnofficial: boolean;
   targetsSubIndo: boolean;
   notes: string;
+  /** Parser khusus bila bentuk respons sumber berbeda dari adapter generik. */
+  adapter?: "generic" | "oploverz";
 }
 
 export interface YoutubeOfficialChannel {
@@ -132,6 +134,21 @@ export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
     notes: 'Target utama streaming sub Indo tanpa self-host',
   },
   {
+    id: 'oploverz',
+    name: 'Oploverz',
+    baseUrl: STREAMING_SOURCE_BASE_URLS.oploverz,
+    searchEndpoint: '/oploverz/search?q=:query',
+    detailEndpoint: '/oploverz/anime/:query',
+    episodeEndpoint: '/oploverz/episode/:query',
+    priority: 1,
+    timeoutMs: 4500,
+    retryCount: 1,
+    isUnofficial: true,
+    targetsSubIndo: true,
+    adapter: 'oploverz',
+    notes: 'Cadangan sub Indo lewat Wajik Anime API; parser episode khusus',
+  },
+  {
     id: 'sansekai',
     name: 'Sansekai API',
     baseUrl: STREAMING_SOURCE_BASE_URLS.sansekai,
@@ -143,7 +160,7 @@ export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
     retryCount: 1,
     isUnofficial: true,
     targetsSubIndo: true,
-    notes: 'Host publik, uptime tidak terjamin',
+    notes: 'Host publik, butuh API key, uptime tidak terjamin',
   },
   {
     id: 'akuari',

@@ -13,6 +13,13 @@ import {
   getConfiguredStreamingSources,
   type AnimeStreamingSource,
 } from "./sources.config";
+import { isAdultOrExplicitContent } from "./content-safety";
+import {
+  extractOploverzStreamingUrl,
+  parseOploverzEpisodes,
+  parseOploverzSearchResults,
+  selectOploverzEpisode,
+} from "./oploverz-adapter";
 import {
   TITLE_MATCH_THRESHOLD,
   normalizeTitle,
@@ -24,6 +31,7 @@ export { normalizeTitle };
 export type AnimeStreamingSourceId =
   | "sankavollereii"
   | "sansekai"
+  | "oploverz"
   | "akuari"
   | "anitop"
   | "consumet";
@@ -165,19 +173,35 @@ async function fetchSourceCandidates(
   const { json, outcome } = await fetchJsonWithTimeout(url, timeoutMs);
   if (outcome !== "ok") return { candidates: [], outcome };
 
-  const rows = extractArray(json);
-  const candidates: SourceCandidate[] = [];
-  for (const row of rows) {
-    const title = pickString(row, ["title", "title_romaji", "name", "judul", "title_en"]);
-    const slug = pickString(row, ["slug", "anime_slug", "url", "link", "endpoint", "id"]);
-    if (title && slug) {
-      candidates.push({
+  const rawCandidates: SourceCandidate[] = [];
+  if (source.adapter === "oploverz") {
+    for (const item of parseOploverzSearchResults(json)) {
+      rawCandidates.push({
         sourceId: source.id as AnimeStreamingSourceId,
-        title,
-        slug,
+        title: item.title,
+        slug: item.slug,
       });
     }
+  } else {
+    const rows = extractArray(json);
+    for (const row of rows) {
+      const title = pickString(row, ["title", "title_romaji", "name", "judul", "title_en"]);
+      const slug = pickString(row, ["slug", "anime_slug", "url", "link", "endpoint", "id"]);
+      if (title && slug) {
+        rawCandidates.push({
+          sourceId: source.id as AnimeStreamingSourceId,
+          title,
+          slug,
+        });
+      }
+    }
   }
+
+  // Sumber cadangan tidak membawa rating/genre yang lengkap. Tolak judul yang
+  // jelas dewasa sejak tahap kandidat sebelum sempat dipilih atau ditampilkan.
+  const candidates = rawCandidates.filter(
+    (candidate) => !isAdultOrExplicitContent({ title: candidate.title })
+  );
   return { candidates, outcome: candidates.length > 0 ? "ok" : "empty" };
 }
 
@@ -194,6 +218,48 @@ export async function searchSourceCandidates(
 }
 
 /**
+ * Alur episode Oploverz butuh dua langkah: detail anime untuk mendapatkan
+ * daftar episode, lalu halaman episode untuk mengambil URL streaming.
+ */
+async function getOploverzEpisodeFromSource(
+  source: AnimeStreamingSource,
+  slug: string,
+  episodeNumber: number
+): Promise<{ embedUrl: string | null; outcome: FetchOutcome }> {
+  const timeoutMs = source.timeoutMs || FAILOVER_PER_SOURCE_TIMEOUT_MS;
+  const detailUrl = buildSourceUrl(source, source.detailEndpoint, slug);
+  if (!detailUrl) return { embedUrl: null, outcome: "empty" };
+
+  const detail = await fetchJsonWithTimeout(detailUrl, timeoutMs);
+  if (detail.outcome !== "ok" || !detail.json) {
+    return { embedUrl: null, outcome: detail.outcome };
+  }
+
+  const episodes = parseOploverzEpisodes(detail.json);
+  const selected = selectOploverzEpisode(episodes, episodeNumber);
+  if (!selected) {
+    return { embedUrl: null, outcome: "empty" };
+  }
+  if (isAdultOrExplicitContent({ title: selected.title })) {
+    return { embedUrl: null, outcome: "empty" };
+  }
+
+  if (!source.episodeEndpoint) {
+    return { embedUrl: null, outcome: "empty" };
+  }
+  const episodeUrl = buildSourceUrl(source, source.episodeEndpoint, selected.slug);
+  if (!episodeUrl) return { embedUrl: null, outcome: "empty" };
+
+  const episode = await fetchJsonWithTimeout(episodeUrl, timeoutMs);
+  if (episode.outcome !== "ok" || !episode.json) {
+    return { embedUrl: null, outcome: episode.outcome };
+  }
+
+  const embedUrl = extractOploverzStreamingUrl(episode.json);
+  return { embedUrl, outcome: embedUrl ? "ok" : "empty" };
+}
+
+/**
  * Ambil embed episode dari suatu sumber (best-effort, untuk pengembangan parser).
  */
 export async function getEpisodeFromSource(
@@ -201,6 +267,10 @@ export async function getEpisodeFromSource(
   slug: string,
   episodeNumber: number
 ): Promise<{ embedUrl: string | null; outcome: FetchOutcome }> {
+  if (source.adapter === "oploverz") {
+    return getOploverzEpisodeFromSource(source, slug, episodeNumber);
+  }
+
   const endpoint = source.episodeEndpoint ?? source.detailEndpoint;
   const url = buildSourceUrl(source, endpoint, slug)?.replace(
     ":episode",

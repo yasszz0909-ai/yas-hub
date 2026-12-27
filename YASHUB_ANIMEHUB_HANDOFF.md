@@ -41,8 +41,11 @@ dokumen karena seed/resolver live belum dijalankan di lingkungan lokal (tidak ad
 
 ## Batasan yang diketahui
 
-- Parser respons `sansekai` (`searchSourceCandidates` / `getEpisodeFromSource`) bersifat toleran
-  dan **belum diverifikasi terhadap respons asli**; hanya Sansekai yang URL-nya terisi.
+- Oploverz melalui Wajik Anime API (`https://wajik-anime-api.vercel.app`) sudah diverifikasi untuk
+  alur `search -> detail -> episode -> streamingUrl`. Adapter khususnya ada di
+  `src/lib/anime/oploverz-adapter.ts`.
+- Sansekai sudah punya base URL dan endpoint dokumentasi membutuhkan API key. Parser generiknya
+  **belum diverifikasi terhadap respons berizin**; jangan diaktifkan sebelum key tersedia.
 - Embed playlist memakai `index=` hanya bila mapping tidak punya `video_id`; urutan playlist belum
   diverifikasi.
 - `PROXY_WORKER_URL` / `ALLOWED_HOSTS` / `ALLOWED_SUFFIXES` belum dipakai untuk embed cadangan.
