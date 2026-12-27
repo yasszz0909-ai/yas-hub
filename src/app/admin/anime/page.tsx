@@ -47,6 +47,33 @@ interface YoutubeChannelInfo {
   channelId: string;
 }
 
+interface PlayableCoverage {
+  schemaReady: boolean;
+  inventoryTotal: number;
+  inventorySources: number;
+  uniqueMappedTitles: number;
+  verifiedInventory: number;
+  verifiedUniqueTitles: number;
+  publishedTitles: number;
+  unplayablePublishedTitles: number;
+  totalVerifiedEpisodes: number;
+  failureReasons: Record<string, number>;
+  bySource: Array<{ sourceId: string; total: number; verified: number; failed: number }>;
+  error?: string;
+}
+
+interface PlayableBackfillResult {
+  processed: number;
+  verified: number;
+  unavailable: number;
+  unmatched: number;
+  ambiguous: number;
+  adult: number;
+  errors: number;
+  hasMore: boolean;
+  error?: string;
+}
+
 const LEVEL_LABEL: Record<HealthItem["level"], string> = {
   green: "Hijau",
   yellow: "Kuning",
@@ -79,6 +106,7 @@ export default function AdminAnimePage() {
   const [sources, setSources] = useState<SourceItem[]>([]);
   const [youtubeStats, setYoutubeStats] = useState<YoutubeStats | null>(null);
   const [youtubeChannels, setYoutubeChannels] = useState<YoutubeChannelInfo[]>([]);
+  const [playableCoverage, setPlayableCoverage] = useState<PlayableCoverage | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -90,9 +118,10 @@ export default function AdminAnimePage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [seedRes, ytRes] = await Promise.all([
+      const [seedRes, ytRes, playableRes] = await Promise.all([
         fetch("/api/admin/anime/seed", { cache: "no-store" }),
         fetch("/api/admin/anime/youtube-sync", { cache: "no-store" }),
+        fetch("/api/admin/anime/playable", { cache: "no-store" }),
       ]);
       if (seedRes.ok) {
         const payload = (await seedRes.json()) as {
@@ -113,6 +142,10 @@ export default function AdminAnimePage() {
         };
         setYoutubeStats(payload.stats);
         setYoutubeChannels(payload.channels ?? []);
+      }
+      if (playableRes.ok) {
+        const payload = (await playableRes.json()) as { report: PlayableCoverage };
+        setPlayableCoverage(payload.report);
       }
     } catch {
       setMessage("Tidak dapat terhubung ke endpoint admin AnimeHub.");
@@ -218,6 +251,84 @@ export default function AdminAnimePage() {
     }
   };
 
+  const runInventorySync = async () => {
+    setBusy("playable-sync");
+    setMessage("");
+    try {
+      const res = await fetch("/api/admin/anime/playable", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sync-inventory" }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        sync?: Array<{ sourceId: string; fetched: number; upserted: number; error?: string }>;
+        report?: PlayableCoverage;
+      };
+      if (payload.report) setPlayableCoverage(payload.report);
+      if (!res.ok || !payload.ok) {
+        setMessage(payload.error || "Sinkronisasi inventaris gagal.");
+        return;
+      }
+      const upserted = (payload.sync ?? []).reduce((total, item) => total + item.upserted, 0);
+      const failed = (payload.sync ?? []).filter((item) => item.error);
+      setMessage(
+        `Inventaris tersinkron: ${upserted} baris.${failed.length ? ` Gagal: ${failed.map((item) => item.sourceId).join(", ")}.` : ""}`
+      );
+    } catch {
+      setMessage("Kesalahan koneksi saat sinkronisasi inventaris.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runPlayableBackfill = async () => {
+    stopRef.current = false;
+    setBusy("playable-backfill");
+    setMessage("");
+    try {
+      for (let i = 1; i <= 300; i += 1) {
+        if (stopRef.current) {
+          setMessage("Backfill dihentikan. Kursor tetap tersimpan.");
+          break;
+        }
+        const res = await fetch("/api/admin/anime/playable", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "backfill", limit: 8 }),
+        });
+        const payload = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          result?: PlayableBackfillResult;
+          report?: PlayableCoverage;
+        };
+        if (payload.report) setPlayableCoverage(payload.report);
+        if (!res.ok || !payload.ok || !payload.result) {
+          setMessage(payload.error || payload.result?.error || "Backfill gagal.");
+          break;
+        }
+        const r = payload.result;
+        setMessage(
+          `Backfill batch ${i}: ${r.processed} diproses, ${r.verified} terverifikasi. ` +
+            `Total publik: ${payload.report?.publishedTitles ?? "?"}.`
+        );
+        if (!r.hasMore) {
+          setMessage(
+            `Backfill selesai. ${payload.report?.publishedTitles ?? 0} judul terverifikasi tayang.`
+          );
+          break;
+        }
+        await delay(600);
+      }
+    } catch {
+      setMessage("Kesalahan koneksi saat backfill.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const runYoutubeSync = async (channel: string) => {
     setBusy(`youtube:${channel}`);
     setMessage("");
@@ -316,6 +427,70 @@ export default function AdminAnimePage() {
           ))}
         </section>
       )}
+
+      <section className="space-y-3 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-5 shadow-[var(--yh-shadow-card)]">
+        <h3 className="inline-flex items-center gap-2 text-base font-semibold text-[var(--yh-text-primary)]">
+          <Play className="h-4 w-4" aria-hidden="true" />
+          Katalog Playable
+        </h3>
+        <p className="text-xs text-[var(--yh-text-muted)]">
+          Judul baru masuk katalog publik setelah episode terbukti bisa diputar. Backfill dapat
+          dihentikan; kursor tersimpan di server dan bisa dilanjutkan kapan saja.
+        </p>
+        {playableCoverage && (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: "Inventaris", value: String(playableCoverage.inventoryTotal) },
+              { label: "Mapping unik", value: String(playableCoverage.uniqueMappedTitles) },
+              { label: "Terverifikasi unik", value: String(playableCoverage.verifiedUniqueTitles) },
+              { label: "Tayang", value: String(playableCoverage.publishedTitles) },
+              { label: "Total episode", value: String(playableCoverage.totalVerifiedEpisodes) },
+              { label: "Bukti per inventaris", value: String(playableCoverage.verifiedInventory) },
+            ].map((card) => (
+              <div
+                key={card.label}
+                className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/40 p-3"
+              >
+                <p className="text-xs text-[var(--yh-text-muted)]">{card.label}</p>
+                <p className="mt-1 text-lg font-bold text-[var(--yh-text-primary)]">{card.value}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        {playableCoverage && playableCoverage.unplayablePublishedTitles > 0 && (
+          <p className="rounded-[var(--yh-radius-control)] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+            Ada {playableCoverage.unplayablePublishedTitles} judul tayang tanpa status terverifikasi.
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void runInventorySync()}
+            disabled={busy !== null}
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/50 px-4 py-2 text-sm font-medium text-[var(--yh-text-primary)] transition-colors hover:border-[var(--yh-accent)] disabled:opacity-50"
+          >
+            {busy === "playable-sync" ? "Sinkronisasi..." : "1. Sinkron Inventaris"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void runPlayableBackfill()}
+            disabled={busy !== null}
+            className="rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)] disabled:opacity-50"
+          >
+            {busy === "playable-backfill" ? "Backfill berjalan..." : "2. Backfill Otomatis"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              stopRef.current = true;
+            }}
+            disabled={busy !== "playable-backfill"}
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-text-primary)] disabled:opacity-50"
+          >
+            Berhenti
+          </button>
+        </div>
+      </section>
 
       <section className="space-y-3 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-5 shadow-[var(--yh-shadow-card)]">
         <h3 className="text-base font-semibold text-[var(--yh-text-primary)]">Seed & Resolver</h3>
