@@ -274,7 +274,12 @@ export default function AdminAnimePage() {
       const upserted = (payload.sync ?? []).reduce((total, item) => total + item.upserted, 0);
       const failed = (payload.sync ?? []).filter((item) => item.error);
       setMessage(
-        `Inventaris tersinkron: ${upserted} baris.${failed.length ? ` Gagal: ${failed.map((item) => item.sourceId).join(", ")}.` : ""}`
+        `Inventaris tersinkron: ${upserted} baris.` +
+          (failed.length
+            ? ` Gagal: ${failed
+                .map((item) => `${item.sourceId} (${(item.error ?? "unknown").slice(0, 120)})`)
+                .join("; ")}.`
+            : "")
       );
     } catch {
       setMessage("Kesalahan koneksi saat sinkronisasi inventaris.");
@@ -460,6 +465,11 @@ export default function AdminAnimePage() {
         {playableCoverage && playableCoverage.unplayablePublishedTitles > 0 && (
           <p className="rounded-[var(--yh-radius-control)] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
             Ada {playableCoverage.unplayablePublishedTitles} judul tayang tanpa status terverifikasi.
+          </p>
+        )}
+        {playableCoverage?.error && (
+          <p className="rounded-[var(--yh-radius-control)] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+            Laporan playable: {playableCoverage.error}
           </p>
         )}
         <div className="flex flex-wrap gap-2">
