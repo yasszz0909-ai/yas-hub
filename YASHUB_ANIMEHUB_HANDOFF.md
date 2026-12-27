@@ -27,7 +27,7 @@ dokumen karena seed/resolver live belum dijalankan di lingkungan lokal (tidak ad
 - `src/app/api/admin/anime/seed/route.ts`, `youtube-sync/route.ts`, `src/app/admin/anime/page.tsx`
 - `src/app/api/cron/anime/route.ts`, `vercel.json`
 - `supabase/migrations/20261227_020_anime_hub.sql` .. `20261230_023_anime_youtube_sync.sql`
-- Test: `tests/anime-seed.test.mjs`, `tests/anime-youtube-sync.test.mjs`, `tests/anime-health.test.mjs`, `tests/registry.test.mjs`
+- Test: `tests/anime-seed.test.mjs`, `tests/anime-animesail-adapter.test.mjs`, `tests/anime-youtube-sync.test.mjs`, `tests/anime-health.test.mjs`, `tests/registry.test.mjs`
 
 ## Langkah operasional setelah deploy
 
@@ -47,6 +47,11 @@ dokumen karena seed/resolver live belum dijalankan di lingkungan lokal (tidak ad
 - Otakudesu API (`https://otakudesu-api.vercel.app`) terpasang sebagai cadangan kedua melalui
   adapter `src/lib/anime/otakudesu-adapter.ts`. Rantai `search -> details -> stream` berhasil untuk
   episode baru, tetapi API ini mengembalikan daftar stream kosong untuk sebagian episode lama.
+- AnimeSail (`https://anisail.com`) terpasang sebagai cadangan ketiga melalui adapter
+  `src/lib/anime/animesail-adapter.ts`. Alurnya diadaptasi dari provider AnimeX, tetapi domain
+  lamanya (`https://154.26.137.28`) sudah tidak dipakai. Rantai `search -> detail -> episode -> mirror`
+  berhasil diverifikasi live. Wrapper `framezilla` menolak dipasang lintas domain, jadi adapter
+  mengambil host player dari parameter `bsrc` (misalnya `acefile.co`).
 - Sansekai dinonaktifkan karena endpoint-nya membutuhkan API key yang tidak tersedia. Jangan
   mengisi base URL-nya kembali tanpa key dan verifikasi respons yang sah.
 - Embed playlist memakai `index=` hanya bila mapping tidak punya `video_id`; urutan playlist belum

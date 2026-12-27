@@ -40,7 +40,7 @@ export interface AnimeStreamingSource {
   targetsSubIndo: boolean;
   notes: string;
   /** Parser khusus bila bentuk respons sumber berbeda dari adapter generik. */
-  adapter?: "generic" | "oploverz" | "otakudesu";
+  adapter?: "generic" | "oploverz" | "otakudesu" | "animesail";
 }
 
 export interface YoutubeOfficialChannel {
@@ -162,6 +162,21 @@ export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
     targetsSubIndo: true,
     adapter: 'otakudesu',
     notes: 'Cadangan sub Indo lewat Otakudesu API; stream episode lama tidak selalu tersedia',
+  },
+  {
+    id: 'animesail',
+    name: 'AnimeSail',
+    baseUrl: STREAMING_SOURCE_BASE_URLS.animesail,
+    searchEndpoint: '/?s=:query',
+    detailEndpoint: '/anime/:query',
+    episodeEndpoint: null,
+    priority: 3,
+    timeoutMs: 4500,
+    retryCount: 1,
+    isUnofficial: true,
+    targetsSubIndo: true,
+    adapter: 'animesail',
+    notes: 'Cadangan sub Indo dari AnimeX; parser HTML, episode, dan mirror iframe',
   },
   {
     id: 'sansekai',

@@ -27,6 +27,12 @@ import {
   selectOtakudesuEpisode,
 } from "./otakudesu-adapter";
 import {
+  extractAnimeSailStreamingUrl,
+  parseAnimeSailDetail,
+  parseAnimeSailSearchResults,
+  selectAnimeSailEpisode,
+} from "./animesail-adapter";
+import {
   TITLE_MATCH_THRESHOLD,
   normalizeTitle,
   pickBestMatch,
@@ -39,6 +45,7 @@ export type AnimeStreamingSourceId =
   | "sansekai"
   | "oploverz"
   | "otakudesu"
+  | "animesail"
   | "akuari"
   | "anitop"
   | "consumet";
@@ -133,6 +140,37 @@ async function fetchJsonWithTimeout(
   }
 }
 
+async function fetchHtmlWithTimeout(
+  url: string,
+  timeoutMs: number,
+  referer: string
+): Promise<{ html: string | null; outcome: FetchOutcome }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(1, timeoutMs));
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        Cookie: "_as_ipin_ct=ID",
+        Referer: referer,
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      },
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      return { html: null, outcome: "error" };
+    }
+    return { html: await response.text(), outcome: "ok" };
+  } catch {
+    const aborted = controller.signal.aborted;
+    return { html: null, outcome: aborted ? "timeout" : "error" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function extractArray(json: unknown): Record<string, unknown>[] {
   if (Array.isArray(json)) return json.filter(isRecord);
   if (!isRecord(json)) return [];
@@ -176,6 +214,24 @@ async function fetchSourceCandidates(
 ): Promise<{ candidates: SourceCandidate[]; outcome: FetchOutcome }> {
   const url = buildSourceUrl(source, source.searchEndpoint, normalizedTitle);
   if (!url) return { candidates: [], outcome: "empty" };
+
+  if (source.adapter === "animesail") {
+    const { html, outcome } = await fetchHtmlWithTimeout(
+      url,
+      timeoutMs,
+      `${source.baseUrl.replace(/\/+$/, "")}/`
+    );
+    if (outcome !== "ok" || !html) return { candidates: [], outcome };
+
+    const candidates = parseAnimeSailSearchResults(html)
+      .filter((item) => !isAdultOrExplicitContent({ title: item.title }))
+      .map((item) => ({
+        sourceId: source.id as AnimeStreamingSourceId,
+        title: item.title,
+        slug: item.slug,
+      }));
+    return { candidates, outcome: candidates.length > 0 ? "ok" : "empty" };
+  }
 
   const { json, outcome } = await fetchJsonWithTimeout(url, timeoutMs);
   if (outcome !== "ok") return { candidates: [], outcome };
@@ -319,6 +375,58 @@ async function getOtakudesuEpisodeFromSource(
 }
 
 /**
+ * Alur episode AnimeSail: ambil daftar episode dari halaman detail, lalu
+ * baca mirror iframe di halaman episode terpilih.
+ */
+async function getAnimeSailEpisodeFromSource(
+  source: AnimeStreamingSource,
+  slug: string,
+  episodeNumber: number
+): Promise<{ embedUrl: string | null; outcome: FetchOutcome }> {
+  const timeoutMs = source.timeoutMs || FAILOVER_PER_SOURCE_TIMEOUT_MS;
+  const detailUrl = buildSourceUrl(source, source.detailEndpoint, slug);
+  if (!detailUrl) return { embedUrl: null, outcome: "empty" };
+
+  const detail = await fetchHtmlWithTimeout(
+    detailUrl,
+    timeoutMs,
+    `${source.baseUrl.replace(/\/+$/, "")}/`
+  );
+  if (detail.outcome !== "ok" || !detail.html) {
+    return { embedUrl: null, outcome: detail.outcome };
+  }
+
+  const parsed = parseAnimeSailDetail(detail.html);
+  if (isAdultOrExplicitContent({ title: parsed.title, genres: parsed.genres })) {
+    return { embedUrl: null, outcome: "empty" };
+  }
+
+  const selected = selectAnimeSailEpisode(parsed.episodes, episodeNumber);
+  if (!selected || isAdultOrExplicitContent({ title: selected.title })) {
+    return { embedUrl: null, outcome: "empty" };
+  }
+
+  let episodeUrl: string;
+  try {
+    const resolved = new URL(selected.url, source.baseUrl);
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
+      return { embedUrl: null, outcome: "empty" };
+    }
+    episodeUrl = resolved.toString();
+  } catch {
+    return { embedUrl: null, outcome: "empty" };
+  }
+
+  const episode = await fetchHtmlWithTimeout(episodeUrl, timeoutMs, detailUrl);
+  if (episode.outcome !== "ok" || !episode.html) {
+    return { embedUrl: null, outcome: episode.outcome };
+  }
+
+  const embedUrl = extractAnimeSailStreamingUrl(episode.html);
+  return { embedUrl, outcome: embedUrl ? "ok" : "empty" };
+}
+
+/**
  * Ambil embed episode dari suatu sumber (best-effort, untuk pengembangan parser).
  */
 export async function getEpisodeFromSource(
@@ -331,6 +439,9 @@ export async function getEpisodeFromSource(
   }
   if (source.adapter === "otakudesu") {
     return getOtakudesuEpisodeFromSource(source, slug, episodeNumber);
+  }
+  if (source.adapter === "animesail") {
+    return getAnimeSailEpisodeFromSource(source, slug, episodeNumber);
   }
 
   const endpoint = source.episodeEndpoint ?? source.detailEndpoint;

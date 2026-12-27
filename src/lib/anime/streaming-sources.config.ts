@@ -10,6 +10,7 @@ export const STREAMING_SOURCE_BASE_URLS = Object.freeze({
   sansekai: "",
   oploverz: "https://wajik-anime-api-teal.vercel.app",
   otakudesu: "https://otakudesu-api.vercel.app",
+  animesail: "https://anisail.com",
   akuari: "",
   anitop: "",
   consumet: "",
