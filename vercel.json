@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/cron/anime/playable",
-      "schedule": "*/20 * * * *"
+      "schedule": "30 3 * * *"
     }
   ]
 }

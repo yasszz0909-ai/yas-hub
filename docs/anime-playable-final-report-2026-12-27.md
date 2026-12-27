@@ -69,7 +69,11 @@ alasan melonggarkan pencocokan.
   resmi yang resolved. Pengguna hanya melihat label “Sumber Cadangan”.
 - Stream yang tidak lagi dapat diverifikasi menurunkan judul dari publik bila
   tidak ada sumber lain; laporan cakupan tersedia di endpoint admin.
-- `vercel.json`: cron playable setiap 20 menit, dibatasi `CRON_SECRET`.
+- `vercel.json`: cron playable sekali sehari pukul 03:30 UTC, dibatasi
+  `CRON_SECRET`. Vercel Hobby menolak cron yang berjalan lebih dari sekali
+  per hari; untuk backfill awal yang cepat, jalankan endpoint/admin atau CLI
+  secara manual berulang. Paket Pro atau scheduler eksternal diperlukan jika
+  verifikasi otomatis ingin berjalan lebih sering.
 
 ## Bukti filter publik
 
