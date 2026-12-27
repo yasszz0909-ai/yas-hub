@@ -40,7 +40,7 @@ export interface AnimeStreamingSource {
   targetsSubIndo: boolean;
   notes: string;
   /** Parser khusus bila bentuk respons sumber berbeda dari adapter generik. */
-  adapter?: "generic" | "oploverz";
+  adapter?: "generic" | "oploverz" | "otakudesu";
 }
 
 export interface YoutubeOfficialChannel {
@@ -147,6 +147,21 @@ export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
     targetsSubIndo: true,
     adapter: 'oploverz',
     notes: 'Cadangan sub Indo lewat Wajik Anime API; parser episode khusus',
+  },
+  {
+    id: 'otakudesu',
+    name: 'Otakudesu',
+    baseUrl: STREAMING_SOURCE_BASE_URLS.otakudesu,
+    searchEndpoint: '/api/anime/search?q=:query',
+    detailEndpoint: '/api/anime/details/:query',
+    episodeEndpoint: '/api/anime/stream/:query',
+    priority: 2,
+    timeoutMs: 4500,
+    retryCount: 1,
+    isUnofficial: true,
+    targetsSubIndo: true,
+    adapter: 'otakudesu',
+    notes: 'Cadangan sub Indo lewat Otakudesu API; stream episode lama tidak selalu tersedia',
   },
   {
     id: 'sansekai',

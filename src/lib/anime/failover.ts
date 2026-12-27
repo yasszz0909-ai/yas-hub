@@ -21,6 +21,12 @@ import {
   selectOploverzEpisode,
 } from "./oploverz-adapter";
 import {
+  extractOtakudesuStreamingUrl,
+  parseOtakudesuDetail,
+  parseOtakudesuSearchResults,
+  selectOtakudesuEpisode,
+} from "./otakudesu-adapter";
+import {
   TITLE_MATCH_THRESHOLD,
   normalizeTitle,
   pickBestMatch,
@@ -32,6 +38,7 @@ export type AnimeStreamingSourceId =
   | "sankavollereii"
   | "sansekai"
   | "oploverz"
+  | "otakudesu"
   | "akuari"
   | "anitop"
   | "consumet";
@@ -182,6 +189,15 @@ async function fetchSourceCandidates(
         slug: item.slug,
       });
     }
+  } else if (source.adapter === "otakudesu") {
+    for (const item of parseOtakudesuSearchResults(json)) {
+      if (isAdultOrExplicitContent(item)) continue;
+      rawCandidates.push({
+        sourceId: source.id as AnimeStreamingSourceId,
+        title: item.title,
+        slug: item.slug,
+      });
+    }
   } else {
     const rows = extractArray(json);
     for (const row of rows) {
@@ -260,6 +276,49 @@ async function getOploverzEpisodeFromSource(
 }
 
 /**
+ * Alur episode Otakudesu juga dua langkah: detail untuk daftar episode, lalu
+ * endpoint stream per episode.
+ */
+async function getOtakudesuEpisodeFromSource(
+  source: AnimeStreamingSource,
+  slug: string,
+  episodeNumber: number
+): Promise<{ embedUrl: string | null; outcome: FetchOutcome }> {
+  const timeoutMs = source.timeoutMs || FAILOVER_PER_SOURCE_TIMEOUT_MS;
+  const detailUrl = buildSourceUrl(source, source.detailEndpoint, slug);
+  if (!detailUrl) return { embedUrl: null, outcome: "empty" };
+
+  const detail = await fetchJsonWithTimeout(detailUrl, timeoutMs);
+  if (detail.outcome !== "ok" || !detail.json) {
+    return { embedUrl: null, outcome: detail.outcome };
+  }
+
+  const parsed = parseOtakudesuDetail(detail.json);
+  if (isAdultOrExplicitContent({ title: parsed.title, genres: parsed.genres })) {
+    return { embedUrl: null, outcome: "empty" };
+  }
+
+  const selected = selectOtakudesuEpisode(parsed.episodes, episodeNumber);
+  if (!selected || isAdultOrExplicitContent({ title: selected.title })) {
+    return { embedUrl: null, outcome: "empty" };
+  }
+
+  if (!source.episodeEndpoint) {
+    return { embedUrl: null, outcome: "empty" };
+  }
+  const episodeUrl = buildSourceUrl(source, source.episodeEndpoint, selected.slug);
+  if (!episodeUrl) return { embedUrl: null, outcome: "empty" };
+
+  const episode = await fetchJsonWithTimeout(episodeUrl, timeoutMs);
+  if (episode.outcome !== "ok" || !episode.json) {
+    return { embedUrl: null, outcome: episode.outcome };
+  }
+
+  const embedUrl = extractOtakudesuStreamingUrl(episode.json);
+  return { embedUrl, outcome: embedUrl ? "ok" : "empty" };
+}
+
+/**
  * Ambil embed episode dari suatu sumber (best-effort, untuk pengembangan parser).
  */
 export async function getEpisodeFromSource(
@@ -269,6 +328,9 @@ export async function getEpisodeFromSource(
 ): Promise<{ embedUrl: string | null; outcome: FetchOutcome }> {
   if (source.adapter === "oploverz") {
     return getOploverzEpisodeFromSource(source, slug, episodeNumber);
+  }
+  if (source.adapter === "otakudesu") {
+    return getOtakudesuEpisodeFromSource(source, slug, episodeNumber);
   }
 
   const endpoint = source.episodeEndpoint ?? source.detailEndpoint;

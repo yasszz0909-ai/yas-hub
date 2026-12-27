@@ -44,6 +44,9 @@ dokumen karena seed/resolver live belum dijalankan di lingkungan lokal (tidak ad
 - Oploverz melalui Wajik Anime API (`https://wajik-anime-api.vercel.app`) sudah diverifikasi untuk
   alur `search -> detail -> episode -> streamingUrl`. Adapter khususnya ada di
   `src/lib/anime/oploverz-adapter.ts`.
+- Otakudesu API (`https://otakudesu-api.vercel.app`) terpasang sebagai cadangan kedua melalui
+  adapter `src/lib/anime/otakudesu-adapter.ts`. Rantai `search -> details -> stream` berhasil untuk
+  episode baru, tetapi API ini mengembalikan daftar stream kosong untuk sebagian episode lama.
 - Sansekai dinonaktifkan karena endpoint-nya membutuhkan API key yang tidak tersedia. Jangan
   mengisi base URL-nya kembali tanpa key dan verifikasi respons yang sah.
 - Embed playlist memakai `index=` hanya bila mapping tidak punya `video_id`; urutan playlist belum
