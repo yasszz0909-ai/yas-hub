@@ -8,7 +8,7 @@
     "category": "Entertainment",
     "implementationStatus": "implemented",
     "defaultAvailabilityStatus": "active",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "🎬",
     "authRequired": false,
     "entryPoint": "anime-hub",
@@ -25,6 +25,20 @@
     },
     "changelog": [
       {
+        "version": "1.1.0",
+        "date": "2026-12-26",
+        "summary": "Halaman AnimeHub dirombak dengan beranda, katalog, jadwal, detail, dan pemutar episode terpisah.",
+        "changes": [
+          "Beranda dengan pilihan utama, lanjutkan menonton, sedang tayang, dan selesai.",
+          "Halaman katalog dengan pencarian, filter genre/status, urutan, dan muat lebih banyak.",
+          "Halaman jadwal tayang per hari.",
+          "Halaman detail dengan informasi anime, bookmark lokal, dan pemilih episode.",
+          "Halaman episode dengan pemutar YouTube resmi dan navigasi episode sebelum/berikutnya.",
+          "Riwayat tontonan, bookmark, dan progres episode disimpan di penyimpanan lokal browser.",
+          "Pola UI dan logika klien diadaptasi dari otakudesu-fe (MIT License, Copyright (c) 2023 Rizky Haksono)."
+        ]
+      },
+      {
         "version": "1.0.0",
         "date": "2026-12-27",
         "summary": "Rilis perdana AnimeHub sebagai MiniApp Yas-Hub.",
@@ -38,11 +52,14 @@
       }
     ],
     "sourceAttribution": {
-      "type": "in-house"
+      "type": "open-source",
+      "name": "otakudesu-fe",
+      "license": "MIT",
+      "url": "https://github.com/rizkyhaksono/otakudesu-fe"
     },
     "author": "Yas-Hub Team",
     "createdAt": "2026-12-27T00:00:00Z",
-    "updatedAt": "2026-12-27T00:00:00Z",
+    "updatedAt": "2026-12-26T00:00:00Z",
     "sourceFolder": "anime-hub"
   },
   {

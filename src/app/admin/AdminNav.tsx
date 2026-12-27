@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const ADMIN_NAV_ITEMS = [
   { href: "/admin", label: "Overview", exact: true },
   { href: "/admin/mini-apps", label: "MiniApps", exact: false },
+  { href: "/admin/anime", label: "Anime", exact: false },
   { href: "/admin/developers", label: "Developers", exact: false },
   { href: "/admin/submissions", label: "Submissions", exact: false },
   { href: "/admin/announcements", label: "Announcements", exact: false },

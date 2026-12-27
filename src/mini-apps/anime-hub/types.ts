@@ -2,20 +2,9 @@
  * TypeScript interfaces untuk MiniApp AnimeHub.
  */
 
-export type AnimeCatalogSourceId = 'jikan' | 'anilist' | 'kitsu' | 'shikimori' | 'ann';
+export type AnimeCatalogSourceId = "jikan" | "anilist" | "kitsu" | "shikimori" | "ann";
 
-export type AnimeStreamingSourceId =
-  | 'sankavollereii'
-  | 'sansekai'
-  | 'akuari'
-  | 'anitop'
-  | 'consumet';
-
-export type YoutubeChannelId = 'muse_id' | 'ani_one_id';
-
-export type WatchStatus = 'watching' | 'completed' | 'dropped' | 'plan_to_watch';
-
-export type StreamType = 'youtube' | 'fallback' | 'unavailable';
+export type YoutubeChannelId = "muse_id" | "ani_one_id";
 
 export interface AnimeCatalogItem {
   malId: number;
@@ -35,65 +24,84 @@ export interface AnimeCatalogItem {
   genres: string[];
   studios: string[];
   source: AnimeCatalogSourceId;
-  fetchedAt: string;
-  updatedAt: string;
+  /** true hanya bila ada mapping terverifikasi (status resolved). */
+  watchable?: boolean;
 }
 
-export interface AnimeYoutubeMapping {
+export interface AnimeEpisode {
   malId: number;
-  channel: YoutubeChannelId;
-  playlistId?: string;
-  videoId?: string;
-  episodeNumber?: number;
-  isOfficial: boolean;
-  verifiedAt: string;
+  number: number;
+  title?: string;
+  airedAt?: string;
+  filler?: boolean;
+  recap?: boolean;
 }
 
-export interface AnimeStreamingSourceMapping {
+export type ScheduleDayName =
+  | "monday"
+  | "tuesday"
+  | "wednesday"
+  | "thursday"
+  | "friday"
+  | "saturday"
+  | "sunday";
+
+export interface ScheduleBroadcast {
+  day: ScheduleDayName | null;
+  time: string | null;
+  timezone: string | null;
+}
+
+export interface ScheduleItem {
   malId: number;
-  sourceId: AnimeStreamingSourceId;
-  sourceTitle: string;
-  sourceSlug: string;
-  episodeNumber?: number;
-  checkedAt: string;
+  title: string;
+  posterUrl?: string;
+  score?: number;
+  genres: string[];
+  broadcast: ScheduleBroadcast;
 }
 
-export interface AnimeSourceCheck {
-  sourceId: AnimeStreamingSourceId;
-  checkType: 'search' | 'detail' | 'episode';
-  query: string;
-  status: 'ok' | 'empty' | 'timeout' | 'error';
-  responseTimeMs?: number;
-  checkedAt: string;
+export interface ScheduleDay {
+  day: ScheduleDayName;
+  anime: ScheduleItem[];
 }
 
-export interface AnimeWatchlistItem {
-  userId: string;
+export type PlaybackType = "official" | "fallback" | "unavailable";
+
+export interface PlaybackResult {
   malId: number;
-  status: WatchStatus;
-  currentEpisode: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface StreamResult {
-  type: StreamType;
+  episode: number;
+  type: PlaybackType;
+  embedUrl?: string;
   channel?: YoutubeChannelId;
   playlistId?: string;
   videoId?: string;
-  episodeNumber?: number;
-  sourceId?: AnimeStreamingSourceId;
+  totalEpisodes?: number;
+  sourceId?: string;
   sourceTitle?: string;
-  sourceSlug?: string;
+  matchScore?: number;
   message?: string;
 }
 
-export interface SearchResult {
+export interface HistoryEntry {
   malId: number;
-  titleRomaji: string;
-  titleEnglish?: string;
-  titleIndonesian?: string;
+  title: string;
   posterUrl?: string;
-  source: AnimeCatalogSourceId;
-  matchedViaNormalizedTitle: boolean;
+  episode: number;
+  totalEpisodes?: number;
+  updatedAt: string;
+}
+
+export interface BookmarkEntry {
+  malId: number;
+  title: string;
+  posterUrl?: string;
+  score?: number;
+  addedAt: string;
+}
+
+export interface ProgressEntry {
+  malId: number;
+  episode: number;
+  updatedAt: string;
 }

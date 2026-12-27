@@ -7,7 +7,19 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { isSupabaseSchemaMissingError } from "@/lib/api-utils";
-import { ANIME_CATALOG_SOURCES } from "./sources.config";
+import { ANIME_CATALOG_SOURCES, getCatalogSource } from "./sources.config";
+import { normalizeTitle } from "./title-match";
+
+export { normalizeTitle };
+
+export const SORT_COLUMN_ALIAS: Record<string, string> = {
+  name: "title_romaji",
+  title: "title_romaji",
+  title_romaji: "title_romaji",
+  score: "score",
+  year: "year",
+  episodes: "episodes",
+};
 
 export interface CatalogSearchParams {
   query?: string;
@@ -19,6 +31,60 @@ export interface CatalogSearchParams {
   season?: string;
   year?: number;
   sort?: string;
+}
+
+function statusAliases(status: string): string[] {
+  switch (status.trim().toLowerCase()) {
+    case "airing":
+      return ["Currently Airing", "RELEASING", "ongoing", "airing"];
+    case "completed":
+      return ["Finished Airing", "FINISHED", "released", "completed"];
+    case "upcoming":
+      return ["Not yet aired", "NOT_YET_RELEASED", "anons", "upcoming"];
+    default:
+      return [status];
+  }
+}
+
+function mapAniListStatus(status?: string): string | undefined {
+  switch (status?.trim().toLowerCase()) {
+    case "airing":
+      return "RELEASING";
+    case "completed":
+      return "FINISHED";
+    case "upcoming":
+      return "NOT_YET_RELEASED";
+    default:
+      return undefined;
+  }
+}
+
+function mapAniListSort(sort?: string): string {
+  switch (sort) {
+    case "title_romaji":
+      return "TITLE_ROMAJI";
+    case "score":
+    case "-score":
+      return "SCORE_DESC";
+    case "year":
+    case "-year":
+      return "START_DATE_DESC";
+    default:
+      return "POPULARITY_DESC";
+  }
+}
+
+function mapJikanStatus(status?: string): string | undefined {
+  switch (status?.trim().toLowerCase()) {
+    case "airing":
+      return "airing";
+    case "completed":
+      return "complete";
+    case "upcoming":
+      return "upcoming";
+    default:
+      return undefined;
+  }
 }
 
 export interface CatalogItem {
@@ -39,20 +105,6 @@ export interface CatalogItem {
   genres: string[];
   studios: string[];
   source: string;
-}
-
-/**
- * Normalisasi judul untuk pencarian dan pencocokan.
- */
-export function normalizeTitle(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/\(\d{4}\)/, "")
-    .replace(/[^\w\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/\b(sub indo|subtitle indonesia|batch|mkv|mp4|hd|720p|1080p|season)\b/g, "")
-    .trim();
 }
 
 /**
@@ -86,7 +138,7 @@ export async function getCatalogFromCache(params: CatalogSearchParams = {}): Pro
   }
 
   if (params.status) {
-    query = query.eq("status", params.status);
+    query = query.in("status", statusAliases(params.status));
   }
 
   if (params.season) {
@@ -102,9 +154,10 @@ export async function getCatalogFromCache(params: CatalogSearchParams = {}): Pro
     query = query.or(`title_romaji.ilike.%${q}%,title_english.ilike.%${q}%,title_indonesian.ilike.%${q}%,title_normalized.ilike.%${q}%`);
   }
 
-  // Sorting
+  // Sorting (alias kolom UI -> kolom DB)
   if (params.sort) {
-    const sortField = params.sort.replace(/^-/, "");
+    const rawField = params.sort.replace(/^-/, "");
+    const sortField = SORT_COLUMN_ALIAS[rawField] ?? "title_romaji";
     const ascending = !params.sort.startsWith("-");
     query = query.order(sortField, { ascending });
   } else {
@@ -249,71 +302,144 @@ export async function upsertCatalogToCache(items: CatalogItem[]): Promise<void> 
   }
 }
 
+const CATALOG_FETCH_TIMEOUT_MS = 5000;
+
+async function fetchJsonWithTimeout(url: string, init: RequestInit = {}): Promise<unknown> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), CATALOG_FETCH_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      signal: controller.signal,
+      ...init,
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error: ${response.status}`);
+    }
+
+    return response.json();
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function normalizeJikanAnime(item: unknown): CatalogItem {
+  const d = item as Record<string, unknown>;
+  return {
+    malId: Number(d["mal_id"]),
+    titleRomaji: String(d["title"] ?? ""),
+    titleEnglish: d["title_english"] ? String(d["title_english"]) : undefined,
+    titleIndonesian: undefined,
+    titleNormalized: normalizeTitle(String(d["title"] ?? "")),
+    synopsis: d["synopsis"] ? String(d["synopsis"]) : undefined,
+    episodes: d["episodes"] ? Number(d["episodes"]) : undefined,
+    status: d["status"] ? String(d["status"]) : undefined,
+    season: d["season"] ? String(d["season"]) : undefined,
+    year: d["year"] ? Number(d["year"]) : undefined,
+    score: d["score"] ? Number(d["score"]) : undefined,
+    posterUrl: d["images"]?.["jpg"]?.["image_url"] ? String(d["images"]["jpg"]["image_url"]) : undefined,
+    posterUrlSmall: undefined,
+    posterUrlLarge: undefined,
+    genres: Array.isArray(d["genres"])
+      ? (d["genres"] as unknown[])
+          .map((g) => (g as Record<string, unknown>)["name"] ? String((g as Record<string, unknown>)["name"]) : "")
+          .filter(Boolean)
+      : [],
+    studios: Array.isArray(d["studios"])
+      ? (d["studios"] as unknown[])
+          .map((s) => (s as Record<string, unknown>)["name"] ? String((s as Record<string, unknown>)["name"]) : "")
+          .filter(Boolean)
+      : [],
+    source: "jikan",
+  };
+}
+
 /**
  * Fetch data dari Jikan REST API.
  */
 async function fetchFromJikan(params: CatalogSearchParams): Promise<CatalogItem[]> {
-  const baseUrl = process.env.NEXT_PUBLIC_JIKAN_BASE_URL || "https://api.jikan.moe/v4";
-  const url = new URL(baseUrl);
+  const baseUrl = (getCatalogSource("jikan")?.baseUrl || "https://api.jikan.moe/v4").replace(/\/$/, "");
+  const hasFilter = Boolean(params.query || params.genre || params.status);
+  const url = new URL(hasFilter ? `${baseUrl}/anime` : `${baseUrl}/top/anime`);
 
   if (params.query) {
-    url.pathname = `/anime`;
     url.searchParams.set("q", params.query);
-    url.searchParams.set("limit", String(params.limit ?? 20));
-    url.searchParams.set("offset", String(params.offset ?? 0));
-  } else {
-    url.pathname = `/top/anime`;
-    url.searchParams.set("limit", String(params.limit ?? 20));
-    url.searchParams.set("offset", String(params.offset ?? 0));
   }
+  if (hasFilter) {
+    const status = mapJikanStatus(params.status);
+    if (status) url.searchParams.set("status", status);
+    if (params.genre) url.searchParams.set("genres", params.genre);
+    if (params.sort) {
+      if (params.sort.includes("score")) url.searchParams.set("order_by", "score");
+      else if (params.sort.includes("year")) url.searchParams.set("order_by", "start_date");
+      else url.searchParams.set("order_by", "title");
+      url.searchParams.set("sort", params.sort.startsWith("-") ? "desc" : "asc");
+    }
+  }
+  url.searchParams.set("limit", String(params.limit ?? 20));
+  url.searchParams.set("offset", String(params.offset ?? 0));
 
-  const response = await fetch(url.toString(), {
-    cache: "no-store",
+  const json = (await fetchJsonWithTimeout(url.toString(), {
     headers: { Accept: "application/json" },
-  });
+  })) as { data?: unknown[] };
 
-  if (!response.ok) {
-    throw new Error(`Jikan error: ${response.status}`);
-  }
+  return (json.data ?? []).map(normalizeJikanAnime);
+}
 
-  const json = await response.json();
-  const items = (json.data ?? []).map((item: unknown) => {
-    const d = item as Record<string, unknown>;
-    return {
-      malId: Number(d["mal_id"]),
-      titleRomaji: String(d["title"] ?? ""),
-      titleEnglish: d["title_english"] ? String(d["title_english"]) : undefined,
-      titleIndonesian: undefined,
-      titleNormalized: normalizeTitle(String(d["title"] ?? "")),
-      synopsis: d["synopsis"] ? String(d["synopsis"]) : undefined,
-      episodes: d["episodes"] ? Number(d["episodes"]) : undefined,
-      status: d["status"] ? String(d["status"]) : undefined,
-      season: d["season"] ? String(d["season"]) : undefined,
-      year: d["year"] ? Number(d["year"]) : undefined,
-      score: d["score"] ? Number(d["score"]) : undefined,
-      posterUrl: d["images"]?.["jpg"]?.["image_url"] ? String(d["images"]["jpg"]["image_url"]) : undefined,
-      posterUrlSmall: undefined,
-      posterUrlLarge: undefined,
-      genres: Array.isArray(d["genres"]) ? (d["genres"] as unknown[]).map((g) => (g as Record<string, unknown>)["name"] ? String((g as Record<string, unknown>)["name"]) : "").filter(Boolean) : [],
-      studios: [],
-      source: "jikan",
-    };
-  });
+async function fetchDetailFromJikan(malId: number): Promise<CatalogItem | null> {
+  const baseUrl = (getCatalogSource("jikan")?.baseUrl || "https://api.jikan.moe/v4").replace(/\/$/, "");
+  const json = (await fetchJsonWithTimeout(`${baseUrl}/anime/${malId}`, {
+    headers: { Accept: "application/json" },
+  })) as { data?: unknown };
 
-  return items;
+  return json.data ? normalizeJikanAnime(json.data) : null;
+}
+
+function normalizeAniListMedia(item: unknown): CatalogItem {
+  const d = item as Record<string, unknown>;
+  const title = d["title"] as Record<string, unknown> | undefined;
+  const coverImage = d["coverImage"] as Record<string, unknown> | undefined;
+  const studios = d["studios"] as Record<string, unknown> | undefined;
+
+  return {
+    malId: d["idMal"] ? Number(d["idMal"]) : 0,
+    titleRomaji: title ? String(title["romaji"] ?? "") : "",
+    titleEnglish: title ? (title["english"] ? String(title["english"]) : undefined) : undefined,
+    titleIndonesian: undefined,
+    titleNormalized: normalizeTitle(title ? String(title["romaji"] ?? "") : ""),
+    synopsis: d["description"] ? String(d["description"]).replace(/<[^>]*>/g, "") : undefined,
+    episodes: d["episodes"] ? Number(d["episodes"]) : undefined,
+    status: d["status"] ? String(d["status"]) : undefined,
+    season: d["season"] ? String(d["season"]) : undefined,
+    year: d["seasonYear"] ? Number(d["seasonYear"]) : undefined,
+    score: d["averageScore"] ? Number(d["averageScore"]) / 10 : undefined,
+    posterUrl: coverImage ? (coverImage["large"] ? String(coverImage["large"]) : undefined) : undefined,
+    posterUrlSmall: coverImage ? (coverImage["medium"] ? String(coverImage["medium"]) : undefined) : undefined,
+    posterUrlLarge: coverImage ? (coverImage["large"] ? String(coverImage["large"]) : undefined) : undefined,
+    genres: Array.isArray(d["genres"]) ? (d["genres"] as unknown[]).filter(Boolean).map(String) : [],
+    studios:
+      studios && Array.isArray(studios["nodes"])
+        ? (studios["nodes"] as unknown[])
+            .map((n) => ((n as Record<string, unknown>)["name"] ? String((n as Record<string, unknown>)["name"]) : ""))
+            .filter(Boolean)
+        : [],
+    source: "anilist",
+  };
 }
 
 /**
  * Fetch data dari AniList GraphQL API.
  */
 async function fetchFromAniList(params: CatalogSearchParams): Promise<CatalogItem[]> {
-  const baseUrl = process.env.NEXT_PUBLIC_ANILIST_BASE_URL || "https://graphql.anilist.co";
+  const baseUrl = getCatalogSource("anilist")?.baseUrl || "https://graphql.anilist.co";
 
   const query = `
-    query ($search: String, $page: Int, $perPage: Int) {
+    query ($search: String, $page: Int, $perPage: Int, $status: MediaStatus, $genre: String, $sort: [MediaSort]) {
       Page(page: $page, perPage: $perPage) {
         pageInfo { total }
-        media(search: $search, type: ANIME, sort: POPULARITY_DESC) {
+        media(search: $search, type: ANIME, status: $status, genre: $genre, sort: $sort) {
           idMal
           title { romaji english native }
           description
@@ -334,57 +460,95 @@ async function fetchFromAniList(params: CatalogSearchParams): Promise<CatalogIte
     search: params.query,
     page: Math.floor(((params.offset ?? 0) / (params.limit ?? 20)) + 1),
     perPage: params.limit ?? 20,
+    status: mapAniListStatus(params.status),
+    genre: params.genre || undefined,
+    sort: [mapAniListSort(params.sort)],
   };
 
-  const response = await fetch(baseUrl, {
+  const json = (await fetchJsonWithTimeout(baseUrl, {
     method: "POST",
-    cache: "no-store",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ query, variables }),
-  });
+  })) as { data?: { Page?: { media?: unknown[] } } };
 
-  if (!response.ok) {
-    throw new Error(`AniList error: ${response.status}`);
+  const media = json.data?.Page?.media ?? [];
+  return media.map(normalizeAniListMedia);
+}
+
+async function fetchDetailFromAniList(malId: number): Promise<CatalogItem | null> {
+  const baseUrl = getCatalogSource("anilist")?.baseUrl || "https://graphql.anilist.co";
+
+  const query = `
+    query ($idMal: Int) {
+      Media(idMal: $idMal, type: ANIME) {
+        idMal
+        title { romaji english native }
+        description
+        episodes
+        status
+        season
+        seasonYear
+        averageScore
+        coverImage { large medium }
+        genres
+        studios { nodes { name } }
+      }
+    }
+  `;
+
+  const json = (await fetchJsonWithTimeout(baseUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ query, variables: { idMal: malId } }),
+  })) as { data?: { Media?: unknown } };
+
+  if (!json.data?.Media) return null;
+  const item = normalizeAniListMedia(json.data.Media);
+  return item.malId > 0 ? item : null;
+}
+
+async function fetchDetailFromSources(malId: number): Promise<CatalogItem | null> {
+  const fetchers: Array<(id: number) => Promise<CatalogItem | null>> = [
+    fetchDetailFromJikan,
+    fetchDetailFromAniList,
+  ];
+
+  for (const fetcher of fetchers) {
+    try {
+      const item = await fetcher(malId);
+      if (item && item.malId === malId) return item;
+    } catch {
+      // Coba sumber berikutnya.
+    }
   }
 
-  const json = await response.json();
-  const media = json.data?.Page?.media ?? [];
+  return null;
+}
 
-  return media.map((item: unknown) => {
-    const d = item as Record<string, unknown>;
-    const title = d["title"] as Record<string, unknown> | undefined;
-    const coverImage = d["coverImage"] as Record<string, unknown> | undefined;
-    const studios = d["studios"] as Record<string, unknown> | undefined;
+/**
+ * Ambil detail anime: cache database dulu, lalu sumber katalog yang punya mal_id.
+ */
+export async function getCatalogDetail(malId: number): Promise<{
+  data: CatalogItem | null;
+  schemaReady: boolean;
+}> {
+  const cached = await getCatalogDetailFromCache(malId);
+  if (cached.data) return cached;
 
-    return {
-      malId: d["idMal"] ? Number(d["idMal"]) : 0,
-      titleRomaji: title ? String(title["romaji"] ?? "") : "",
-      titleEnglish: title ? (title["english"] ? String(title["english"]) : undefined) : undefined,
-      titleIndonesian: undefined,
-      titleNormalized: normalizeTitle(title ? String(title["romaji"] ?? "") : ""),
-      synopsis: d["description"] ? String(d["description"]).replace(/<[^>]*>/g, "") : undefined,
-      episodes: d["episodes"] ? Number(d["episodes"]) : undefined,
-      status: d["status"] ? String(d["status"]) : undefined,
-      season: d["season"] ? String(d["season"]) : undefined,
-      year: d["seasonYear"] ? Number(d["seasonYear"]) : undefined,
-      score: d["averageScore"] ? Number(d["averageScore"]) / 10 : undefined,
-      posterUrl: coverImage ? (coverImage["large"] ? String(coverImage["large"]) : undefined) : undefined,
-      posterUrlSmall: coverImage ? (coverImage["medium"] ? String(coverImage["medium"]) : undefined) : undefined,
-      posterUrlLarge: coverImage ? (coverImage["large"] ? String(coverImage["large"]) : undefined) : undefined,
-      genres: Array.isArray(d["genres"]) ? (d["genres"] as unknown[]).filter(Boolean).map(String) : [],
-      studios: studios && Array.isArray(studios["nodes"])
-        ? (studios["nodes"] as unknown[]).map((n) => (n as Record<string, unknown>)["name"] ? String((n as Record<string, unknown>)["name"]) : "").filter(Boolean)
-        : [],
-      source: "anilist",
-    };
-  });
+  const item = await fetchDetailFromSources(malId);
+  if (item) {
+    await upsertCatalogToCache([item]);
+    return { data: item, schemaReady: true };
+  }
+
+  return { data: null, schemaReady: cached.schemaReady };
 }
 
 /**
  * Fetch data dari Kitsu JSON:API.
  */
 async function fetchFromKitsu(params: CatalogSearchParams): Promise<CatalogItem[]> {
-  const baseUrl = process.env.NEXT_PUBLIC_KITSU_BASE_URL || "https://kitsu.io/api/edge";
+  const baseUrl = getCatalogSource("kitsu")?.baseUrl || "https://kitsu.io/api/edge";
   const url = new URL(`${baseUrl}/anime`);
 
   if (params.query) {
@@ -408,7 +572,8 @@ async function fetchFromKitsu(params: CatalogSearchParams): Promise<CatalogItem[
     const attributes = d["attributes"] as Record<string, unknown> | undefined;
 
     return {
-      malId: d["id"] ? Number(d["id"]) : 0,
+      // ID Kitsu bukan mal_id; biarkan 0 agar item disaring dari katalog utama.
+      malId: 0,
       titleRomaji: attributes ? (attributes["canonicalTitle"] ? String(attributes["canonicalTitle"]) : String(attributes["titles"]?.["en"] ?? "")) : "",
       titleEnglish: attributes ? (attributes["titles"] as Record<string, unknown> | undefined)?.["en"] ? String((attributes["titles"] as Record<string, unknown>)["en"]) : undefined : undefined,
       titleIndonesian: undefined,
@@ -435,7 +600,7 @@ async function fetchFromKitsu(params: CatalogSearchParams): Promise<CatalogItem[
  * Fetch data dari Shikimori API.
  */
 async function fetchFromShikimori(params: CatalogSearchParams): Promise<CatalogItem[]> {
-  const baseUrl = process.env.NEXT_PUBLIC_SHIKIMORI_BASE_URL || "https://shikimori.one/api";
+  const baseUrl = getCatalogSource("shikimori")?.baseUrl || "https://shikimori.one/api";
   const url = new URL(`${baseUrl}/animes`);
 
   if (params.query) {
@@ -462,6 +627,7 @@ async function fetchFromShikimori(params: CatalogSearchParams): Promise<CatalogI
     const image = d["image"] as Record<string, unknown> | undefined;
 
     return {
+      // ID anime Shikimori sama dengan mal_id.
       malId: d["id"] ? Number(d["id"]) : 0,
       titleRomaji: d["name"] ? String(d["name"]) : "",
       titleEnglish: d["english"] ? String(d["english"]) : undefined,
@@ -489,7 +655,7 @@ async function fetchFromShikimori(params: CatalogSearchParams): Promise<CatalogI
  * Fetch data dari Anime News Network API.
  */
 async function fetchFromANN(params: CatalogSearchParams): Promise<CatalogItem[]> {
-  const baseUrl = process.env.NEXT_PUBLIC_ANN_BASE_URL || "https://www.animenewsnetwork.com/encyclopedia/api.php";
+  const baseUrl = getCatalogSource("ann")?.baseUrl || "https://www.animenewsnetwork.com/encyclopedia/api.php";
   const url = new URL(baseUrl);
 
   url.searchParams.set("anime", "1");
@@ -513,11 +679,9 @@ async function fetchFromANN(params: CatalogSearchParams): Promise<CatalogItem[]>
   const animeMatches = xml.match(/<anime[^>]*id="(\d+)"[^>]*>/g) ?? [];
 
   for (const match of animeMatches.slice(0, params.limit ?? 20)) {
-    const idMatch = match.match(/id="(\d+)"/);
-    const malId = idMatch ? Number(idMatch[1]) : 0;
-
+    // ANN memakai ID ensiklopedia sendiri, bukan mal_id.
     items.push({
-      malId,
+      malId: 0,
       titleRomaji: "",
       titleEnglish: undefined,
       titleIndonesian: undefined,
@@ -549,9 +713,20 @@ export async function fetchCatalogFromSources(params: CatalogSearchParams = {}):
   source: string;
   schemaReady: boolean;
 }> {
+  // DB-first: pakai cache database bila sudah ada isinya.
+  const cachedFirst = await getCatalogFromCache(params);
+  if (cachedFirst.data.length > 0) {
+    return {
+      data: cachedFirst.data,
+      source: "database",
+      schemaReady: cachedFirst.schemaReady,
+    };
+  }
+
+  // Katalog utama hanya memakai sumber yang ID-nya benar-benar mal_id.
   const sources = params.source
     ? ANIME_CATALOG_SOURCES.filter((s) => s.id === params.source)
-    : [...ANIME_CATALOG_SOURCES];
+    : ANIME_CATALOG_SOURCES.filter((s) => s.providesMalId);
 
   const fetchers: Record<string, (p: CatalogSearchParams) => Promise<CatalogItem[]>> = {
     jikan: fetchFromJikan,
@@ -568,9 +743,12 @@ export async function fetchCatalogFromSources(params: CatalogSearchParams = {}):
       const fetcher = fetchers[source.id];
       if (!fetcher) continue;
 
-      const data = await fetcher(params);
+      const rawData = await fetcher(params);
+      const data = (rawData ?? []).filter(
+        (item) => Number.isInteger(item.malId) && item.malId > 0
+      );
 
-      if (data && data.length > 0) {
+      if (data.length > 0) {
         // Simpan ke cache
         await upsertCatalogToCache(data);
 

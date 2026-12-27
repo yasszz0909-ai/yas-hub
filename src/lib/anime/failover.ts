@@ -1,11 +1,25 @@
 /**
- * Fungsi pencocokan judul & failover streaming AnimeHub.
- * Normalisasi judul dan mencoba sumber non-YouTube secara berurutan dengan timeout.
+ * Resolusi stream cadangan non-YouTube AnimeHub.
+ * Urutan: mapping DB (resolved) -> negative cache 7 hari -> failover live
+ * (gelombang paralel 2 sumber, timeout 2,5 dtk/sumber, budget total 6 dtk,
+ * melewati sumber merah). Hasil disimpan lewat getAnimeDbWriter().
  */
 
-import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { ANIME_STREAMING_SOURCES, ANIME_STREAMING_TIMEOUT_PER_SOURCE_MS, ANIME_STREAMING_TIMEOUT_TOTAL_MS } from "./sources.config";
+import { isSupabaseSchemaMissingError } from "@/lib/api-utils";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getAnimeDbWriter, getAnimeReader } from "./db-writer";
+import { getCircuitOpenSourceIds } from "./health";
+import {
+  getConfiguredStreamingSources,
+  type AnimeStreamingSource,
+} from "./sources.config";
+import {
+  TITLE_MATCH_THRESHOLD,
+  normalizeTitle,
+  pickBestMatch,
+} from "./title-match";
+
+export { normalizeTitle };
 
 export type AnimeStreamingSourceId =
   | "sankavollereii"
@@ -13,6 +27,14 @@ export type AnimeStreamingSourceId =
   | "akuari"
   | "anitop"
   | "consumet";
+
+export type MappingStatus = "resolved" | "unavailable" | "ambiguous";
+
+export const NEGATIVE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const SERIES_EPISODE_SENTINEL = 0;
+export const FAILOVER_WAVE_SIZE = 2;
+export const FAILOVER_PER_SOURCE_TIMEOUT_MS = 2500;
+export const FAILOVER_TOTAL_BUDGET_MS = 6000;
 
 export interface SearchResult {
   malId: number;
@@ -29,203 +51,186 @@ export interface StreamResult {
   sourceTitle: string;
   sourceSlug: string;
   episodeNumber?: number;
+  embedUrl?: string;
+  matchScore: number;
   matchedViaNormalizedTitle: boolean;
 }
 
-/**
- * Normalisasi judul untuk pencocokan antar sumber.
- * Menghapus tahun, tanda baca, kata penentu, dan rapikan spasi.
- */
-export function normalizeTitle(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/\(\d{4}\)/, "")               // hapus tahun di kurung: (2002)
-    .replace(/[^\w\s]/g, " ")               // ganti tanda baca dengan spasi
-    .replace(/\s+/g, " ")                   // rapikan spasi ganda
-    .trim()
-    .replace(
-      /\b(sub indo|subtitle indonesia|batch|mkv|mp4|hd|720p|1080p|season|episode|sub|indo)\b/g,
-      ""
-    )                                       // hapus kata penentu
-    .trim();
+export interface StreamingSourceMappingRow {
+  malId: number;
+  sourceId: AnimeStreamingSourceId;
+  sourceTitle: string;
+  sourceSlug: string;
+  episodeNumber: number;
+  status: MappingStatus;
+  matchScore: number | null;
+  checkedAt: string;
+  lastError: string | null;
 }
 
-/**
- * Buat timeout promise untuk fetch.
- */
-function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
+export interface ResolveAnimeStreamInput {
+  malId: number;
+  title: string;
+  episodeNumber?: number;
+}
+
+export interface ResolvedStream {
+  status: MappingStatus;
+  stream?: StreamResult;
+  matchScore?: number;
+  fromCache: boolean;
+  message?: string;
+}
+
+export interface SourceCandidate {
+  sourceId: AnimeStreamingSourceId;
+  title: string;
+  slug: string;
+}
+
+type FetchOutcome = "ok" | "empty" | "timeout" | "error";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function fetchJsonWithTimeout(
+  url: string,
+  timeoutMs: number
+): Promise<{ json: unknown; outcome: FetchOutcome }> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-  return fetch(url, {
-    signal: controller.signal,
-    headers: { Accept: "application/json" },
-  }).finally(() => clearTimeout(timeoutId));
+  const timer = setTimeout(() => controller.abort(), Math.max(1, timeoutMs));
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      return { json: null, outcome: "error" };
+    }
+    return { json: await response.json(), outcome: "ok" };
+  } catch {
+    const aborted = controller.signal.aborted;
+    return { json: null, outcome: aborted ? "timeout" : "error" };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-/**
- * Cari judul ke satu sumber streaming.
- * Mengembalikan hasil pertama yang cocok atau null jika gagal/kosong.
- */
-async function searchOneSource(
-  source: (typeof ANIME_STREAMING_SOURCES)[number],
-  normalizedTitle: string
-): Promise<SearchResult | null> {
-  if (!source.baseUrl || !source.searchEndpoint) {
-    return null;
+function extractArray(json: unknown): Record<string, unknown>[] {
+  if (Array.isArray(json)) return json.filter(isRecord);
+  if (!isRecord(json)) return [];
+  for (const key of ["data", "results", "result", "anime", "list", "items"]) {
+    const value = json[key];
+    if (Array.isArray(value)) return value.filter(isRecord);
+    if (isRecord(value)) {
+      for (const nested of ["data", "results", "result", "anime", "list", "items"]) {
+        if (Array.isArray(value[nested])) {
+          return (value[nested] as unknown[]).filter(isRecord);
+        }
+      }
+    }
   }
+  return [];
+}
 
-  const url = new URL(
-    source.baseUrl.replace(/\/$/, "") +
-    source.searchEndpoint.replace(":query", encodeURIComponent(normalizedTitle))
-  );
+function pickString(record: Record<string, unknown>, keys: string[]): string | undefined {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  }
+  return undefined;
+}
 
+function buildSourceUrl(source: AnimeStreamingSource, endpoint: string, query: string): string | null {
+  if (!source.baseUrl || !endpoint) return null;
+  const path = endpoint.replace(":query", encodeURIComponent(query));
   try {
-    const response = await fetchWithTimeout(url.toString(), source.timeoutMs ?? ANIME_STREAMING_TIMEOUT_PER_SOURCE_MS);
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const json = await response.json();
-    const results = json?.data ?? json?.results ?? json ?? [];
-
-    if (!Array.isArray(results) || results.length === 0) {
-      return null;
-    }
-
-    const first = results[0] as Record<string, unknown>;
-
-    return {
-      malId: Number(first["mal_id"] ?? first["id"] ?? 0),
-      titleRomaji: String(first["title"] ?? first["title_romaji"] ?? first["name"] ?? ""),
-      titleEnglish: first["title_english"] ? String(first["title_english"]) : undefined,
-      titleIndonesian: first["title_indonesian"] ? String(first["title_indonesian"]) : undefined,
-      posterUrl: first["poster_url"] ?? first["image"] ?? first["poster"] ? String(first["poster_url"] ?? first["image"] ?? first["poster"]) : undefined,
-      source: source.id as AnimeStreamingSourceId,
-      matchedViaNormalizedTitle: true,
-    };
+    return new URL(source.baseUrl.replace(/\/+$/, "") + path).toString();
   } catch {
     return null;
   }
 }
 
-/**
- * Failover berurutan ke semua sumber streaming non-YouTube.
- * Mencoba satu per satu sesuai prioritas dengan timeout per sumber.
- * Berhenti pada sumber pertama yang berhasil mengembalikan data.
- */
-export async function searchAnimeFallback(
-  normalizedTitle: string
-): Promise<SearchResult | null> {
-  const startTime = Date.now();
+async function fetchSourceCandidates(
+  source: AnimeStreamingSource,
+  normalizedTitle: string,
+  timeoutMs: number
+): Promise<{ candidates: SourceCandidate[]; outcome: FetchOutcome }> {
+  const url = buildSourceUrl(source, source.searchEndpoint, normalizedTitle);
+  if (!url) return { candidates: [], outcome: "empty" };
 
-  for (const source of ANIME_STREAMING_SOURCES) {
-    // Cek apakah total waktu masih dalam batas
-    if (Date.now() - startTime >= ANIME_STREAMING_TIMEOUT_TOTAL_MS) {
-      break;
-    }
+  const { json, outcome } = await fetchJsonWithTimeout(url, timeoutMs);
+  if (outcome !== "ok") return { candidates: [], outcome };
 
-    // Sisa waktu untuk sumber ini
-    const remaining = ANIME_STREAMING_TIMEOUT_TOTAL_MS - (Date.now() - startTime);
-    const timeoutForSource = Math.min(
-      source.timeoutMs ?? ANIME_STREAMING_TIMEOUT_PER_SOURCE_MS,
-      remaining
-    );
-
-    if (timeoutForSource <= 0) {
-      break;
-    }
-
-    const result = await searchOneSource(source, normalizedTitle);
-    if (result) {
-      return result;
+  const rows = extractArray(json);
+  const candidates: SourceCandidate[] = [];
+  for (const row of rows) {
+    const title = pickString(row, ["title", "title_romaji", "name", "judul", "title_en"]);
+    const slug = pickString(row, ["slug", "anime_slug", "url", "link", "endpoint", "id"]);
+    if (title && slug) {
+      candidates.push({
+        sourceId: source.id as AnimeStreamingSourceId,
+        title,
+        slug,
+      });
     }
   }
-
-  return null;
+  return { candidates, outcome: candidates.length > 0 ? "ok" : "empty" };
 }
 
 /**
- * Cari detail episode dari sumber streaming.
- * Digunakan saat user memilih episode tertentu dari sumber cadangan.
+ * Cari kandidat judul di satu sumber. Mengembalikan array kosong bila gagal.
+ */
+export async function searchSourceCandidates(
+  source: AnimeStreamingSource,
+  query: string,
+  timeoutMs: number = FAILOVER_PER_SOURCE_TIMEOUT_MS
+): Promise<SourceCandidate[]> {
+  const result = await fetchSourceCandidates(source, normalizeTitle(query) || query, timeoutMs);
+  return result.candidates;
+}
+
+/**
+ * Ambil embed episode dari suatu sumber (best-effort, untuk pengembangan parser).
  */
 export async function getEpisodeFromSource(
-  sourceId: AnimeStreamingSourceId,
-  slug: string
-): Promise<{ sourceId: AnimeStreamingSourceId; sourceSlug: string; episodeNumber?: number; embedUrl?: string } | null> {
-  const source = ANIME_STREAMING_SOURCES.find((s) => s.id === sourceId);
-
-  if (!source || !source.baseUrl || !source.episodeEndpoint) {
-    return null;
-  }
-
-  const url = new URL(
-    source.baseUrl.replace(/\/$/, "") +
-    source.episodeEndpoint.replace(":slug", encodeURIComponent(slug))
+  source: AnimeStreamingSource,
+  slug: string,
+  episodeNumber: number
+): Promise<{ embedUrl: string | null; outcome: FetchOutcome }> {
+  const endpoint = source.episodeEndpoint ?? source.detailEndpoint;
+  const url = buildSourceUrl(source, endpoint, slug)?.replace(
+    ":episode",
+    String(episodeNumber)
   );
+  if (!url) return { embedUrl: null, outcome: "empty" };
 
-  try {
-    const response = await fetchWithTimeout(url.toString(), source.timeoutMs ?? ANIME_STREAMING_TIMEOUT_PER_SOURCE_MS);
+  const { json, outcome } = await fetchJsonWithTimeout(url, source.timeoutMs || FAILOVER_PER_SOURCE_TIMEOUT_MS);
+  if (outcome !== "ok" || !json) return { embedUrl: null, outcome };
 
-    if (!response.ok) {
-      return null;
+  const stack: unknown[] = [json];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (Array.isArray(current)) {
+      stack.push(...current);
+      continue;
     }
-
-    const json = await response.json();
-    const data = json?.data ?? json ?? {};
-
-    return {
-      sourceId,
-      sourceSlug: slug,
-      episodeNumber: data["episode_number"] ?? data["episode"] ?? undefined,
-      embedUrl: data["embed_url"] ?? data["video_url"] ?? data["url"] ?? undefined,
-    };
-  } catch {
-    return null;
+    if (!isRecord(current)) continue;
+    for (const [key, value] of Object.entries(current)) {
+      if (typeof value === "string" && /embed|iframe|stream/i.test(key)) {
+        if (/^https?:\/\//i.test(value) || value.startsWith("/")) {
+          return { embedUrl: value, outcome };
+        }
+      }
+      if (isRecord(value) || Array.isArray(value)) stack.push(value);
+    }
   }
+  return { embedUrl: null, outcome };
 }
 
-/**
- * Simpan atau update pemetaan sumber streaming ke database.
- * Digunakan setelah failover berhasil menemukan anime di sumber cadangan.
- */
-export async function saveStreamingSourceMapping(
-  malId: number,
-  sourceId: AnimeStreamingSourceId,
-  sourceTitle: string,
-  sourceSlug: string,
-  episodeNumber?: number
-): Promise<void> {
-  if (!isSupabaseConfigured()) {
-    return;
-  }
-
-  const supabase = await createClient();
-  const now = new Date().toISOString();
-
-  const { error } = await supabase
-    .from("anime_streaming_source_mapping")
-    .upsert(
-      {
-        mal_id: malId,
-        source_id: sourceId,
-        source_title: sourceTitle,
-        source_slug: sourceSlug,
-        episode_number: episodeNumber ?? null,
-        checked_at: now,
-      },
-      { onConflict: "mal_id,source_id,episode_number" }
-    );
-
-  if (error && error.code !== "PGRST205") {
-    console.error("Gagal menyimpan mapping sumber streaming:", error);
-  }
-}
-
-/**
- * Catat hasil pemantauan ketersediaan sumber streaming.
- */
 export async function recordSourceCheck(
   sourceId: AnimeStreamingSourceId,
   checkType: "search" | "detail" | "episode",
@@ -233,94 +238,375 @@ export async function recordSourceCheck(
   status: "ok" | "empty" | "timeout" | "error",
   responseTimeMs?: number
 ): Promise<void> {
-  if (!isSupabaseConfigured()) {
+  const writer = getAnimeDbWriter();
+  if (!writer) return;
+  try {
+    const { error } = await writer.from("anime_source_check").insert({
+      source_id: sourceId,
+      check_type: checkType,
+      query,
+      status,
+      response_time_ms: responseTimeMs ?? null,
+    });
+    if (error && !isSupabaseSchemaMissingError(error)) {
+      console.warn("Gagal mencatat pemantauan sumber:", error.message);
+    }
+  } catch {
+    // Monitoring tidak boleh memblokir alur utama.
+  }
+}
+
+interface LiveAttempt {
+  sourceId: AnimeStreamingSourceId;
+  outcome: FetchOutcome;
+  latencyMs: number;
+}
+
+interface LiveFailoverResult {
+  status: MappingStatus;
+  stream?: StreamResult;
+  matchScore?: number;
+  bestCandidate?: SourceCandidate;
+  attempts: LiveAttempt[];
+}
+
+async function runLiveFailover(
+  title: string,
+  episodeNumber: number,
+  sources: AnimeStreamingSource[],
+  options: { recordMonitoring?: boolean } = {}
+): Promise<LiveFailoverResult> {
+  const startedAt = Date.now();
+  const attempts: LiveAttempt[] = [];
+  const collected: SourceCandidate[] = [];
+  const normalized = normalizeTitle(title);
+
+  for (let index = 0; index < sources.length; index += FAILOVER_WAVE_SIZE) {
+    const remaining = FAILOVER_TOTAL_BUDGET_MS - (Date.now() - startedAt);
+    if (remaining <= 0) break;
+
+    const wave = sources.slice(index, index + FAILOVER_WAVE_SIZE);
+    const timeout = Math.min(FAILOVER_PER_SOURCE_TIMEOUT_MS, remaining);
+    const waveResults = await Promise.all(
+      wave.map(async (source) => {
+        const sourceStart = Date.now();
+        const result = await fetchSourceCandidates(source, normalized, timeout);
+        return {
+          source,
+          candidates: result.candidates,
+          outcome: result.outcome,
+          latencyMs: Date.now() - sourceStart,
+        };
+      })
+    );
+
+    for (const result of waveResults) {
+      attempts.push({
+        sourceId: result.source.id as AnimeStreamingSourceId,
+        outcome: result.outcome,
+        latencyMs: result.latencyMs,
+      });
+      collected.push(...result.candidates);
+      if (options.recordMonitoring) {
+        await recordSourceCheck(
+          result.source.id as AnimeStreamingSourceId,
+          "search",
+          normalized,
+          result.outcome,
+          result.latencyMs
+        );
+      }
+    }
+
+    const current = pickBestMatch(title, collected);
+    if (current.best && current.score >= 0.9 && !current.ambiguous) {
+      break;
+    }
+  }
+
+  const best = pickBestMatch(title, collected);
+  if (best.best && best.score >= TITLE_MATCH_THRESHOLD) {
+    if (best.ambiguous) {
+      return {
+        status: "ambiguous",
+        matchScore: best.score,
+        bestCandidate: best.best,
+        attempts,
+      };
+    }
+    return {
+      status: "resolved",
+      matchScore: best.score,
+      bestCandidate: best.best,
+      stream: {
+        sourceId: best.best.sourceId,
+        sourceTitle: best.best.title,
+        sourceSlug: best.best.slug,
+        episodeNumber,
+        matchScore: best.score,
+        matchedViaNormalizedTitle: true,
+      },
+      attempts,
+    };
+  }
+
+  return { status: "unavailable", attempts };
+}
+
+interface MappingUpsertRow {
+  catalog_id: string | null;
+  mal_id: number;
+  source_id: string;
+  source_title: string;
+  source_slug: string;
+  episode_number: number;
+  status: MappingStatus;
+  match_score: number | null;
+  last_error: string | null;
+  checked_at: string;
+}
+
+/**
+ * Simpan satu atau beberapa baris mapping sumber cadangan (service role).
+ */
+export async function saveStreamingSourceMapping(rows: MappingUpsertRow[]): Promise<boolean> {
+  const writer = getAnimeDbWriter();
+  if (!writer || rows.length === 0) return false;
+  try {
+    const { error } = await writer
+      .from("anime_streaming_source_mapping")
+      .upsert(rows, { onConflict: "mal_id,source_id,episode_number" });
+    if (error) {
+      if (!isSupabaseSchemaMissingError(error)) {
+        console.warn("Gagal menyimpan mapping stream:", error.message);
+      }
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function getStreamingMappingsByMalId(
+  malId: number,
+  episodeNumber: number = SERIES_EPISODE_SENTINEL
+): Promise<StreamingSourceMappingRow[]> {
+  const reader: SupabaseClient | null = await getAnimeReader();
+  if (!reader) return [];
+  const { data, error } = await reader
+    .from("anime_streaming_source_mapping")
+    .select("mal_id, source_id, source_title, source_slug, episode_number, status, match_score, checked_at, last_error")
+    .eq("mal_id", malId)
+    .eq("episode_number", episodeNumber);
+  if (error) return [];
+  return (data ?? []).map((row) => ({
+    malId: row.mal_id,
+    sourceId: row.source_id as AnimeStreamingSourceId,
+    sourceTitle: row.source_title ?? "",
+    sourceSlug: row.source_slug ?? "",
+    episodeNumber: row.episode_number ?? SERIES_EPISODE_SENTINEL,
+    status: (row.status as MappingStatus) ?? "resolved",
+    matchScore: row.match_score !== null && row.match_score !== undefined ? Number(row.match_score) : null,
+    checkedAt: row.checked_at,
+    lastError: row.last_error ?? null,
+  }));
+}
+
+function toStreamResult(row: StreamingSourceMappingRow, episodeNumber: number): StreamResult {
+  return {
+    sourceId: row.sourceId,
+    sourceTitle: row.sourceTitle,
+    sourceSlug: row.sourceSlug,
+    episodeNumber,
+    matchScore: row.matchScore ?? 1,
+    matchedViaNormalizedTitle: true,
+  };
+}
+
+async function persistLiveResult(
+  malId: number,
+  episodeNumber: number,
+  live: LiveFailoverResult
+): Promise<void> {
+  const now = new Date().toISOString();
+
+  if (live.status === "resolved" && live.stream) {
+    await saveStreamingSourceMapping([
+      {
+        catalog_id: null,
+        mal_id: malId,
+        source_id: live.stream.sourceId,
+        source_title: live.stream.sourceTitle,
+        source_slug: live.stream.sourceSlug,
+        episode_number: episodeNumber,
+        status: "resolved",
+        match_score: live.matchScore ?? null,
+        last_error: null,
+        checked_at: now,
+      },
+    ]);
     return;
   }
 
-  const supabase = await createClient();
+  if (live.status === "ambiguous" && live.bestCandidate) {
+    await saveStreamingSourceMapping([
+      {
+        catalog_id: null,
+        mal_id: malId,
+        source_id: live.bestCandidate.sourceId,
+        source_title: live.bestCandidate.title,
+        source_slug: live.bestCandidate.slug,
+        episode_number: episodeNumber,
+        status: "ambiguous",
+        match_score: live.matchScore ?? null,
+        last_error: "Judul ambigu, perlu ditinjau admin",
+        checked_at: now,
+      },
+    ]);
+    return;
+  }
 
-  const { error } = await supabase.from("anime_source_check").insert({
-    source_id: sourceId,
-    check_type: checkType,
-    query,
-    status,
-    response_time_ms: responseTimeMs ?? null,
-  });
-
-  if (error && error.code !== "PGRST205") {
-    console.error("Gagal mencatat pemantauan sumber:", error);
+  if (live.attempts.length > 0) {
+    const rows: MappingUpsertRow[] = live.attempts.map((attempt) => ({
+      catalog_id: null,
+      mal_id: malId,
+      source_id: attempt.sourceId,
+      source_title: "",
+      source_slug: "",
+      episode_number: episodeNumber,
+      status: "unavailable" as MappingStatus,
+      match_score: null,
+      last_error: attempt.outcome,
+      checked_at: now,
+    }));
+    await saveStreamingSourceMapping(rows);
   }
 }
 
 /**
- * Wrapper pencarian failover yang juga mencatat hasil pemantauan.
+ * Resolusi stream cadangan untuk satu judul/episode.
+ * Mapping DB first, lalu negative cache 7 hari, lalu failover live.
+ */
+export async function resolveAnimeStream(
+  input: ResolveAnimeStreamInput
+): Promise<ResolvedStream> {
+  const title = (input.title || "").trim();
+  const episodeNumber =
+    Number.isInteger(input.episodeNumber) && (input.episodeNumber as number) > 0
+      ? (input.episodeNumber as number)
+      : SERIES_EPISODE_SENTINEL;
+
+  if (!Number.isInteger(input.malId) || input.malId <= 0 || !title) {
+    return { status: "unavailable", fromCache: false, message: "Judul tidak valid" };
+  }
+
+  const existing = await getStreamingMappingsByMalId(input.malId, episodeNumber);
+  const resolved = existing
+    .filter((row) => row.status === "resolved" && row.sourceSlug)
+    .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))[0];
+
+  if (resolved) {
+    return {
+      status: "resolved",
+      fromCache: true,
+      matchScore: resolved.matchScore ?? undefined,
+      stream: toStreamResult(resolved, episodeNumber),
+    };
+  }
+
+  const now = Date.now();
+  const recent = existing
+    .filter((row) => {
+      const checked = Date.parse(row.checkedAt);
+      return Number.isFinite(checked) && now - checked < NEGATIVE_CACHE_TTL_MS;
+    })
+    .sort((a, b) => Date.parse(b.checkedAt) - Date.parse(a.checkedAt));
+
+  if (recent.length > 0) {
+    const latest = recent[0];
+    if (latest.status === "ambiguous") {
+      return {
+        status: "ambiguous",
+        fromCache: true,
+        matchScore: latest.matchScore ?? undefined,
+        message: "Judul ini ambigu di sumber cadangan dan sedang ditinjau admin.",
+      };
+    }
+    return {
+      status: "unavailable",
+      fromCache: true,
+      message: "Judul ini belum tersedia di sumber cadangan.",
+    };
+  }
+
+  const circuitOpen = await getCircuitOpenSourceIds(
+    getConfiguredStreamingSources().map((source) => source.id)
+  );
+  const sources = getConfiguredStreamingSources().filter(
+    (source) => !circuitOpen.has(source.id)
+  );
+
+  const live = await runLiveFailover(title, episodeNumber, sources, {
+    recordMonitoring: true,
+  });
+  await persistLiveResult(input.malId, episodeNumber, live);
+
+  if (live.status === "resolved") {
+    return {
+      status: "resolved",
+      stream: live.stream,
+      matchScore: live.matchScore,
+      fromCache: false,
+    };
+  }
+  if (live.status === "ambiguous") {
+    return {
+      status: "ambiguous",
+      matchScore: live.matchScore,
+      fromCache: false,
+      message: "Judul ini ambigu di sumber cadangan dan sedang ditinjau admin.",
+    };
+  }
+  return {
+    status: "unavailable",
+    fromCache: false,
+    message: "Judul ini belum tersedia di sumber cadangan.",
+  };
+}
+
+function toSearchResult(stream: StreamResult): SearchResult {
+  return {
+    malId: 0,
+    titleRomaji: stream.sourceTitle,
+    source: stream.sourceId,
+    matchedViaNormalizedTitle: true,
+  };
+}
+
+/**
+ * Pencarian failover sederhana (tanpa simpan mapping). Dipertahankan untuk
+ * kompatibilitas route stream lama.
+ */
+export async function searchAnimeFallback(
+  normalizedTitle: string
+): Promise<SearchResult | null> {
+  const sources = getConfiguredStreamingSources();
+  const live = await runLiveFailover(normalizedTitle, SERIES_EPISODE_SENTINEL, sources);
+  if (live.status !== "resolved" || !live.stream) return null;
+  return toSearchResult(live.stream);
+}
+
+/**
+ * Pencarian failover dengan pencatatan pemantauan sumber.
  */
 export async function searchAnimeFallbackWithMonitoring(
   normalizedTitle: string
 ): Promise<SearchResult | null> {
-  const startTime = Date.now();
-
-  for (const source of ANIME_STREAMING_SOURCES) {
-    if (Date.now() - startTime >= ANIME_STREAMING_TIMEOUT_TOTAL_MS) {
-      break;
-    }
-
-    const remaining = ANIME_STREAMING_TIMEOUT_TOTAL_MS - (Date.now() - startTime);
-    const timeoutForSource = Math.min(
-      source.timeoutMs ?? ANIME_STREAMING_TIMEOUT_PER_SOURCE_MS,
-      remaining
-    );
-
-    if (timeoutForSource <= 0) {
-      break;
-    }
-
-    const sourceStart = Date.now();
-    let status: "ok" | "empty" | "timeout" | "error" = "error";
-
-    try {
-      const result = await searchOneSource(source, normalizedTitle);
-      const responseTimeMs = Date.now() - sourceStart;
-
-      if (result) {
-        status = "ok";
-        await recordSourceCheck(
-          source.id as AnimeStreamingSourceId,
-          "search",
-          normalizedTitle,
-          status,
-          responseTimeMs
-        );
-        await saveStreamingSourceMapping(
-          result.malId,
-          result.source,
-          result.titleRomaji,
-          result.titleRomaji,
-          undefined
-        );
-        return result;
-      }
-
-      status = "empty";
-      await recordSourceCheck(
-        source.id as AnimeStreamingSourceId,
-        "search",
-        normalizedTitle,
-        status,
-        responseTimeMs
-      );
-    } catch {
-      const responseTimeMs = Date.now() - sourceStart;
-      await recordSourceCheck(
-        source.id as AnimeStreamingSourceId,
-        "search",
-        normalizedTitle,
-        status,
-        responseTimeMs
-      );
-      continue;
-    }
-  }
-
-  return null;
+  const sources = getConfiguredStreamingSources();
+  const live = await runLiveFailover(normalizedTitle, SERIES_EPISODE_SENTINEL, sources, {
+    recordMonitoring: true,
+  });
+  if (live.status !== "resolved" || !live.stream) return null;
+  return toSearchResult(live.stream);
 }

@@ -10,7 +10,21 @@ export interface AnimeCatalogSource {
   baseUrl: string;
   priority: number;
   requiresKey: boolean;
+  /**
+   * true jika ID anime dari sumber ini adalah mal_id yang sah.
+   * Sumber dengan nilai false hanya boleh dipakai sebagai pelengkap data,
+   * tidak boleh membuat entri katalog baru.
+   */
+  providesMalId: boolean;
 }
+
+import {
+  STREAMING_SOURCE_BASE_URLS,
+  getStreamingSourceBaseUrl,
+  isStreamingSourceConfigured,
+} from "./streaming-sources.config";
+
+export { STREAMING_SOURCE_BASE_URLS, getStreamingSourceBaseUrl, isStreamingSourceConfigured };
 
 export interface AnimeStreamingSource {
   id: string;
@@ -36,14 +50,57 @@ export interface YoutubeOfficialChannel {
 
 /**
  * Katalog metadata (prioritas 1 = tertinggi).
- * Semua tanpa API key.
+ * Semua tanpa API key. Base URL literal di kode (tanpa environment variable).
  */
 export const ANIME_CATALOG_SOURCES: readonly AnimeCatalogSource[] = Object.freeze([
-  { id: 'jikan', name: 'Jikan (MyAnimeList)', type: 'rest', baseUrl: '', priority: 1, requiresKey: false },
-  { id: 'anilist', name: 'AniList', type: 'graphql', baseUrl: '', priority: 2, requiresKey: false },
-  { id: 'kitsu', name: 'Kitsu', type: 'jsonapi', baseUrl: '', priority: 3, requiresKey: false },
-  { id: 'shikimori', name: 'Shikimori', type: 'rest', baseUrl: '', priority: 4, requiresKey: false },
-  { id: 'ann', name: 'Anime News Network', type: 'rest', baseUrl: '', priority: 5, requiresKey: false },
+  {
+    id: 'jikan',
+    name: 'Jikan (MyAnimeList)',
+    type: 'rest',
+    baseUrl: 'https://api.jikan.moe/v4',
+    priority: 1,
+    requiresKey: false,
+    providesMalId: true,
+  },
+  {
+    id: 'anilist',
+    name: 'AniList',
+    type: 'graphql',
+    baseUrl: 'https://graphql.anilist.co',
+    priority: 2,
+    requiresKey: false,
+    providesMalId: true,
+  },
+  {
+    id: 'kitsu',
+    name: 'Kitsu',
+    type: 'jsonapi',
+    baseUrl: 'https://kitsu.io/api/edge',
+    priority: 3,
+    requiresKey: false,
+    // ID Kitsu bukan mal_id, jadi tidak boleh membuat entri katalog baru.
+    providesMalId: false,
+  },
+  {
+    id: 'shikimori',
+    name: 'Shikimori',
+    type: 'rest',
+    baseUrl: 'https://shikimori.one/api',
+    priority: 4,
+    requiresKey: false,
+    // ID anime Shikimori sama dengan mal_id.
+    providesMalId: true,
+  },
+  {
+    id: 'ann',
+    name: 'Anime News Network',
+    type: 'rest',
+    baseUrl: 'https://www.animenewsnetwork.com/encyclopedia/api.php',
+    priority: 5,
+    requiresKey: false,
+    // ANN memakai ID ensiklopedia sendiri, bukan mal_id.
+    providesMalId: false,
+  },
 ]);
 
 /**
@@ -57,12 +114,13 @@ export const YOUTUBE_OFFICIAL_CHANNELS: readonly YoutubeOfficialChannel[] = Obje
 /**
  * Sumber streaming non-YouTube publik (prioritas streaming 2 / cadangan).
  * Semua bersifat non-resmi, tanpa jaminan uptime.
+ * Base URL kosong berarti sumber belum dikonfigurasi dan akan dilewati.
  */
 export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
   {
     id: 'sankavollereii',
     name: 'SankaVollereii',
-    baseUrl: '',
+    baseUrl: STREAMING_SOURCE_BASE_URLS.sankavollereii,
     searchEndpoint: '/anime/sankavollereii/search/:query',
     detailEndpoint: '/anime/sankavollereii/detail/:slug',
     episodeEndpoint: '/anime/sankavollereii/episode/:slug',
@@ -76,7 +134,7 @@ export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
   {
     id: 'sansekai',
     name: 'Sansekai API',
-    baseUrl: 'https://api.sansekai.my.id/',
+    baseUrl: STREAMING_SOURCE_BASE_URLS.sansekai,
     searchEndpoint: '/search/:query',
     detailEndpoint: '/detail/:slug',
     episodeEndpoint: '/episode/:slug',
@@ -90,7 +148,7 @@ export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
   {
     id: 'akuari',
     name: 'Akuari API',
-    baseUrl: '',
+    baseUrl: STREAMING_SOURCE_BASE_URLS.akuari,
     searchEndpoint: '/search/:query',
     detailEndpoint: '/detail/:slug',
     episodeEndpoint: '/episode/:slug',
@@ -104,7 +162,7 @@ export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
   {
     id: 'anitop',
     name: 'Anitop / Anitrendz',
-    baseUrl: '',
+    baseUrl: STREAMING_SOURCE_BASE_URLS.anitop,
     searchEndpoint: '/search/:query',
     detailEndpoint: '/detail/:slug',
     episodeEndpoint: null,
@@ -118,7 +176,7 @@ export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
   {
     id: 'consumet',
     name: 'Consumet (Instance Publik)',
-    baseUrl: '',
+    baseUrl: STREAMING_SOURCE_BASE_URLS.consumet,
     searchEndpoint: '/search/:query',
     detailEndpoint: '/detail/:slug',
     episodeEndpoint: '/episode/:slug',
@@ -130,6 +188,21 @@ export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
     notes: 'Mayoritas bahasa Inggris, host gratis sering dimatikan',
   },
 ];
+
+/**
+ * Daftar sumber streaming yang sudah punya base URL dan siap dicoba.
+ */
+export function getConfiguredStreamingSources(): AnimeStreamingSource[] {
+  return ANIME_STREAMING_SOURCES.filter((source) => Boolean(source.baseUrl));
+}
+
+/**
+ * Cari konfigurasi sumber katalog berdasarkan id.
+ */
+export function getCatalogSource(id: string): AnimeCatalogSource | undefined {
+  return ANIME_CATALOG_SOURCES.find((source) => source.id === id);
+}
+
 // Sumber sudah diurutkan berdasarkan prioritas (1 = tertinggi) dalam deklarasi di atas.
 
 /**
