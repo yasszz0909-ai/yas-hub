@@ -83,7 +83,7 @@ test("Oploverz terpasang sebagai adapter cadangan, bukan sumber utama", () => {
   const sources = read("src/lib/anime/sources.config.ts");
   const failover = read("src/lib/anime/failover.ts");
 
-  assert.match(streaming, /oploverz:\s*"https:\/\/wajik-anime-api\.vercel\.app"/);
+  assert.match(streaming, /oploverz:\s*"https:\/\/wajik-anime-api-teal\.vercel\.app"/);
   assert.match(sources, /id:\s*'oploverz'/);
   assert.match(sources, /adapter:\s*'oploverz'/);
   assert.match(sources, /searchEndpoint:\s*'\/oploverz\/search\?q=:query'/);

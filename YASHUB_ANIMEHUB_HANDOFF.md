@@ -41,7 +41,7 @@ dokumen karena seed/resolver live belum dijalankan di lingkungan lokal (tidak ad
 
 ## Batasan yang diketahui
 
-- Oploverz melalui Wajik Anime API (`https://wajik-anime-api.vercel.app`) sudah diverifikasi untuk
+- Oploverz melalui Wajik Anime API (`https://wajik-anime-api-teal.vercel.app`) sudah diverifikasi untuk
   alur `search -> detail -> episode -> streamingUrl`. Adapter khususnya ada di
   `src/lib/anime/oploverz-adapter.ts`.
 - Otakudesu API (`https://otakudesu-api.vercel.app`) terpasang sebagai cadangan kedua melalui
