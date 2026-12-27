@@ -92,6 +92,7 @@ export async function GET() {
       {
         ok: true,
         generatedAt: new Date().toISOString(),
+        deployedCommit: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
         catalog: {
           total: animeTotal,
           hidden: animeHidden,

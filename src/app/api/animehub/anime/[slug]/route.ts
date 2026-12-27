@@ -6,6 +6,7 @@ import { isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 interface RouteParams {
   params: Promise<{ slug: string }>;
