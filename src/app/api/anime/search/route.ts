@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
       catalogSource: catalogResult.source,
       catalogSchemaReady: catalogResult.schemaReady,
       fallback: null,
-      total: catalogResult.data.length,
+      total: catalogResult.count,
     });
   } catch {
     return NextResponse.json({ error: "Kesalahan server internal" }, { status: 500 });

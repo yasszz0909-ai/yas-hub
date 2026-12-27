@@ -120,6 +120,8 @@ export async function getCatalogFromCache(params: CatalogSearchParams = {}): Pro
   source: string;
   schemaReady: boolean;
 }> {
+  // Hanya judul dengan bukti episode terverifikasi yang boleh muncul.
+  // Query live metadata dihapus dari jalur publik.
   if (!isSupabaseConfigured()) {
     return { data: [], count: 0, source: "none", schemaReady: false };
   }
@@ -130,6 +132,10 @@ export async function getCatalogFromCache(params: CatalogSearchParams = {}): Pro
     .select("mal_id, title_romaji, title_english, title_indonesian, title_normalized, synopsis, episodes, status, season, year, score, poster_url, poster_url_small, poster_url_large, genres, studios, source, fetched_at, updated_at", {
       count: "exact",
     })
+    .eq("is_published", true)
+    .eq("playability_status", "verified")
+    .eq("is_safe", true)
+    .gt("playable_episode_count", 0)
     .order("title_romaji", { ascending: true });
 
   if (params.source) {
@@ -175,7 +181,7 @@ export async function getCatalogFromCache(params: CatalogSearchParams = {}): Pro
     query = query.range(params.offset, params.offset + (params.limit || 20) - 1);
   }
 
-  const { data, error } = await query;
+  const { data, error, count } = await query;
 
   if (error) {
     if (isSupabaseSchemaMissingError(error)) {
@@ -208,9 +214,10 @@ export async function getCatalogFromCache(params: CatalogSearchParams = {}): Pro
 
   return {
     data: safeData,
-    // count database bisa memuat judul dewasa yang baru disaring; pakai
-    // jumlah hasil aman agar UI tidak menampilkan jumlah yang menyesatkan.
-    count: safeData.length,
+    // Filter playability + keamanan sudah diterapkan di database. Database
+    // mengembalikan total baris yang cocok sebelum limit/offset, bukan hanya
+    // jumlah halaman ini.
+    count: typeof count === "number" ? count : safeData.length,
     source: "database",
     schemaReady: true,
   };
@@ -232,6 +239,10 @@ export async function getCatalogDetailFromCache(malId: number): Promise<{
     .from("anime_hub_catalog")
     .select("mal_id, title_romaji, title_english, title_indonesian, title_normalized, synopsis, episodes, status, season, year, score, poster_url, poster_url_small, poster_url_large, genres, studios, source, fetched_at, updated_at")
     .eq("mal_id", malId)
+    .eq("is_published", true)
+    .eq("playability_status", "verified")
+    .eq("is_safe", true)
+    .gt("playable_episode_count", 0)
     .single();
 
   if (error) {
@@ -553,16 +564,10 @@ export async function getCatalogDetail(malId: number): Promise<{
   data: CatalogItem | null;
   schemaReady: boolean;
 }> {
-  const cached = await getCatalogDetailFromCache(malId);
-  if (cached.data) return cached;
-
-  const item = await fetchDetailFromSources(malId);
-  if (item) {
-    await upsertCatalogToCache([item]);
-    return { data: item, schemaReady: true };
-  }
-
-  return { data: null, schemaReady: cached.schemaReady };
+  // Publik hanya boleh melihat judul yang sudah terverifikasi. Jangan
+  // mengambil metadata live di sini karena itu akan menghidupkan kembali
+  // judul yang belum punya bukti episode bisa diputar.
+  return getCatalogDetailFromCache(malId);
 }
 
 /**
@@ -737,64 +742,15 @@ async function fetchFromANN(params: CatalogSearchParams): Promise<CatalogItem[]>
  */
 export async function fetchCatalogFromSources(params: CatalogSearchParams = {}): Promise<{
   data: CatalogItem[];
+  count: number;
   source: string;
   schemaReady: boolean;
 }> {
-  // DB-first: pakai cache database bila sudah ada isinya.
-  const cachedFirst = await getCatalogFromCache(params);
-  if (cachedFirst.data.length > 0) {
-    return {
-      data: cachedFirst.data,
-      source: "database",
-      schemaReady: cachedFirst.schemaReady,
-    };
-  }
-
-  // Katalog utama hanya memakai sumber yang ID-nya benar-benar mal_id.
-  const sources = params.source
-    ? ANIME_CATALOG_SOURCES.filter((s) => s.id === params.source)
-    : ANIME_CATALOG_SOURCES.filter((s) => s.providesMalId);
-
-  const fetchers: Record<string, (p: CatalogSearchParams) => Promise<CatalogItem[]>> = {
-    jikan: fetchFromJikan,
-    anilist: fetchFromAniList,
-    kitsu: fetchFromKitsu,
-    shikimori: fetchFromShikimori,
-    ann: fetchFromANN,
+  const result = await getCatalogFromCache(params);
+  return {
+    data: result.data,
+    count: result.count,
+    source: "database",
+    schemaReady: result.schemaReady,
   };
-
-  let lastError: unknown = null;
-
-  for (const source of sources) {
-    try {
-      const fetcher = fetchers[source.id];
-      if (!fetcher) continue;
-
-      const rawData = await fetcher(params);
-      const data = filterSafeContent(rawData ?? []).filter(
-        (item) => Number.isInteger(item.malId) && item.malId > 0
-      );
-
-      if (data.length > 0) {
-        // Simpan ke cache
-        await upsertCatalogToCache(data);
-
-        return { data, source: source.id, schemaReady: true };
-      }
-
-      // Data kosong, coba sumber berikutnya
-      continue;
-    } catch (err) {
-      lastError = err;
-      continue;
-    }
-  }
-
-  // Semua sumber gagal, coba ambil dari cache database
-  const cacheResult = await getCatalogFromCache(params);
-  if (cacheResult.data.length > 0) {
-    return { data: cacheResult.data, source: "cache", schemaReady: cacheResult.schemaReady };
-  }
-
-  return { data: [], source: "none", schemaReady: true };
 }

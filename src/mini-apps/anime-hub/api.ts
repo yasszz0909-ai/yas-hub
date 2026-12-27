@@ -47,9 +47,9 @@ export interface CatalogQuery {
   offset?: number;
 }
 
-export async function fetchCatalog(
+export async function fetchCatalogPage(
   query: CatalogQuery = {}
-): Promise<AnimeCatalogItem[]> {
+): Promise<{ items: AnimeCatalogItem[]; total: number }> {
   const params = new URLSearchParams();
 
   if (query.query) params.set("q", query.query);
@@ -65,11 +65,21 @@ export async function fetchCatalog(
   }
 
   const suffix = params.toString();
-  const json = await getJson<{ data?: AnimeCatalogItem[] }>(
+  const json = await getJson<{ data?: AnimeCatalogItem[]; count?: number }>(
     `/api/anime/catalog${suffix ? `?${suffix}` : ""}`
   );
+  const items = Array.isArray(json.data) ? json.data : [];
 
-  return Array.isArray(json.data) ? json.data : [];
+  return {
+    items,
+    total: typeof json.count === "number" ? json.count : items.length,
+  };
+}
+
+export async function fetchCatalog(
+  query: CatalogQuery = {}
+): Promise<AnimeCatalogItem[]> {
+  return (await fetchCatalogPage(query)).items;
 }
 
 export async function fetchCatalogDetail(

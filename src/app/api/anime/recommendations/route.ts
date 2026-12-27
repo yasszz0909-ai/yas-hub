@@ -75,6 +75,10 @@ async function getPopular(
   let query = supabase
     .from("anime_hub_catalog")
     .select(CATALOG_COLUMNS)
+    .eq("is_published", true)
+    .eq("playability_status", "verified")
+    .eq("is_safe", true)
+    .gt("playable_episode_count", 0)
     .order("score", { ascending: false, nullsFirst: false })
     .limit(limit * 3);
   if (genre) query = query.contains("genres", [genre]);

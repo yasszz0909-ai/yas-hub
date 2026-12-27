@@ -83,9 +83,9 @@ test("title-match runtime: penanda sekuel dipertahankan, ambang 0.7, ekstraksi e
   assert.equal(ambiguous.ambiguous, true, "dua judul berbeda dengan skor berdekatan = ambigu");
 });
 
-test("Seed katalog & resolver: target 5.000, batch terbatas, writer service role, upsert mal_id", () => {
+test("Seed katalog & resolver: target publikasi metadata dimatikan, batch terbatas, writer service role, upsert mal_id", () => {
   const seed = read("src/lib/anime/seed.ts");
-  assert.match(seed, /CATALOG_SEED_TARGET = 5000/);
+  assert.match(seed, /CATALOG_SEED_TARGET = 0/);
   assert.match(seed, /ANILIST_SEED_PAGE_SIZE = 50/);
   assert.match(seed, /JIKAN_SEED_PAGE_SIZE = 25/);
   assert.match(seed, /CATALOG_UPSERT_CHUNK = 500/);

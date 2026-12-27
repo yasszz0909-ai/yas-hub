@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { fetchCatalog, recordAnimeEvent } from "../api";
+import { fetchCatalogPage, recordAnimeEvent } from "../api";
 import { useAsyncResource } from "../useAsyncResource";
 import AnimeGrid from "./AnimeGrid";
 import AnimeHubNav from "./AnimeHubNav";
@@ -33,7 +33,7 @@ export default function CatalogView({
 
   const loadPage = useCallback(
     () =>
-      fetchCatalog({
+      fetchCatalogPage({
         query: filters.query || undefined,
         genre: filters.genre || undefined,
         status: filters.status || undefined,
@@ -50,8 +50,9 @@ export default function CatalogView({
     loadPage,
     "Gagal memuat katalog anime. Coba lagi."
   );
-  const items = data ?? [];
-  const hasMore = items.length > 0 && items.length % PAGE_SIZE === 0;
+  const items = data?.items ?? [];
+  const total = data?.total ?? items.length;
+  const hasMore = items.length > 0 && items.length < total;
 
   const handleFilterChange = (patch: Partial<CatalogFilterValues>) => {
     const next = { ...filters, ...patch };
@@ -73,7 +74,7 @@ export default function CatalogView({
     setLoadingMore(true);
     setMoreError(null);
     try {
-      const result = await fetchCatalog({
+      const result = await fetchCatalogPage({
         query: filters.query || undefined,
         genre: filters.genre || undefined,
         status: filters.status || undefined,
@@ -85,12 +86,15 @@ export default function CatalogView({
       });
       if (filtersRef.current !== filters) return;
       update((current) => {
-        const previous = current ?? [];
-        const seen = new Set(previous.map((item) => item.malId));
-        return [
-          ...previous,
-          ...result.filter((item) => !seen.has(item.malId)),
-        ];
+        const previous = current ?? { items: [], total: 0 };
+        const seen = new Set(previous.items.map((item) => item.malId));
+        return {
+          items: [
+            ...previous.items,
+            ...result.items.filter((item) => !seen.has(item.malId)),
+          ],
+          total: result.total,
+        };
       });
     } catch {
       if (filtersRef.current === filters) {
@@ -127,7 +131,7 @@ export default function CatalogView({
       {!loading && !error && items.length > 0 && (
         <>
           <div className="ah-result-summary">
-            <p aria-live="polite">Menampilkan {items.length} judul anime.</p>
+            <p aria-live="polite">Menampilkan {items.length} dari {total} judul anime.</p>
           </div>
 
           <AnimeGrid items={items} />

@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       data: result.data,
-      count: result.data.length,
+      count: result.count,
       source: result.source,
       schemaReady: result.schemaReady,
     });

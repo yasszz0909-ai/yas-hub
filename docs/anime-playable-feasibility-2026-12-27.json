@@ -1,0 +1,2015 @@
+{
+  "generatedAt": "2026-12-27T09:05:10.289Z",
+  "note": "Sampel nyata tanpa database. Bukan hasil backfill penuh.",
+  "method": "inventory -> strict MAL match -> detail -> first/last episode stream check",
+  "limitPerSource": null,
+  "sources": [
+    {
+      "sourceId": "animesail",
+      "counts": {
+        "inventory": 5434,
+        "sampled": 34,
+        "matched": 22,
+        "adult": 3,
+        "unmatched": 7,
+        "ambiguous": 2,
+        "detailOk": 22,
+        "unavailable": 1,
+        "errors": 0,
+        "verified": 21,
+        "verifiedRate": 61.8,
+        "failureReasons": {
+          "strict_match_unmatched": 7,
+          "stream_tidak_ada": 1,
+          "strict_match_ambiguous": 2,
+          "strict_match_adult": 3
+        }
+      },
+      "results": [
+        {
+          "sourceId": "animesail",
+          "slug": "da-zhuzai-nian-fan-3",
+          "title": "Da Zhuzai Nian Fan 3",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "captain-tsubasa-j",
+          "title": "Captain Tsubasa J",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 47,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 47,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            47
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 1674,
+          "matchScore": 1,
+          "matchedTitle": "Captain Tsubasa J"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "aishiteru-game-wo-owarasetai",
+          "title": "Aishiteru Game Wo Owarasetai",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 61839,
+          "matchScore": 1,
+          "matchedTitle": "Aishiteru Game wo Owarasetai"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "29-sai-dokushin-chuuken-boukensha-no-nichijou",
+          "title": "29 Sai Dokushin Chuuken Boukensha No Nichijou",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 61637,
+          "matchScore": 1,
+          "matchedTitle": "29-sai Dokushin Chuuken Boukensha no Nichijou"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "si-vis-the-sound-of-heroes",
+          "title": "Si Vis The Sound Of Heroes",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 24,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 24,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            24
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 62126,
+          "matchScore": 1,
+          "matchedTitle": "SI-VIS: The Sound of Heroes"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "cardfight-vanguard-divinez-deluxe-kesshou-hen",
+          "title": "Cardfight Vanguard Divinez Deluxe Kesshou Hen",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 1,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": false
+            }
+          ],
+          "verifiedEpisodes": [],
+          "status": "unavailable",
+          "reason": "stream_tidak_ada",
+          "malId": 54145,
+          "matchScore": 1,
+          "matchedTitle": "Cardfight!! Vanguard: Divinez - Deluxe Kesshou-hen"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "trapezium",
+          "title": "Trapezium",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 1,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 57508,
+          "matchScore": 1,
+          "matchedTitle": "trapezium"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "asatir-2-mirai-no-mukashi-banashi",
+          "title": "Asatir 2 Mirai No Mukashi Banashi",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "megami-no-cafe-terrace-2nd-season",
+          "title": "Megami No Cafe Terrace 2nd Season",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "meiji-gekken-1874",
+          "title": "Meiji Gekken 1874",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 10,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 10,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            10
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 57502,
+          "matchScore": 1,
+          "matchedTitle": "Meiji Gekken: 1874"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "captain-tsubasa",
+          "title": "Captain Tsubasa",
+          "matchStatus": "ambiguous",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "ambiguous",
+          "reason": "strict_match_ambiguous",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "birdie-wing-golf-girls-story-season-2",
+          "title": "Birdie Wing Golf Girls Story Season 2",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 52229,
+          "matchScore": 1,
+          "matchedTitle": "BIRDIE WING: Golf Girls' Story Season 2"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "renai-flops",
+          "title": "Renai Flops",
+          "matchStatus": "adult",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "adult",
+          "reason": "strict_match_adult",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "black",
+          "title": "Black",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "shikizakura",
+          "title": "Shikizakura",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 38440,
+          "matchScore": 1,
+          "matchedTitle": "Shikizakura"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "fairy-ranmaru-anata-no-kokoro-otasuke-shimasu",
+          "title": "Fairy Ranmaru Anata No Kokoro Otasuke Shimasu",
+          "matchStatus": "adult",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "adult",
+          "reason": "strict_match_adult",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "back-arrow",
+          "title": "Back Arrow",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 24,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 24,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            24
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 40964,
+          "matchScore": 1,
+          "matchedTitle": "Back Arrow"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "golden-kamuy-3rd-season",
+          "title": "Golden Kamuy 3rd Season",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 40059,
+          "matchScore": 1,
+          "matchedTitle": "Golden Kamuy 3rd Season"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "kaguya-sama-wa-kokurasetai-tensai-tachi-no-renai-zunousen-season-2",
+          "title": "Kaguya Sama Wa Kokurasetai Tensai Tachi No Renai Zunousen Season 2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "kurage-no-shokudou",
+          "title": "Kurage No Shokudou",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 1,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 29301,
+          "matchScore": 1,
+          "matchedTitle": "Kurage no Shokudou"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "shakugan-no-shana-iii-final",
+          "title": "Shakugan No Shana Iii Final",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 24,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 24,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            24
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 6773,
+          "matchScore": 0.8,
+          "matchedTitle": "Shakugan no Shana III (Final)"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "gundam-build-divers-prologue",
+          "title": "Gundam Build Divers Prologue",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 1,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 37247,
+          "matchScore": 1,
+          "matchedTitle": "Gundam Build Divers Prologue"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "dokidoki-precure",
+          "title": "Dokidoki Precure",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 49,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 49,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            49
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 16419,
+          "matchScore": 1,
+          "matchedTitle": "Dokidoki! Precure"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "black-fox-special",
+          "title": "Black Fox Special",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "z-x-code-reunion",
+          "title": "Z X Code Reunion",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 37268,
+          "matchScore": 1,
+          "matchedTitle": "Z/X: Code reunion"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "hayate-no-gotoku-cuties",
+          "title": "Hayate No Gotoku Cuties",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 16982,
+          "matchScore": 1,
+          "matchedTitle": "Hayate no Gotoku!: Cuties"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "mahou-shoujo-ore",
+          "title": "Mahou Shoujo Ore",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 36902,
+          "matchScore": 1,
+          "matchedTitle": "Mahou Shoujo Ore"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "high-school-dxd-new",
+          "title": "High School Dxd New",
+          "matchStatus": "adult",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "adult",
+          "reason": "strict_match_adult",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "sword-art-online-extra-edition",
+          "title": "Sword Art Online Extra Edition",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 1,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 20021,
+          "matchScore": 1,
+          "matchedTitle": "Sword Art Online: Extra Edition"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "gintama-2-yonimo-kimyo-na-gintama-chan",
+          "title": "Gintama 2 Yonimo Kimyo Na Gintama Chan",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "digimon-xros-wars-aku-no-death-general-to-nanatsu-no-oukoku",
+          "title": "Digimon Xros Wars Aku No Death General To Nanatsu No Oukoku",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 24,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 24,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            24
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 10444,
+          "matchScore": 1,
+          "matchedTitle": "Digimon Xros Wars: Aku no Death General to Nanatsu no Oukoku"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "date-a-live-",
+          "title": "Date A Live",
+          "matchStatus": "ambiguous",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "ambiguous",
+          "reason": "strict_match_ambiguous",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "arakawa-under-the-bridge-x-bridge",
+          "title": "Arakawa Under The Bridge X Bridge",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 13,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 13,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            13
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 9074,
+          "matchScore": 1,
+          "matchedTitle": "Arakawa Under the Bridge × Bridge"
+        },
+        {
+          "sourceId": "animesail",
+          "slug": "sword-dynasty",
+          "title": "Sword Dynasty",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 36996,
+          "matchScore": 1,
+          "matchedTitle": "Jian Wangchao"
+        }
+      ]
+    },
+    {
+      "sourceId": "otakudesu",
+      "counts": {
+        "inventory": 1886,
+        "sampled": 33,
+        "matched": 2,
+        "adult": 1,
+        "unmatched": 29,
+        "ambiguous": 1,
+        "detailOk": 2,
+        "unavailable": 2,
+        "errors": 0,
+        "verified": 0,
+        "verifiedRate": 0,
+        "failureReasons": {
+          "strict_match_unmatched": 29,
+          "stream_tidak_ada": 2,
+          "strict_match_ambiguous": 1,
+          "strict_match_adult": 1
+        }
+      },
+      "results": [
+        {
+          "sourceId": "otakudesu",
+          "slug": "tokyo-sp-subtitle-indonesia",
+          "title": "Tokyo Sp Subtitle Indonesia",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "gekkan-shoujo-nozaki-kun-subtitle-indonesia",
+          "title": "Gekkan Shoujo Nozaki Kun Subtitle Indonesia",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": false
+            },
+            {
+              "episodeNumber": 12,
+              "ok": false
+            }
+          ],
+          "verifiedEpisodes": [],
+          "status": "unavailable",
+          "reason": "stream_tidak_ada",
+          "malId": 23289,
+          "matchScore": 1,
+          "matchedTitle": "Gekkan Shoujo Nozaki-kun"
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "grand-the-blue-subtitle-indonesia",
+          "title": "Grand The Blue Subtitle Indonesia",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": false
+            },
+            {
+              "episodeNumber": 12,
+              "ok": false
+            }
+          ],
+          "verifiedEpisodes": [],
+          "status": "unavailable",
+          "reason": "stream_tidak_ada",
+          "malId": 37105,
+          "matchScore": 1,
+          "matchedTitle": "Grand Blue"
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "umineko-naku-koro-ni-subtitle-indonesia",
+          "title": "Umineko Naku Koro Ni Subtitle Indonesia",
+          "matchStatus": "ambiguous",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "ambiguous",
+          "reason": "strict_match_ambiguous",
+          "malId": null,
+          "matchScore": 0.8,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "aniyel-subtitle-indonesia",
+          "title": "Aniyel Subtitle Indonesia",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "robot-notes-subtitle-indonesia",
+          "title": "Robot Notes Subtitle Indonesia",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "hensuki-sub-indo",
+          "title": "Hensuki",
+          "matchStatus": "adult",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "adult",
+          "reason": "strict_match_adult",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "nekopr-sub-indo",
+          "title": "Nekopr",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "yuru-ni-yuri-season-2-sub-indo",
+          "title": "Yuru Ni Yuri Season 2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "high-girl-sub-indo",
+          "title": "High Girl",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "saenai-heroine-subtitle-indonesia",
+          "title": "Saenai Heroine Subtitle Indonesia",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "tera-formar-season-2-sub-indo",
+          "title": "Tera Formar Season 2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "sk8-sub-indo",
+          "title": "Sk8",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "kyoukaisenjou-horizon-s2-sub-indo",
+          "title": "Kyoukaisenjou Horizon S2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "deep-insanity-sub-indo",
+          "title": "Deep Insanity",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "koi-sekai-seifuku-de-sub-indo",
+          "title": "Koi Sekai Seifuku De",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "koukyuu-karasu-subtitle-indonesia",
+          "title": "Koukyuu Karasu Subtitle Indonesia",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "msg-from-mercury-sub-indo",
+          "title": "Msg From Mercury",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "seija-msou-sub-indo",
+          "title": "Seija Msou",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "demount-play-sub-indo",
+          "title": "Demount Play",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "boku-yabai-yatsu-sub-indo",
+          "title": "Boku Yabai Yatsu",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "shy-s2-sub-indo",
+          "title": "Shy S2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "seireig-s2-sub-indo",
+          "title": "Seireig S2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "kami-game-ueteiru-sub-indo",
+          "title": "Kami Game Ueteiru",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "shoushimin-s2-sub-indo",
+          "title": "Shoushimin S2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "bnha-season-5-sub-indo",
+          "title": "Bnha Season 5",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "yuusha-party-ni-kawaii-sub-indo",
+          "title": "Yuusha Party Ni Kawaii",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "akuyaku-ojisan-sub-indo",
+          "title": "Akuyaku Ojisan",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "watashi-tabetai-hitodenashi-sub-indo",
+          "title": "Watashi Tabetai Hitodenashi",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "super-yani-suu-futari-sub-indo",
+          "title": "Super Yani Suu Futari",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "hky-season-3-sub-indo",
+          "title": "Hky Season 3",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "gaikotsu-kishi-s2-sub-indo",
+          "title": "Gaikotsu Kishi S2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "otakudesu",
+          "slug": "snk-final-part2-sub-indo",
+          "title": "Snk Final Part2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        }
+      ]
+    },
+    {
+      "sourceId": "oploverz",
+      "counts": {
+        "inventory": 452,
+        "sampled": 33,
+        "matched": 15,
+        "adult": 1,
+        "unmatched": 13,
+        "ambiguous": 4,
+        "detailOk": 15,
+        "unavailable": 0,
+        "errors": 0,
+        "verified": 15,
+        "verifiedRate": 45.5,
+        "failureReasons": {
+          "strict_match_unmatched": 13,
+          "strict_match_ambiguous": 4,
+          "strict_match_adult": 1
+        }
+      },
+      "results": [
+        {
+          "sourceId": "oploverz",
+          "slug": "3d-kanojo-real-girl-s2",
+          "title": "3D Kanojo Real Girl S2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "aldnoahzero",
+          "title": "Aldnoah.Zero",
+          "matchStatus": "ambiguous",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "ambiguous",
+          "reason": "strict_match_ambiguous",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "aoharu-x-kikanjuu",
+          "title": "Aoharu x Kikanjuu",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "blue-box-season-2",
+          "title": "Blue Box Season 2",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 11,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 11,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            11
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 61323,
+          "matchScore": 1,
+          "matchedTitle": "Ao no Hako Season 2"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "boku-no-hero-academia-season-6",
+          "title": "Boku no Hero Academia Season 6",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "captain-tsubasa-2018",
+          "title": "Captain Tsubasa (2018)",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 52,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 52,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            52
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 36934,
+          "matchScore": 1,
+          "matchedTitle": "Captain Tsubasa (2018)"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "date-a-live",
+          "title": "Date A Live",
+          "matchStatus": "ambiguous",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "ambiguous",
+          "reason": "strict_match_ambiguous",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "diamond-no-ace-season-4-act-ii-part-2",
+          "title": "Diamond no Ace Season 4: Act II Part 2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "dr-stone-season-4",
+          "title": "Dr. Stone Season 4",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 37,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 37,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            37
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 57592,
+          "matchScore": 1,
+          "matchedTitle": "Dr. STONE: SCIENCE FUTURE"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "fairy-tail-movie-2-dragon-cry",
+          "title": "Fairy Tail Movie 2: Dragon Cry",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 1,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 30778,
+          "matchScore": 1,
+          "matchedTitle": "FAIRY TAIL: DRAGON CRY"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "fuuun-ishin-dai-shogun",
+          "title": "Fuuun Ishin Dai Shogun",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "gundam-build-fighters-battlogue",
+          "title": "Gundam Build Fighters: Battlogue",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 2,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 2,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            2
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 35567,
+          "matchScore": 1,
+          "matchedTitle": "Gundam Build Fighters: Battlogue"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "hibike-euphonium",
+          "title": "Hibike! Euphonium",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 13,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 27989,
+          "matchScore": 1,
+          "matchedTitle": "Hibike! Euphonium"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "isekai-maou-to-shoukan-shoujo-no-dorei-majutsu",
+          "title": "Isekai Maou to Shoukan Shoujo no Dorei Majutsu",
+          "matchStatus": "ambiguous",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "ambiguous",
+          "reason": "strict_match_ambiguous",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "jormungand-season-2",
+          "title": "Jormungand Season 2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "kijin-gentoushou",
+          "title": "Kijin Gentoushou",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 24,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 24,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            24
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 49778,
+          "matchScore": 1,
+          "matchedTitle": "Kijin Gentoushou"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "kono-subarashii-sekai-ni-shukufuku-wo-season-3",
+          "title": "Kono Subarashii Sekai ni Shukufuku wo Season 3",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "magi-the-labyrinth-of-magic",
+          "title": "Magi: The Labyrinth of Magic",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 25,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 25,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            25
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 14513,
+          "matchScore": 1,
+          "matchedTitle": "Magi: The labyrinth of magic"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "mayoiga",
+          "title": "Mayoiga",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 11,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            11
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 32438,
+          "matchScore": 1,
+          "matchedTitle": "Mayoiga"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "nanatsu-no-taizai",
+          "title": "Nanatsu no Taizai",
+          "matchStatus": "ambiguous",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "ambiguous",
+          "reason": "strict_match_ambiguous",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "naruto-shippuden-the-movie-7-the-last",
+          "title": "Naruto Shippuden the Movie 7: The Last",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "one-piece-live-action-s2",
+          "title": "One Piece Live Action S2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "oregairu",
+          "title": "Oregairu",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 13,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 13,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            13
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 14813,
+          "matchScore": 1,
+          "matchedTitle": "Yahari Ore no Seishun Love Come wa Machigatteiru."
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "plunderer",
+          "title": "Plunderer",
+          "matchStatus": "adult",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "adult",
+          "reason": "strict_match_adult",
+          "malId": null,
+          "matchScore": 1,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "record-of-ragnarok-s3",
+          "title": "Record of Ragnarok S3",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "shangri-la-frontier",
+          "title": "Shangri-La Frontier",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 25,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 25,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            25
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 52347,
+          "matchScore": 1,
+          "matchedTitle": "Shangri-La Frontier"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "shokugeki-no-souma-season-3",
+          "title": "Shokugeki no Souma Season 3",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "steinsgate",
+          "title": "Steins;Gate",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 25,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 25,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            25
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 9253,
+          "matchScore": 1,
+          "matchedTitle": "Steins;Gate"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "tate-no-yuusha-no-nariagari-s3",
+          "title": "Tate no Yuusha no Nariagari S3",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "the-god-of-high-school",
+          "title": "The God of High School",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 13,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 13,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            13
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 41353,
+          "matchScore": 1,
+          "matchedTitle": "THE GOD OF HIGH SCHOOL"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "tomodachi-game",
+          "title": "Tomodachi Game",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 50273,
+          "matchScore": 1,
+          "matchedTitle": "Tomodachi Game"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "vanitas-no-carte-part-2",
+          "title": "Vanitas no Carte Part 2",
+          "matchStatus": "matched",
+          "detailOk": true,
+          "episodeCount": 12,
+          "testedEpisodes": [
+            {
+              "episodeNumber": 1,
+              "ok": true
+            },
+            {
+              "episodeNumber": 12,
+              "ok": true
+            }
+          ],
+          "verifiedEpisodes": [
+            1,
+            12
+          ],
+          "status": "verified",
+          "reason": null,
+          "malId": 49114,
+          "matchScore": 1,
+          "matchedTitle": "Vanitas no Carte Part 2"
+        },
+        {
+          "sourceId": "oploverz",
+          "slug": "youjo-senki-s2",
+          "title": "Youjo Senki S2",
+          "matchStatus": "unmatched",
+          "detailOk": false,
+          "episodeCount": 0,
+          "testedEpisodes": [],
+          "verifiedEpisodes": [],
+          "status": "unmatched",
+          "reason": "strict_match_unmatched",
+          "malId": null,
+          "matchScore": null,
+          "matchedTitle": null
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "inventory": 7772,
+    "sampled": 100,
+    "verified": 36,
+    "verifiedRate": 36
+  }
+}

@@ -229,9 +229,9 @@ export default function DetailView({ malId }: DetailViewProps) {
             <p className="ah-section-kicker">Pemutaran</p>
             <h3 className="ah-panel-title mt-1">Daftar Episode</h3>
           </div>
-          {episodeSource === "cache" && (
+          {episodes.length === 0 && !episodesResource.loading && (
             <span className="text-xs text-[var(--yh-text-muted)]">
-              Judul episode belum tersedia.
+              Episode akan tampil setelah pemutaran terverifikasi.
             </span>
           )}
         </div>

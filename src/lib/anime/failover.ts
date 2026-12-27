@@ -68,6 +68,19 @@ export interface SearchResult {
   matchedViaNormalizedTitle: boolean;
 }
 
+export interface SourceEpisodeReference {
+  episodeNumber: number;
+  title: string;
+  slug?: string;
+  url?: string;
+}
+
+export interface SourceAnimeDetail {
+  title: string;
+  genres: string[];
+  episodes: SourceEpisodeReference[];
+}
+
 export interface StreamResult {
   sourceId: AnimeStreamingSourceId;
   sourceTitle: string;
@@ -477,6 +490,133 @@ export async function getEpisodeFromSource(
   return { embedUrl: null, outcome };
 }
 
+/**
+ * Ambil metadata + daftar episode sebuah judul langsung dari detail sumber.
+ * Dipakai backfill playable-first untuk menghindari asumsi jumlah episode
+ * dari metadata eksternal.
+ */
+export async function getSourceAnimeDetail(
+  source: AnimeStreamingSource,
+  slug: string
+): Promise<{ detail: SourceAnimeDetail | null; outcome: FetchOutcome }> {
+  const timeoutMs = source.timeoutMs || FAILOVER_PER_SOURCE_TIMEOUT_MS;
+  const detailUrl = buildSourceUrl(source, source.detailEndpoint, slug);
+  if (!detailUrl) return { detail: null, outcome: "empty" };
+
+  if (source.adapter === "oploverz") {
+    const { json, outcome } = await fetchJsonWithTimeout(detailUrl, timeoutMs);
+    if (outcome !== "ok" || !json) return { detail: null, outcome };
+
+    const root = isRecord(json) ? json : {};
+    const data = isRecord(root.data) ? root.data : {};
+    const details = isRecord(data.details) ? data.details : {};
+    const genres = Array.isArray(details.genres)
+      ? details.genres.filter((item): item is string => typeof item === "string")
+      : [];
+    return {
+      detail: {
+        title: typeof details.title === "string" ? details.title : "",
+        genres,
+        episodes: parseOploverzEpisodes(json).map((episode) => ({
+          episodeNumber: episode.episodeNumber,
+          title: episode.title,
+          slug: episode.slug,
+        })),
+      },
+      outcome: "ok",
+    };
+  }
+
+  if (source.adapter === "otakudesu") {
+    const { json, outcome } = await fetchJsonWithTimeout(detailUrl, timeoutMs);
+    if (outcome !== "ok" || !json) return { detail: null, outcome };
+    const parsed = parseOtakudesuDetail(json);
+    return {
+      detail: {
+        title: parsed.title,
+        genres: parsed.genres,
+        episodes: parsed.episodes.map((episode) => ({
+          episodeNumber: episode.episodeNumber,
+          title: episode.title,
+          slug: episode.slug,
+        })),
+      },
+      outcome: "ok",
+    };
+  }
+
+  if (source.adapter === "animesail") {
+    const { html, outcome } = await fetchHtmlWithTimeout(
+      detailUrl,
+      timeoutMs,
+      `${source.baseUrl.replace(/\/+$/, "")}/`
+    );
+    if (outcome !== "ok" || !html) return { detail: null, outcome };
+    const parsed = parseAnimeSailDetail(html);
+    return {
+      detail: {
+        title: parsed.title,
+        genres: parsed.genres,
+        episodes: parsed.episodes.map((episode) => ({
+          episodeNumber: episode.episodeNumber,
+          title: episode.title,
+          url: episode.url,
+        })),
+      },
+      outcome: "ok",
+    };
+  }
+
+  return { detail: null, outcome: "empty" };
+}
+
+/**
+ * Verifikasi stream dari detail yang sudah diambil. Ini menghindari fetch
+ * detail berulang untuk setiap episode saat backfill.
+ */
+export async function getEpisodeEmbedFromSourceDetail(
+  source: AnimeStreamingSource,
+  episode: SourceEpisodeReference
+): Promise<{ embedUrl: string | null; outcome: FetchOutcome }> {
+  const timeoutMs = source.timeoutMs || FAILOVER_PER_SOURCE_TIMEOUT_MS;
+
+  if (source.adapter === "oploverz" || source.adapter === "otakudesu") {
+    if (!episode.slug || !source.episodeEndpoint) {
+      return { embedUrl: null, outcome: "empty" };
+    }
+    const episodeUrl = buildSourceUrl(source, source.episodeEndpoint, episode.slug);
+    if (!episodeUrl) return { embedUrl: null, outcome: "empty" };
+
+    const { json, outcome } = await fetchJsonWithTimeout(episodeUrl, timeoutMs);
+    if (outcome !== "ok" || !json) return { embedUrl: null, outcome };
+    const embedUrl =
+      source.adapter === "oploverz"
+        ? extractOploverzStreamingUrl(json)
+        : extractOtakudesuStreamingUrl(json);
+    return { embedUrl, outcome: embedUrl ? "ok" : "empty" };
+  }
+
+  if (source.adapter === "animesail") {
+    if (!episode.url) return { embedUrl: null, outcome: "empty" };
+    let episodeUrl: string;
+    try {
+      const resolved = new URL(episode.url, source.baseUrl);
+      if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
+        return { embedUrl: null, outcome: "empty" };
+      }
+      episodeUrl = resolved.toString();
+    } catch {
+      return { embedUrl: null, outcome: "empty" };
+    }
+    const { html, outcome } = await fetchHtmlWithTimeout(episodeUrl, timeoutMs, source.baseUrl);
+    if (outcome !== "ok" || !html) return { embedUrl: null, outcome };
+    const embedUrl = extractAnimeSailStreamingUrl(html);
+    return { embedUrl, outcome: embedUrl ? "ok" : "empty" };
+  }
+
+  return { embedUrl: null, outcome: "empty" };
+}
+
 export async function recordSourceCheck(
   sourceId: AnimeStreamingSourceId,
   checkType: "search" | "detail" | "episode",
@@ -658,6 +798,44 @@ export async function markStreamingMappingUnavailable(
       checked_at: new Date().toISOString(),
     },
   ]);
+}
+
+/**
+ * Daftar nomor episode yang benar-benar punya stream terverifikasi.
+ * Dipakai halaman detail agar tidak menampilkan episode hasil asumsi metadata.
+ */
+export async function getVerifiedEpisodesByMalId(
+  malId: number
+): Promise<Array<{ episodeNumber: number; title: string }>> {
+  const reader: SupabaseClient | null = await getAnimeReader();
+  if (!reader) return [];
+  const [{ data, error }, youtube] = await Promise.all([
+    reader
+      .from("anime_streaming_source_mapping")
+      .select("episode_number,source_title")
+      .eq("mal_id", malId)
+      .eq("status", "resolved")
+      .gt("episode_number", 0)
+      .order("episode_number", { ascending: true }),
+    reader
+      .from("anime_youtube_mapping")
+      .select("episode_number")
+      .eq("mal_id", malId)
+      .eq("status", "resolved")
+      .eq("is_official", true)
+      .gt("episode_number", 0),
+  ]);
+  if (error || !data) return [];
+  const seen = new Set<number>();
+  const episodes: Array<{ episodeNumber: number; title: string }> = [];
+  for (const row of [...data, ...(youtube.data ?? [])]) {
+    const number = Number(row.episode_number);
+    if (!Number.isInteger(number) || number <= 0 || seen.has(number)) continue;
+    seen.add(number);
+    episodes.push({ episodeNumber: number, title: "" });
+  }
+  episodes.sort((a, b) => a.episodeNumber - b.episodeNumber);
+  return episodes;
 }
 
 export async function getStreamingMappingsByMalId(

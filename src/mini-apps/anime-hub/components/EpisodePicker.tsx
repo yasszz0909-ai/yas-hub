@@ -15,7 +15,11 @@ export default function EpisodePicker({
   compact = false,
 }: EpisodePickerProps) {
   if (episodes.length === 0) {
-    return <div className="ah-state">Daftar episode belum tersedia untuk anime ini.</div>;
+    return (
+      <div className="ah-state">
+        Belum ada episode terverifikasi untuk judul ini.
+      </div>
+    );
   }
 
   return (

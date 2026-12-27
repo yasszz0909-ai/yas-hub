@@ -15,7 +15,9 @@ import {
 import { NEGATIVE_CACHE_TTL_MS, resolveAnimeStream } from "./failover";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export const CATALOG_SEED_TARGET = 5000;
+// Seed metadata tidak lagi menjadi target publikasi. Publikasi hanya berasal
+// dari anime_source_inventory yang epokenya sudah terverifikasi.
+export const CATALOG_SEED_TARGET = 0;
 export const ANILIST_SEED_PAGE_SIZE = 50;
 export const JIKAN_SEED_PAGE_SIZE = 25;
 export const CATALOG_UPSERT_CHUNK = 500;

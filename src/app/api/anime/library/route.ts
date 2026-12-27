@@ -102,6 +102,10 @@ async function enrichRows(
     .select(
       "mal_id, title_romaji, title_english, title_indonesian, title_normalized, synopsis, episodes, status, season, year, score, poster_url, poster_url_small, poster_url_large, genres, studios, source, rating"
     )
+    .eq("is_published", true)
+    .eq("playability_status", "verified")
+    .eq("is_safe", true)
+    .gt("playable_episode_count", 0)
     .in("mal_id", malIds);
 
   const catalogById = new Map<number, CatalogRow>();

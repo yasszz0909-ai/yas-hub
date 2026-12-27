@@ -121,9 +121,9 @@ export async function sendEpisodeNotifications(
       let latestEpisode = 0;
       try {
         const episodes = await getEpisodesByMalId(malId, { maxPages: 1 });
-        // Data cache dapat berupa jumlah episode yang direncanakan, belum
-        // tentu sudah tayang. Hanya daftar episode Jikan yang dipakai di sini.
-        if (episodes.source === "jikan") {
+        // Notifikasi hanya memakai episode yang benar-benar sudah
+        // terverifikasi bisa diputar.
+        if (episodes.source === "verified") {
           latestEpisode = episodes.episodes.reduce(
             (latest, episode) => Math.max(latest, episode.number),
             0
