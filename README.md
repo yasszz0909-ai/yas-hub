@@ -67,8 +67,14 @@ Satu sumber kebenaran: berkas berurutan di `supabase/migrations/`. Jalankan seca
 - Resolver: `POST /api/admin/anime/seed` (`action: "resolve"`, kursor `mal_id`, batch 6 judul) mengisi `anime_streaming_source_mapping` (status `resolved`/`unavailable`/`ambiguous`).
 - YouTube resmi: `POST /api/admin/anime/youtube-sync` (`channel: "muse_id" | "ani_one_id"`) memakai `playlistItems.list` unggahan kanal (hemat kuota, tanpa `search.list`). Butuh `YOUTUBE_API_KEY`.
 - Kesehatan sumber: `/admin/anime` menampilkan uptime/latensi 24 jam & 7 hari dari `anime_source_check`; sumber merah otomatis dilewati failover.
-- Cron harian: `vercel.json` memanggil `/api/cron/anime` (butuh `CRON_SECRET`) — refresh judul tayang, resolver batch kecil, bersihkan negative cache kedaluwarsa.
+- Cron harian: `vercel.json` memanggil `/api/cron/anime` (butuh `CRON_SECRET`) — refresh judul tayang, resolver batch kecil, bersihkan negative cache kedaluwarsa, dan kirim notifikasi episode baru.
+- Pustaka awan: `/apps/anime-hub/pustaka` menyimpan status, progres, skor, dan favorit; riwayat/bookmark lokal dapat diimpor tanpa menimpa data awan.
+- Rekomendasi: `/api/anime/recommendations` memakai genre dari judul yang selesai, difavoritkan, atau diberi skor; pengguna anonim mendapat judul populer.
+- Ulasan: `/api/anime/reviews` mendukung satu ulasan per pengguna per judul, rating 1-10, spoiler, dan penyaring konten eksplisit.
+- Notifikasi episode: cron memeriksa judul berstatus Sedang Ditonton, mencatat deduplikasi di `anime_episode_notification`, dan menghormati `notification_preferences.mini_app_enabled`.
+- Telemetri: `/api/anime/events` mencatat interaksi produk tanpa teks pencarian mentah.
 - Badge "Bisa Ditonton" hanya untuk judul dengan mapping terverifikasi (`status = resolved`). Rasio bisa-ditonton dilaporkan per sumber, bukan dijanjikan 100%.
+- Migrasi 2.0: `supabase/migrations/20261231_024_anime_library_community.sql`.
 
 Catatan:
 

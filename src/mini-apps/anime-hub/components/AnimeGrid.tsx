@@ -10,6 +10,10 @@ interface AnimeGridProps {
     posterUrl?: string;
     score?: number;
     hasYoutube?: boolean;
+    watchable?: boolean;
+    year?: number;
+    episodes?: number;
+    status?: string;
   }>;
   emptyMessage?: string;
 }
@@ -19,15 +23,11 @@ export default function AnimeGrid({
   emptyMessage = "Tidak ada anime yang ditemukan.",
 }: AnimeGridProps) {
   if (items.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <p className="text-[var(--yh-text-secondary)]">{emptyMessage}</p>
-      </div>
-    );
+    return <div className="ah-state">{emptyMessage}</div>;
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <div className="ah-catalog-grid">
       {items.map((item) => (
         <AnimeCard
           key={item.malId}
@@ -37,6 +37,10 @@ export default function AnimeGrid({
           posterUrl={item.posterUrl}
           score={item.score}
           hasYoutube={item.hasYoutube}
+          watchable={item.watchable}
+          year={item.year}
+          episodes={item.episodes}
+          status={item.status}
         />
       ))}
     </div>

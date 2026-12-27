@@ -105,3 +105,48 @@ export interface ProgressEntry {
   episode: number;
   updatedAt: string;
 }
+
+export type LibraryStatus = "watching" | "completed" | "dropped" | "plan_to_watch";
+
+export interface LibraryEntry {
+  malId: number;
+  status: LibraryStatus;
+  currentEpisode: number;
+  score: number | null;
+  isFavorite: boolean;
+  lastWatchedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  anime: AnimeCatalogItem | null;
+}
+
+export interface LibraryResponse {
+  data: LibraryEntry[];
+  authenticated: boolean;
+  configured: boolean;
+  schemaReady: boolean;
+  message?: string;
+}
+
+export interface AnimeReview {
+  id: string;
+  userId: string;
+  displayName: string;
+  rating: number;
+  body: string;
+  isSpoiler: boolean;
+  createdAt: string;
+  updatedAt: string;
+  isOwn?: boolean;
+}
+
+export interface ReviewResponse {
+  data: AnimeReview[];
+  summary: {
+    count: number;
+    average: number | null;
+  };
+  authenticated: boolean;
+  hasReviewed: boolean;
+  schemaReady: boolean;
+}

@@ -94,6 +94,9 @@ export interface ResolveAnimeStreamInput {
   malId: number;
   title: string;
   episodeNumber?: number;
+  /** Lewati cache positif/negatif, misalnya setelah URL episode gagal diambil. */
+  forceLive?: boolean;
+  excludeSourceIds?: AnimeStreamingSourceId[];
 }
 
 export interface ResolvedStream {
@@ -631,6 +634,32 @@ export async function saveStreamingSourceMapping(rows: MappingUpsertRow[]): Prom
   }
 }
 
+/**
+ * Tandai mapping yang URL episodenya gagal diambil agar tidak selalu menjadi
+ * kandidat pertama pada percobaan berikutnya. TTL negatif yang sama berlaku.
+ */
+export async function markStreamingMappingUnavailable(
+  malId: number,
+  episodeNumber: number,
+  sourceId: AnimeStreamingSourceId,
+  reason = "episode_url_unavailable"
+): Promise<boolean> {
+  return saveStreamingSourceMapping([
+    {
+      catalog_id: null,
+      mal_id: malId,
+      source_id: sourceId,
+      source_title: "",
+      source_slug: "",
+      episode_number: episodeNumber,
+      status: "unavailable",
+      match_score: null,
+      last_error: reason.slice(0, 200),
+      checked_at: new Date().toISOString(),
+    },
+  ]);
+}
+
 export async function getStreamingMappingsByMalId(
   malId: number,
   episodeNumber: number = SERIES_EPISODE_SENTINEL
@@ -745,50 +774,54 @@ export async function resolveAnimeStream(
   }
 
   const existing = await getStreamingMappingsByMalId(input.malId, episodeNumber);
-  const resolved = existing
-    .filter((row) => row.status === "resolved" && row.sourceSlug)
-    .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))[0];
+  if (!input.forceLive) {
+    const resolved = existing
+      .filter((row) => row.status === "resolved" && row.sourceSlug)
+      .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))[0];
 
-  if (resolved) {
-    return {
-      status: "resolved",
-      fromCache: true,
-      matchScore: resolved.matchScore ?? undefined,
-      stream: toStreamResult(resolved, episodeNumber),
-    };
-  }
-
-  const now = Date.now();
-  const recent = existing
-    .filter((row) => {
-      const checked = Date.parse(row.checkedAt);
-      return Number.isFinite(checked) && now - checked < NEGATIVE_CACHE_TTL_MS;
-    })
-    .sort((a, b) => Date.parse(b.checkedAt) - Date.parse(a.checkedAt));
-
-  if (recent.length > 0) {
-    const latest = recent[0];
-    if (latest.status === "ambiguous") {
+    if (resolved) {
       return {
-        status: "ambiguous",
+        status: "resolved",
         fromCache: true,
-        matchScore: latest.matchScore ?? undefined,
-        message: "Judul ini ambigu di sumber cadangan dan sedang ditinjau admin.",
+        matchScore: resolved.matchScore ?? undefined,
+        stream: toStreamResult(resolved, episodeNumber),
       };
     }
-    return {
-      status: "unavailable",
-      fromCache: true,
-      message: "Judul ini belum tersedia di sumber cadangan.",
-    };
+
+    const now = Date.now();
+    const recent = existing
+      .filter((row) => {
+        const checked = Date.parse(row.checkedAt);
+        return Number.isFinite(checked) && now - checked < NEGATIVE_CACHE_TTL_MS;
+      })
+      .sort((a, b) => Date.parse(b.checkedAt) - Date.parse(a.checkedAt));
+
+    if (recent.length > 0) {
+      const latest = recent[0];
+      if (latest.status === "ambiguous") {
+        return {
+          status: "ambiguous",
+          fromCache: true,
+          matchScore: latest.matchScore ?? undefined,
+          message: "Judul ini ambigu di sumber cadangan dan sedang ditinjau admin.",
+        };
+      }
+      return {
+        status: "unavailable",
+        fromCache: true,
+        message: "Judul ini belum tersedia di sumber cadangan.",
+      };
+    }
   }
 
   const circuitOpen = await getCircuitOpenSourceIds(
     getConfiguredStreamingSources().map((source) => source.id)
   );
-  const sources = getConfiguredStreamingSources().filter(
+  const excluded = new Set<string>(input.excludeSourceIds ?? []);
+  const availableSources = getConfiguredStreamingSources().filter(
     (source) => !circuitOpen.has(source.id)
   );
+  const sources = availableSources.filter((source) => !excluded.has(source.id));
 
   const live = await runLiveFailover(title, episodeNumber, sources, {
     recordMonitoring: true,

@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Library } from "lucide-react";
-import type { HistoryEntry } from "../types";
-import { fetchCatalog } from "../api";
+import { ArrowRight, CalendarDays } from "lucide-react";
+import type { AnimeCatalogItem, HistoryEntry } from "../types";
+import { fetchCatalog, fetchRecommendations, recordAnimeEvent } from "../api";
 import { dayKeyFromDate, normalizeCatalogStatus, SCHEDULE_DAY_LABELS } from "../format";
 import { clearHistory, getHistory, removeHistory } from "../bookmarks";
 import { useAsyncResource } from "../useAsyncResource";
 import AnimeHero from "./AnimeHero";
+import AnimeHubNav from "./AnimeHubNav";
 import AnimeRail from "./AnimeRail";
 import ContinueRail from "./ContinueRail";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "./Feedback";
@@ -22,6 +23,28 @@ export default function HomeView() {
   );
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [todayLabel, setTodayLabel] = useState("");
+  const [recommendations, setRecommendations] = useState<AnimeCatalogItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchRecommendations()
+      .then((items) => {
+        if (active) {
+          setRecommendations(items);
+          if (items.length > 0) {
+            recordAnimeEvent("recommendation_impression", {
+              metadata: { count: items.length },
+            });
+          }
+        }
+      })
+      .catch(() => {
+        // Rekomendasi bersifat tambahan; kegagalan tidak mengganggu beranda.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -58,39 +81,8 @@ export default function HomeView() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Link
-          href="/apps/anime-hub/katalog"
-          className="flex items-start gap-3 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
-        >
-          <Library className="mt-0.5 h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
-          <span>
-            <span className="block font-semibold text-[var(--yh-text-primary)]">
-              Katalog Anime
-            </span>
-            <span className="block text-sm text-[var(--yh-text-secondary)]">
-              Cari dan filter anime dari katalog.
-            </span>
-          </span>
-        </Link>
-        <Link
-          href="/apps/anime-hub/jadwal"
-          className="flex items-start gap-3 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
-        >
-          <CalendarDays className="mt-0.5 h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
-          <span>
-            <span className="block font-semibold text-[var(--yh-text-primary)]">
-              Jadwal Tayang
-            </span>
-            <span className="block text-sm text-[var(--yh-text-secondary)]">
-              {todayLabel
-                ? `Jadwal anime untuk hari ini (${todayLabel}).`
-                : "Jadwal anime per hari."}
-            </span>
-          </span>
-        </Link>
-      </div>
+    <div className="space-y-7 sm:space-y-9">
+      <AnimeHubNav />
 
       {history.length > 0 && (
         <ContinueRail
@@ -110,6 +102,14 @@ export default function HomeView() {
       {!loading && !error && featured && (
         <>
           <AnimeHero item={featured} />
+          {recommendations.length > 0 && (
+            <AnimeRail
+              kicker="Dipilih untukmu"
+              title="Rekomendasi"
+              items={recommendations}
+              href="/apps/anime-hub/pustaka"
+            />
+          )}
           {airing.length > 0 && (
             <AnimeRail
               title="Sedang Tayang"
@@ -135,6 +135,31 @@ export default function HomeView() {
             <AnimeRail title="Lainnya" items={other} href="/apps/anime-hub/katalog" />
           )}
         </>
+      )}
+
+      {!loading && !error && items.length > 0 && (
+        <Link
+          href="/apps/anime-hub/jadwal"
+          className="group flex items-center justify-between gap-4 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] sm:p-5"
+        >
+          <span className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[var(--yh-radius-control)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]">
+              <CalendarDays className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="ah-section-kicker">
+                {todayLabel ? `Hari ini · ${todayLabel}` : "Jadwal Mingguan"}
+              </span>
+              <span className="mt-0.5 block font-semibold text-[var(--yh-text-primary)]">
+                Cek jam tayang anime pilihanmu
+              </span>
+            </span>
+          </span>
+          <ArrowRight
+            className="h-4 w-4 shrink-0 text-[var(--yh-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--yh-accent-text)]"
+            aria-hidden="true"
+          />
+        </Link>
       )}
     </div>
   );

@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { fetchCatalog } from "../api";
+import { fetchCatalog, recordAnimeEvent } from "../api";
 import { useAsyncResource } from "../useAsyncResource";
 import AnimeGrid from "./AnimeGrid";
+import AnimeHubNav from "./AnimeHubNav";
 import CatalogFilters, { type CatalogFilterValues } from "./CatalogFilters";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "./Feedback";
 
@@ -23,6 +24,8 @@ export default function CatalogView({
     genre: "",
     status: initialStatus,
     sort: "title_romaji",
+    season: "",
+    year: "",
   });
   const filtersRef = useRef(filters);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -35,6 +38,8 @@ export default function CatalogView({
         genre: filters.genre || undefined,
         status: filters.status || undefined,
         sort: filters.sort || undefined,
+        season: filters.season || undefined,
+        year: filters.year ? Number(filters.year) : undefined,
         limit: PAGE_SIZE,
         offset: 0,
       }),
@@ -53,6 +58,9 @@ export default function CatalogView({
     filtersRef.current = next;
     setFilters(next);
     setMoreError(null);
+    if (patch.query !== undefined) {
+      recordAnimeEvent("search");
+    }
     reload();
   };
 
@@ -70,6 +78,8 @@ export default function CatalogView({
         genre: filters.genre || undefined,
         status: filters.status || undefined,
         sort: filters.sort || undefined,
+        season: filters.season || undefined,
+        year: filters.year ? Number(filters.year) : undefined,
         limit: PAGE_SIZE,
         offset: items.length,
       });
@@ -92,7 +102,18 @@ export default function CatalogView({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      <AnimeHubNav />
+
+      <header>
+        <span className="ah-section-kicker">Penelusuran</span>
+        <h2 className="ah-section-heading">Jelajahi Katalog</h2>
+        <p className="ah-section-subtitle">
+          Cari judul, saring berdasarkan genre dan status, lalu urutkan
+          sesuai selera menontonmu.
+        </p>
+      </header>
+
       <CatalogFilters filters={filters} onChange={handleFilterChange} />
 
       {loading && <LoadingBlock label="Memuat katalog..." />}
@@ -105,20 +126,25 @@ export default function CatalogView({
 
       {!loading && !error && items.length > 0 && (
         <>
-          <p className="text-sm text-[var(--yh-text-secondary)]">
-            Menampilkan {items.length} anime.
-          </p>
+          <div className="ah-result-summary">
+            <p aria-live="polite">Menampilkan {items.length} judul anime.</p>
+          </div>
+
           <AnimeGrid items={items} />
+
           {moreError && (
-            <p className="text-sm text-amber-600 dark:text-amber-400">{moreError}</p>
+            <p className="ah-state ah-state-error" role="alert">
+              {moreError}
+            </p>
           )}
+
           {hasMore && (
             <div className="flex justify-center">
               <button
                 type="button"
                 onClick={() => void loadMore()}
                 disabled={loadingMore}
-                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-5 py-2 text-sm font-medium text-[var(--yh-text-primary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="ah-btn ah-btn-secondary disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loadingMore ? "Memuat..." : "Muat Lebih Banyak"}
               </button>

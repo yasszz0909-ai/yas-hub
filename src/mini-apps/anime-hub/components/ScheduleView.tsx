@@ -11,6 +11,7 @@ import {
   SCHEDULE_DAY_LABELS,
 } from "../format";
 import { useAsyncResource } from "../useAsyncResource";
+import AnimeHubNav from "./AnimeHubNav";
 import ScheduleTabs from "./ScheduleTabs";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "./Feedback";
 
@@ -19,15 +20,15 @@ function ScheduleCard({ item }: { item: ScheduleItem }) {
     <li>
       <Link
         href={`/apps/anime-hub/${item.malId}`}
-        className="group flex gap-3 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-3 shadow-[var(--yh-shadow-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+        className="ah-schedule-card"
       >
-        <div className="h-24 w-16 shrink-0 overflow-hidden rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-secondary)]">
+        <div className="ah-schedule-poster">
           {item.posterUrl ? (
             <img
               src={item.posterUrl}
               alt={item.title}
-              className="h-full w-full object-cover"
               loading="lazy"
+              decoding="async"
             />
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-[var(--yh-text-muted)]">
@@ -35,22 +36,27 @@ function ScheduleCard({ item }: { item: ScheduleItem }) {
             </div>
           )}
         </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="line-clamp-2 text-sm font-semibold text-[var(--yh-text-primary)] group-hover:text-[var(--yh-accent-text)]">
-            {item.title}
-          </p>
+
+        <div className="ah-schedule-body">
+          <h3 className="ah-schedule-title">{item.title}</h3>
+
           <p className="inline-flex items-center gap-1 text-xs text-[var(--yh-text-secondary)]">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             {formatBroadcastTime(item.broadcast)}
           </p>
+
           {item.genres.length > 0 && (
             <p className="line-clamp-1 text-xs text-[var(--yh-text-muted)]">
-              {item.genres.slice(0, 3).join(", ")}
+              {item.genres.slice(0, 2).join(" · ")}
             </p>
           )}
+
           {item.score ? (
             <p className="inline-flex items-center gap-1 text-xs text-[var(--yh-text-muted)]">
-              <Star className="h-3 w-3 fill-current text-amber-500" aria-hidden="true" />
+              <Star
+                className="h-3 w-3 fill-current text-amber-500"
+                aria-hidden="true"
+              />
               {item.score.toFixed(1)}
             </p>
           ) : null}
@@ -98,7 +104,17 @@ export default function ScheduleView() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      <AnimeHubNav />
+
+      <header>
+        <span className="ah-section-kicker">Jadwal</span>
+        <h2 className="ah-section-heading">Jadwal Mingguan</h2>
+        <p className="ah-section-subtitle">
+          Pilih hari untuk melihat anime yang tayang dan jam siarnya.
+        </p>
+      </header>
+
       <ScheduleTabs selected={selected} today={today} onSelect={handleSelect} />
 
       {(!selected || loading) && <LoadingBlock label="Memuat jadwal tayang..." />}
@@ -114,11 +130,19 @@ export default function ScheduleView() {
       )}
 
       {selected && !loading && !error && items.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
-            <ScheduleCard key={item.malId} item={item} />
-          ))}
-        </ul>
+        <>
+          <div className="ah-result-summary">
+            <p>
+              {items.length} judul tayang di hari{" "}
+              {SCHEDULE_DAY_LABELS[selected]}.
+            </p>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((item) => (
+              <ScheduleCard key={item.malId} item={item} />
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

@@ -82,3 +82,32 @@ export function filterSafeContent<T extends ContentSafetySubject>(
 ): T[] {
   return (items ?? []).filter((item) => !isAdultOrExplicitContent(item));
 }
+
+const BLOCKED_REVIEW_TOKENS = new Set([
+  "porn",
+  "porno",
+  "bokep",
+  "hentai",
+  "nsfw",
+  "sex",
+  "seks",
+  "nude",
+  "nudity",
+  "orgasm",
+  "penis",
+  "vagina",
+  "kontol",
+  "memek",
+  "jembut",
+  "colmek",
+  "ngewe",
+  "bokep",
+]);
+
+/**
+ * Penyaring teks ulasan pengguna. Sengaja menolak istilah eksplisit umum,
+ * bukan menghapus kata di dalam ulasan, agar pengguna bisa memperbaikinya.
+ */
+export function containsExplicitReviewText(text: string): boolean {
+  return tokenize(text).some((token) => BLOCKED_REVIEW_TOKENS.has(token));
+}

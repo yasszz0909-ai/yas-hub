@@ -6,7 +6,13 @@
 
 import { getCatalogDetailFromCache } from "./catalog";
 import { getAnimeReader } from "./db-writer";
-import { getEpisodeFromSource, resolveAnimeStream } from "./failover";
+import {
+  getEpisodeFromSource,
+  getStreamingMappingsByMalId,
+  markStreamingMappingUnavailable,
+  resolveAnimeStream,
+  type AnimeStreamingSourceId,
+} from "./failover";
 import { ANIME_STREAMING_SOURCES } from "./sources.config";
 import {
   getYoutubeEmbedUrl,
@@ -73,38 +79,104 @@ export async function resolvePlayback(
   const title =
     catalog.data?.titleRomaji || catalog.data?.titleEnglish || catalog.data?.titleIndonesian || "";
   if (title) {
-    try {
-      const resolved = await resolveAnimeStream({
+    const tried = new Set<AnimeStreamingSourceId>();
+    const buildResult = (
+      stream: { sourceId: AnimeStreamingSourceId; sourceTitle: string; matchScore?: number },
+      embedUrl: string
+    ): { data: PlaybackResult; schemaReady: boolean } => ({
+      data: {
         malId,
-        title,
-        episodeNumber: episode,
-      });
-      if (resolved.status === "resolved" && resolved.stream) {
+        episode,
+        type: "fallback",
+        embedUrl,
+        totalEpisodes,
+        sourceId: stream.sourceId,
+        sourceTitle: stream.sourceTitle,
+        matchScore: stream.matchScore,
+      },
+      schemaReady: youtube.schemaReady,
+    });
+
+    try {
+      // Coba semua mapping positif yang tersimpan, bukan hanya skor tertinggi.
+      // Dengan begitu satu URL episode yang sudah usang tidak mematikan judul.
+      const mappings = await getStreamingMappingsByMalId(malId, episode);
+      const resolvedMappings = mappings
+        .filter((row) => row.status === "resolved" && row.sourceSlug)
+        .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
+
+      for (const mapping of resolvedMappings) {
+        if (tried.has(mapping.sourceId)) continue;
         const source = ANIME_STREAMING_SOURCES.find(
-          (item) => item.id === resolved.stream!.sourceId
+          (item) => item.id === mapping.sourceId
         );
-        if (source) {
-          const episodeData = await getEpisodeFromSource(
-            source,
-            resolved.stream.sourceSlug,
-            episode
+        if (!source) continue;
+        tried.add(mapping.sourceId);
+
+        const episodeData = await getEpisodeFromSource(
+          source,
+          mapping.sourceSlug,
+          episode
+        );
+        if (episodeData.embedUrl) {
+          return buildResult(
+            {
+              sourceId: mapping.sourceId,
+              sourceTitle: mapping.sourceTitle,
+              matchScore: mapping.matchScore ?? undefined,
+            },
+            episodeData.embedUrl
           );
-          if (episodeData.embedUrl) {
-            return {
-              data: {
-                malId,
-                episode,
-                type: "fallback",
-                embedUrl: episodeData.embedUrl,
-                totalEpisodes,
-                sourceId: resolved.stream.sourceId,
-                sourceTitle: resolved.stream.sourceTitle,
-                matchScore: resolved.stream.matchScore,
-              },
-              schemaReady: youtube.schemaReady,
-            };
-          }
         }
+        await markStreamingMappingUnavailable(
+          malId,
+          episode,
+          mapping.sourceId,
+          `episode_${episodeData.outcome}`
+        );
+      }
+
+      // Bila semua mapping positif gagal, lanjut ke failover live dengan
+      // mengecualikan sumber yang sudah dicoba. Maksimal dua percobaan live
+      // agar waktu respons API tetap wajar.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const resolved = await resolveAnimeStream({
+          malId,
+          title,
+          episodeNumber: episode,
+          forceLive: true,
+          excludeSourceIds: Array.from(tried),
+        });
+        if (resolved.status !== "resolved" || !resolved.stream) break;
+
+        const stream = resolved.stream;
+        if (tried.has(stream.sourceId)) {
+          tried.add(stream.sourceId);
+          continue;
+        }
+        const source = ANIME_STREAMING_SOURCES.find(
+          (item) => item.id === stream.sourceId
+        );
+        if (!source) {
+          tried.add(stream.sourceId);
+          continue;
+        }
+        tried.add(stream.sourceId);
+
+        const episodeData = await getEpisodeFromSource(
+          source,
+          stream.sourceSlug,
+          episode
+        );
+        if (episodeData.embedUrl) {
+          return buildResult(stream, episodeData.embedUrl);
+        }
+        await markStreamingMappingUnavailable(
+          malId,
+          episode,
+          stream.sourceId,
+          `episode_${episodeData.outcome}`
+        );
       }
     } catch {
       // Lanjut ke status tidak tersedia.

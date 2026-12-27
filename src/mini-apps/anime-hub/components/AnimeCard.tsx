@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Clapperboard, Play, Star } from "lucide-react";
+import { formatCatalogStatus } from "../format";
 
 interface AnimeCardProps {
   malId: number;
@@ -9,6 +11,10 @@ interface AnimeCardProps {
   posterUrl?: string;
   score?: number;
   hasYoutube?: boolean;
+  watchable?: boolean;
+  year?: number;
+  episodes?: number;
+  status?: string;
 }
 
 export default function AnimeCard({
@@ -18,34 +24,67 @@ export default function AnimeCard({
   posterUrl,
   score,
   hasYoutube = false,
+  watchable = false,
+  year,
+  episodes,
+  status,
 }: AnimeCardProps) {
   const displayTitle = titleEnglish || titleRomaji;
-  const imageUrl = posterUrl || "/icon.svg";
+  const statusLabel = status ? formatCatalogStatus(status) : "";
 
   return (
     <Link
       href={`/apps/anime-hub/${malId}`}
-      className="group flex flex-col gap-2 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-3 shadow-[var(--yh-shadow-card)] hover:border-[var(--yh-accent)] hover:shadow-[var(--yh-shadow-card-hover)] transition-all duration-[var(--yh-duration)]"
+      aria-label={`Lihat detail ${displayTitle}`}
+      className="ah-anime-card"
     >
-      <div className="relative aspect-[2/3] rounded-[var(--yh-radius-control)] overflow-hidden bg-[var(--yh-bg-secondary)]">
-        <img
-          src={imageUrl}
-          alt={displayTitle}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[var(--yh-duration)]"
-          loading="lazy"
-        />
-        {hasYoutube && (
-          <span className="absolute top-2 left-2 rounded-[var(--yh-radius-pill)] bg-emerald-500/90 px-2 py-0.5 text-xs font-semibold text-emerald-900">
-            Resmi YouTube
-          </span>
+      <div className="ah-anime-poster">
+        {posterUrl ? (
+          <img
+            src={posterUrl}
+            alt={displayTitle}
+            className="ah-anime-poster-img"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center bg-[var(--yh-bg-muted)] text-[var(--yh-text-muted)]">
+            <Clapperboard className="h-7 w-7" aria-hidden="true" />
+          </div>
         )}
+
+        <div className="ah-anime-overlay" aria-hidden="true">
+          <span className="ah-anime-play">
+            <Play className="h-3.5 w-3.5 fill-current" />
+          </span>
+        </div>
+
+        {hasYoutube ? (
+          <span className="ah-anime-badge ah-anime-badge-accent">
+            <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+            YouTube
+          </span>
+        ) : watchable ? (
+          <span className="ah-anime-badge ah-anime-badge-accent">
+            Bisa Ditonton
+          </span>
+        ) : null}
+
+        {score ? (
+          <span className="ah-anime-score" aria-label={`Skor ${score.toFixed(1)}`}>
+            <Star className="h-3 w-3 fill-current text-amber-400" aria-hidden="true" />
+            {score.toFixed(1)}
+          </span>
+        ) : null}
       </div>
-      <h3 className="font-semibold text-[var(--yh-text-primary)] line-clamp-1 group-hover:text-[var(--yh-accent-text)]">
-        {displayTitle}
-      </h3>
-      {score && (
-        <p className="text-xs text-[var(--yh-text-muted)]">
-          <span aria-hidden="true">★</span> {score.toFixed(1)}
+
+      <h3 className="ah-anime-title">{displayTitle}</h3>
+
+      {(year || statusLabel || episodes) && (
+        <p className="ah-anime-meta">
+          {year ? <span>{year}</span> : null}
+          {statusLabel ? <span>{statusLabel}</span> : null}
+          {episodes ? <span>{episodes} eps</span> : null}
         </p>
       )}
     </Link>

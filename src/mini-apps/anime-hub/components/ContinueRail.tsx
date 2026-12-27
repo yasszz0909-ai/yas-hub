@@ -18,22 +18,25 @@ export default function ContinueRail({
   if (entries.length === 0) return null;
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-[var(--yh-text-primary)]">
-          <History className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
-          Lanjutkan Menonton
-        </h2>
+    <section className="space-y-1">
+      <div className="ah-section-header">
+        <div>
+          <span className="ah-section-kicker">
+            <History className="h-3.5 w-3.5" aria-hidden="true" />
+            Aktivitas terakhir
+          </span>
+          <h2 className="ah-section-heading">Lanjutkan Menonton</h2>
+        </div>
         <button
           type="button"
           onClick={onClear}
-          className="rounded-[var(--yh-radius-control)] text-xs font-medium text-[var(--yh-text-muted)] underline-offset-2 transition-colors hover:text-[var(--yh-accent-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+          className="text-xs font-medium text-[var(--yh-text-muted)] underline-offset-2 transition-colors hover:text-[var(--yh-accent-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
         >
           Hapus riwayat
         </button>
       </div>
 
-      <div className="flex gap-4 overflow-x-auto pb-2">
+      <div className="ah-continue-rail">
         {entries.map((entry) => {
           const progress =
             entry.totalEpisodes && entry.totalEpisodes > 0
@@ -41,18 +44,21 @@ export default function ContinueRail({
               : null;
 
           return (
-            <div key={entry.malId} className="relative w-40 shrink-0 sm:w-44">
+            <div
+              key={entry.malId}
+              className="relative w-[18rem] shrink-0 sm:w-[19rem]"
+            >
               <Link
                 href={`/apps/anime-hub/${entry.malId}/episode/${entry.episode}`}
-                className="group flex flex-col gap-2 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-2.5 shadow-[var(--yh-shadow-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+                className="ah-continue-card"
               >
-                <div className="aspect-[2/3] overflow-hidden rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-secondary)]">
+                <div className="ah-continue-poster">
                   {entry.posterUrl ? (
                     <img
                       src={entry.posterUrl}
                       alt={entry.title}
-                      className="h-full w-full object-cover"
                       loading="lazy"
+                      decoding="async"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-xs text-[var(--yh-text-muted)]">
@@ -60,32 +66,34 @@ export default function ContinueRail({
                     </div>
                   )}
                 </div>
-                <p className="line-clamp-2 text-sm font-semibold text-[var(--yh-text-primary)] group-hover:text-[var(--yh-accent-text)]">
-                  {entry.title}
-                </p>
-                <p className="text-xs text-[var(--yh-text-muted)]">
-                  Episode {entry.episode}
-                  {entry.totalEpisodes ? ` / ${entry.totalEpisodes}` : ""}
-                </p>
-                {progress !== null && (
-                  <div
-                    className="h-1.5 overflow-hidden rounded-[var(--yh-radius-pill)] bg-[var(--yh-bg-muted)]"
-                    aria-hidden="true"
-                  >
-                    <div
-                      className="h-full rounded-[var(--yh-radius-pill)] bg-[var(--yh-accent)]"
-                      style={{ width: `${progress}%` }}
-                    />
+
+                <div className="ah-continue-body">
+                  <div>
+                    <span className="ah-continue-label">Lanjutkan</span>
+                    <h3 className="ah-continue-title">{entry.title}</h3>
+                    <p className="ah-continue-episode">
+                      Episode {entry.episode}
+                      {entry.totalEpisodes
+                        ? ` dari ${entry.totalEpisodes}`
+                        : ""}
+                    </p>
                   </div>
-                )}
+
+                  {progress !== null && (
+                    <div className="ah-progress" aria-hidden="true">
+                      <span style={{ width: `${progress}%` }} />
+                    </div>
+                  )}
+                </div>
               </Link>
+
               <button
                 type="button"
                 onClick={() => onRemove(entry.malId)}
                 aria-label={`Hapus ${entry.title} dari riwayat`}
-                className="absolute right-1 top-1 rounded-[var(--yh-radius-pill)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-primary)]/90 p-1 text-[var(--yh-text-secondary)] transition-colors hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+                className="ah-continue-remove"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X className="h-3 w-3" aria-hidden="true" />
               </button>
             </div>
           );

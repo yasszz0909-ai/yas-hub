@@ -18,7 +18,7 @@ export default function ScheduleTabs({
     <div
       role="tablist"
       aria-label="Pilih hari jadwal"
-      className="flex flex-wrap gap-2"
+      className="ah-tab-list"
     >
       {SCHEDULE_DAY_ORDER.map((day) => {
         const active = selected === day;
@@ -29,14 +29,10 @@ export default function ScheduleTabs({
             role="tab"
             aria-selected={active}
             onClick={() => onSelect(day)}
-            className={`rounded-[var(--yh-radius-pill)] border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] ${
-              active
-                ? "border-transparent bg-[var(--yh-accent)] text-[var(--yh-accent-fg)]"
-                : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-            }`}
+            className="ah-tab"
           >
             {SCHEDULE_DAY_LABELS[day]}
-            {today === day ? " (Hari ini)" : ""}
+            {today === day ? " · Hari ini" : ""}
           </button>
         );
       })}

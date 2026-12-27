@@ -4,6 +4,7 @@ import {
   refreshAiringCatalogStep,
   resolveMappingStep,
 } from "@/lib/anime/seed";
+import { sendEpisodeNotifications } from "@/lib/anime/notifications";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -28,12 +29,14 @@ export async function GET(request: NextRequest) {
   const airing = await refreshAiringCatalogStep();
   const resolver = await resolveMappingStep({ limit: 6, cursorMalId: 0 });
   const cleanup = await cleanupExpiredNegativeCache();
+  const notifications = await sendEpisodeNotifications();
 
   return NextResponse.json({
     ok: true,
     airing,
     resolver,
     cleanup,
+    notifications,
     ranAt: new Date().toISOString(),
   });
 }
