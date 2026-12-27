@@ -160,7 +160,7 @@ export const ANIME_STREAMING_SOURCES: AnimeStreamingSource[] = [
     retryCount: 1,
     isUnofficial: true,
     targetsSubIndo: true,
-    notes: 'Host publik, butuh API key, uptime tidak terjamin',
+    notes: 'Nonaktif: endpoint membutuhkan API key yang tidak tersedia',
   },
   {
     id: 'akuari',

@@ -12,8 +12,8 @@ test("Base URL sumber streaming literal di kode, tanpa environment variable", ()
   const envExample = read(".env.example");
 
   assert.match(streaming, /STREAMING_SOURCE_BASE_URLS/);
-  assert.match(streaming, /sansekai:\s*"https:\/\/api\.sansekai\.my\.id"/);
-  for (const key of ["sankavollereii", "akuari", "anitop", "consumet"]) {
+  assert.match(streaming, /oploverz:\s*"https:\/\/wajik-anime-api\.vercel\.app"/);
+  for (const key of ["sankavollereii", "sansekai", "akuari", "anitop", "consumet"]) {
     assert.match(streaming, new RegExp(`${key}:\\s*""`), `${key} harus tetap kosong (nonaktif)`);
   }
   assert.doesNotMatch(streaming, /process\.env/);
