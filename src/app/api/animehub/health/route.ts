@@ -5,6 +5,20 @@ import { createAdminClient, isSupabaseAdminConfigured } from "@/lib/supabase/adm
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+function summarizeDetail(value: unknown): { durationMs: number | null; steps: string[] } | null {
+  if (!value || typeof value !== "object") return null;
+  const detail = value as Record<string, unknown>;
+  const rawSteps = Array.isArray(detail.steps) ? detail.steps : [];
+  const steps = rawSteps
+    .filter((step): step is string => typeof step === "string")
+    .map((step) => step.split(":")[0] ?? step)
+    .slice(0, 20);
+  return {
+    durationMs: typeof detail.durationMs === "number" ? detail.durationMs : null,
+    steps,
+  };
+}
+
 /**
  * Read-only aggregate health check for the public catalog and maintenance loop.
  * It intentionally returns no source names, source URLs, stream URLs, or error text.
@@ -71,7 +85,7 @@ export async function GET() {
       runsTotal,
     ] = counts.map((result) => result.count ?? 0);
 
-    const [stateResult, latestRunResult] = await Promise.all([
+    const [stateResult, latestRunResult, lastCompletedRunResult] = await Promise.all([
       supabase
         .from("anime_sync_state")
         .select("last_run_at, next_run_at, last_error, lease_until, backoff_until")
@@ -83,10 +97,29 @@ export async function GET() {
         .order("started_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      supabase
+        .from("anime_sync_run")
+        .select("started_at, finished_at, processed, published, failed, detail")
+        .not("finished_at", "is", null)
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
 
     if (stateResult.error) throw stateResult.error;
     if (latestRunResult.error) throw latestRunResult.error;
+    if (lastCompletedRunResult.error) throw lastCompletedRunResult.error;
+
+    const lastCompletedRun = lastCompletedRunResult.data
+      ? {
+          started_at: lastCompletedRunResult.data.started_at,
+          finished_at: lastCompletedRunResult.data.finished_at,
+          processed: lastCompletedRunResult.data.processed,
+          published: lastCompletedRunResult.data.published,
+          failed: lastCompletedRunResult.data.failed,
+          detail: summarizeDetail(lastCompletedRunResult.data.detail),
+        }
+      : null;
 
     return NextResponse.json(
       {
@@ -114,6 +147,7 @@ export async function GET() {
           leaseUntil: stateResult.data?.lease_until ?? null,
           backoffUntil: stateResult.data?.backoff_until ?? null,
           latestRun: latestRunResult.data ?? null,
+          lastCompletedRun,
         },
       },
       { headers: { "Cache-Control": "no-store" } }
