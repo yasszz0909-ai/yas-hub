@@ -4,6 +4,7 @@
  */
 
 import { normalizeTitle } from "./title-match";
+import { isAdultOrExplicitContent } from "./content-safety";
 
 export type NormalizedStatus = "airing" | "completed" | "upcoming";
 
@@ -82,6 +83,10 @@ export function mapAniListMediaToRow(raw: unknown): CatalogRow | null {
     ? raw.genres.map((item) => asString(item)).filter((item): item is string => Boolean(item))
     : [];
 
+  if (isAdultOrExplicitContent({ title: titleRomaji, genres, isAdult: raw.isAdult === true })) {
+    return null;
+  }
+
   const averageScore = asNumber(raw.averageScore);
   const year = asNumber(raw.seasonYear) ?? (asString(raw.startDate) ? Number(asString(raw.startDate)!.slice(0, 4)) : null);
   const episodes = asNumber(raw.episodes);
@@ -125,6 +130,9 @@ export function mapJikanAnimeToRow(raw: unknown): CatalogRow | null {
   const studios = Array.isArray(raw.studios)
     ? raw.studios.map((item) => (isRecord(item) ? asString(item.name) : null)).filter((item): item is string => Boolean(item))
     : [];
+  if (isAdultOrExplicitContent({ title: titleRomaji, genres, rating: asString(raw.rating) ?? undefined })) {
+    return null;
+  }
   const episodes = asNumber(raw.episodes);
   const score = asNumber(raw.score);
   const year = asNumber(raw.year);

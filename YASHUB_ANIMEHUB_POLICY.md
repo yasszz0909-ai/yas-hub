@@ -18,6 +18,13 @@ AnimeHub menggunakan arsitektur hybrid 3 lapisan:
 - Semua konfigurasi sumber disimpan server-side (environment variable dan database internal) dan tidak bocoran ke klien.
 - Sumber streaming cadangan ditampilkan sebagai "Sumber Cadangan" tanpa menampilkan nama atau URL situs asli.
 
+## Kebijakan Konten Dewasa
+
+- AnimeHub tidak menampilkan konten hentai atau konten dewasa/NSFW.
+- Filter dilakukan server-side pada jalur katalog, cache database, pencarian, detail, jadwal, dan seed. Hasil streaming langsung tidak boleh menjadi hasil pencarian karena tidak membawa metadata genre/rating yang dapat diverifikasi.
+- Genre `Hentai`, `Ecchi`, `Erotica`, `Adult`, `NSFW`, rating `Rx - Hentai`/`R+ - Mild Nudity`, flag `isAdult`, serta judul yang jelas dewasa diblokir secara konservatif.
+- Filter ini adalah pengaman minimum, bukan jaminan bahwa seluruh metadata pihak ketiga selalu akurat. Sumber baru wajib diuji terhadap aturan ini sebelum diaktifkan.
+
 ## Fitur yang Dikecualikan
 
 - Tabel unduhan (MP4, MKV, batch) tidak ditampilkan dan tidak dibuat.

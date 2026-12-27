@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimit, readSafeJsonBody } from "@/lib/api-utils";
 import { ANALYTICS_RATE_LIMIT } from "@/lib/rate-limit";
 import { fetchCatalogFromSources } from "@/lib/anime/catalog";
-import { searchAnimeFallback, normalizeTitle } from "@/lib/anime/failover";
+import { normalizeTitle } from "@/lib/anime/failover";
 
 export async function GET(request: NextRequest) {
   const rateLimited = await enforceRateLimit(request, ANALYTICS_RATE_LIMIT);
@@ -19,7 +19,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Langkah 1: Cari di katalog metadata (Lapisan 1)
+    // Pencarian hanya memakai katalog metadata yang sudah tersaring. Sumber
+    // streaming tidak dipakai sebagai hasil pencarian karena tidak membawa
+    // genre/rating yang cukup untuk memastikan konten bukan dewasa.
     const catalogResult = await fetchCatalogFromSources({
       query,
       limit,
@@ -27,31 +29,14 @@ export async function GET(request: NextRequest) {
       source,
     });
 
-    // Langkah 2: Jika tidak ada di katalog, coba failover streaming non-YouTube (Lapisan 3)
-    let fallbackResult: { malId: number; titleRomaji: string; source: string; matchedViaNormalizedTitle: boolean } | null = null;
-
-    if (catalogResult.data.length === 0) {
-      const normalized = normalizeTitle(query);
-      const fallback = await searchAnimeFallback(normalized);
-
-      if (fallback) {
-        fallbackResult = {
-          malId: fallback.malId,
-          titleRomaji: fallback.titleRomaji,
-          source: fallback.source,
-          matchedViaNormalizedTitle: fallback.matchedViaNormalizedTitle,
-        };
-      }
-    }
-
     return NextResponse.json({
       query,
       normalizedTitle: normalizeTitle(query),
       catalog: catalogResult.data,
       catalogSource: catalogResult.source,
       catalogSchemaReady: catalogResult.schemaReady,
-      fallback: fallbackResult,
-      total: catalogResult.data.length + (fallbackResult ? 1 : 0),
+      fallback: null,
+      total: catalogResult.data.length,
     });
   } catch {
     return NextResponse.json({ error: "Kesalahan server internal" }, { status: 500 });

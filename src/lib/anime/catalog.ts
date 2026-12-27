@@ -9,6 +9,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { isSupabaseSchemaMissingError } from "@/lib/api-utils";
 import { ANIME_CATALOG_SOURCES, getCatalogSource } from "./sources.config";
 import { normalizeTitle } from "./title-match";
+import { filterSafeContent, isAdultOrExplicitContent } from "./content-safety";
 
 export { normalizeTitle };
 
@@ -104,6 +105,8 @@ export interface CatalogItem {
   posterUrlLarge?: string;
   genres: string[];
   studios: string[];
+  rating?: string;
+  isAdult?: boolean;
   source: string;
 }
 
@@ -172,7 +175,7 @@ export async function getCatalogFromCache(params: CatalogSearchParams = {}): Pro
     query = query.range(params.offset, params.offset + (params.limit || 20) - 1);
   }
 
-  const { data, error, count } = await query;
+  const { data, error } = await query;
 
   if (error) {
     if (isSupabaseSchemaMissingError(error)) {
@@ -181,8 +184,8 @@ export async function getCatalogFromCache(params: CatalogSearchParams = {}): Pro
     return { data: [], count: 0, source: "database", schemaReady: true };
   }
 
-  return {
-    data: (data ?? []).map((row) => ({
+  const safeData = filterSafeContent(
+    (data ?? []).map((row) => ({
       malId: row.mal_id,
       titleRomaji: row.title_romaji,
       titleEnglish: row.title_english,
@@ -200,8 +203,14 @@ export async function getCatalogFromCache(params: CatalogSearchParams = {}): Pro
       genres: row.genres ?? [],
       studios: row.studios ?? [],
       source: row.source,
-    })),
-    count: count ?? 0,
+    }))
+  );
+
+  return {
+    data: safeData,
+    // count database bisa memuat judul dewasa yang baru disaring; pakai
+    // jumlah hasil aman agar UI tidak menampilkan jumlah yang menyesatkan.
+    count: safeData.length,
     source: "database",
     schemaReady: true,
   };
@@ -236,26 +245,28 @@ export async function getCatalogDetailFromCache(malId: number): Promise<{
     return { data: null, schemaReady: true };
   }
 
+  const item: CatalogItem = {
+    malId: data.mal_id,
+    titleRomaji: data.title_romaji,
+    titleEnglish: data.title_english,
+    titleIndonesian: data.title_indonesian,
+    titleNormalized: data.title_normalized ?? "",
+    synopsis: data.synopsis,
+    episodes: data.episodes,
+    status: data.status,
+    season: data.season,
+    year: data.year,
+    score: data.score,
+    posterUrl: data.poster_url,
+    posterUrlSmall: data.poster_url_small,
+    posterUrlLarge: data.poster_url_large,
+    genres: data.genres ?? [],
+    studios: data.studios ?? [],
+    source: data.source,
+  };
+
   return {
-    data: {
-      malId: data.mal_id,
-      titleRomaji: data.title_romaji,
-      titleEnglish: data.title_english,
-      titleIndonesian: data.title_indonesian,
-      titleNormalized: data.title_normalized ?? "",
-      synopsis: data.synopsis,
-      episodes: data.episodes,
-      status: data.status,
-      season: data.season,
-      year: data.year,
-      score: data.score,
-      posterUrl: data.poster_url,
-      posterUrlSmall: data.poster_url_small,
-      posterUrlLarge: data.poster_url_large,
-      genres: data.genres ?? [],
-      studios: data.studios ?? [],
-      source: data.source,
-    },
+    data: isAdultOrExplicitContent(item) ? null : item,
     schemaReady: true,
   };
 }
@@ -264,14 +275,15 @@ export async function getCatalogDetailFromCache(malId: number): Promise<{
  * Simpan atau update data katalog ke cache database.
  */
 export async function upsertCatalogToCache(items: CatalogItem[]): Promise<void> {
-  if (!isSupabaseConfigured() || items.length === 0) {
+  const safeItems = filterSafeContent(items);
+  if (!isSupabaseConfigured() || safeItems.length === 0) {
     return;
   }
 
   const supabase = await createClient();
   const now = new Date().toISOString();
 
-  const rows = items.map((item) => ({
+  const rows = safeItems.map((item) => ({
     mal_id: item.malId,
     title_romaji: item.titleRomaji,
     title_english: item.titleEnglish,
@@ -347,6 +359,7 @@ function normalizeJikanAnime(item: unknown): CatalogItem {
           .map((g) => (g as Record<string, unknown>)["name"] ? String((g as Record<string, unknown>)["name"]) : "")
           .filter(Boolean)
       : [],
+    rating: d["rating"] ? String(d["rating"]) : undefined,
     studios: Array.isArray(d["studios"])
       ? (d["studios"] as unknown[])
           .map((s) => (s as Record<string, unknown>)["name"] ? String((s as Record<string, unknown>)["name"]) : "")
@@ -380,12 +393,14 @@ async function fetchFromJikan(params: CatalogSearchParams): Promise<CatalogItem[
   }
   url.searchParams.set("limit", String(params.limit ?? 20));
   url.searchParams.set("offset", String(params.offset ?? 0));
+  // Jikan menyediakan filter SFW; tetap saring ulang hasilnya secara lokal.
+  url.searchParams.set("sfw", "true");
 
   const json = (await fetchJsonWithTimeout(url.toString(), {
     headers: { Accept: "application/json" },
   })) as { data?: unknown[] };
 
-  return (json.data ?? []).map(normalizeJikanAnime);
+  return filterSafeContent((json.data ?? []).map(normalizeJikanAnime));
 }
 
 async function fetchDetailFromJikan(malId: number): Promise<CatalogItem | null> {
@@ -394,7 +409,9 @@ async function fetchDetailFromJikan(malId: number): Promise<CatalogItem | null> 
     headers: { Accept: "application/json" },
   })) as { data?: unknown };
 
-  return json.data ? normalizeJikanAnime(json.data) : null;
+  if (!json.data) return null;
+  const item = normalizeJikanAnime(json.data);
+  return isAdultOrExplicitContent(item) ? null : item;
 }
 
 function normalizeAniListMedia(item: unknown): CatalogItem {
@@ -419,6 +436,7 @@ function normalizeAniListMedia(item: unknown): CatalogItem {
     posterUrlSmall: coverImage ? (coverImage["medium"] ? String(coverImage["medium"]) : undefined) : undefined,
     posterUrlLarge: coverImage ? (coverImage["large"] ? String(coverImage["large"]) : undefined) : undefined,
     genres: Array.isArray(d["genres"]) ? (d["genres"] as unknown[]).filter(Boolean).map(String) : [],
+    isAdult: d["isAdult"] === true,
     studios:
       studios && Array.isArray(studios["nodes"])
         ? (studios["nodes"] as unknown[])
@@ -439,7 +457,7 @@ async function fetchFromAniList(params: CatalogSearchParams): Promise<CatalogIte
     query ($search: String, $page: Int, $perPage: Int, $status: MediaStatus, $genre: String, $sort: [MediaSort]) {
       Page(page: $page, perPage: $perPage) {
         pageInfo { total }
-        media(search: $search, type: ANIME, status: $status, genre: $genre, sort: $sort) {
+        media(search: $search, type: ANIME, status: $status, genre: $genre, sort: $sort, isAdult: false) {
           idMal
           title { romaji english native }
           description
@@ -450,6 +468,7 @@ async function fetchFromAniList(params: CatalogSearchParams): Promise<CatalogIte
           averageScore
           coverImage { large medium }
           genres
+          isAdult
           studios { nodes { name } }
         }
       }
@@ -472,7 +491,7 @@ async function fetchFromAniList(params: CatalogSearchParams): Promise<CatalogIte
   })) as { data?: { Page?: { media?: unknown[] } } };
 
   const media = json.data?.Page?.media ?? [];
-  return media.map(normalizeAniListMedia);
+  return filterSafeContent(media.map(normalizeAniListMedia));
 }
 
 async function fetchDetailFromAniList(malId: number): Promise<CatalogItem | null> {
@@ -491,6 +510,7 @@ async function fetchDetailFromAniList(malId: number): Promise<CatalogItem | null
         averageScore
         coverImage { large medium }
         genres
+        isAdult
         studios { nodes { name } }
       }
     }
@@ -504,7 +524,8 @@ async function fetchDetailFromAniList(malId: number): Promise<CatalogItem | null
 
   if (!json.data?.Media) return null;
   const item = normalizeAniListMedia(json.data.Media);
-  return item.malId > 0 ? item : null;
+  if (!(item.malId > 0) || isAdultOrExplicitContent(item)) return null;
+  return item;
 }
 
 async function fetchDetailFromSources(malId: number): Promise<CatalogItem | null> {
@@ -588,6 +609,7 @@ async function fetchFromKitsu(params: CatalogSearchParams): Promise<CatalogItem[
       posterUrlSmall: attributes ? (attributes["posterImage"] as Record<string, unknown> | undefined)?.["small"] ? String((attributes["posterImage"] as Record<string, unknown>)["small"]) : undefined : undefined,
       posterUrlLarge: attributes ? (attributes["posterImage"] as Record<string, unknown> | undefined)?.["large"] ? String((attributes["posterImage"] as Record<string, unknown>)["large"]) : undefined : undefined,
       genres: [],
+      rating: attributes && attributes["ageRating"] ? String(attributes["ageRating"]) : undefined,
       studios: [],
       source: "kitsu",
     };
@@ -642,7 +664,12 @@ async function fetchFromShikimori(params: CatalogSearchParams): Promise<CatalogI
       posterUrl: image ? (image["original"] ? String(image["original"]) : undefined) : undefined,
       posterUrlSmall: image ? (image["preview"] ? String(image["preview"]) : undefined) : undefined,
       posterUrlLarge: image ? (image["original"] ? String(image["original"]) : undefined) : undefined,
-      genres: [],
+      genres: Array.isArray(d["genres"])
+        ? (d["genres"] as unknown[])
+            .map((genre) => ((genre as Record<string, unknown>)["name"] ? String((genre as Record<string, unknown>)["name"]) : ""))
+            .filter(Boolean)
+        : [],
+      rating: d["rating"] ? String(d["rating"]) : undefined,
       studios: [],
       source: "shikimori",
     };
@@ -744,7 +771,7 @@ export async function fetchCatalogFromSources(params: CatalogSearchParams = {}):
       if (!fetcher) continue;
 
       const rawData = await fetcher(params);
-      const data = (rawData ?? []).filter(
+      const data = filterSafeContent(rawData ?? []).filter(
         (item) => Number.isInteger(item.malId) && item.malId > 0
       );
 

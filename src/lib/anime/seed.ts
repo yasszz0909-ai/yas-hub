@@ -90,7 +90,7 @@ const ANILIST_QUERY = `
   query ($page: Int, $perPage: Int) {
     Page(page: $page, perPage: $perPage) {
       pageInfo { total currentPage hasNextPage }
-      media(type: ANIME, sort: [POPULARITY_DESC]) {
+      media(type: ANIME, sort: [POPULARITY_DESC], isAdult: false) {
         idMal
         title { romaji english native }
         description
@@ -102,6 +102,7 @@ const ANILIST_QUERY = `
         averageScore
         coverImage { large medium extraLarge }
         genres
+        isAdult
         studios { nodes { name } }
       }
     }
@@ -140,7 +141,7 @@ async function fetchJikanSeedPage(page: number, perPage: number): Promise<{
   hasNextPage: boolean;
 }> {
   const baseUrl = (getCatalogSource("jikan")?.baseUrl || "https://api.jikan.moe/v4").replace(/\/+$/, "");
-  const url = `${baseUrl}/top/anime?page=${page}&limit=${perPage}`;
+  const url = `${baseUrl}/top/anime?page=${page}&limit=${perPage}&sfw=true`;
   const json = await fetchJsonWithRetry<JikanPageResponse>(url, {
     headers: { Accept: "application/json" },
   });
@@ -456,7 +457,7 @@ export async function refreshAiringCatalogStep(): Promise<{
   const AIRING_QUERY = `
     query ($page: Int, $perPage: Int) {
       Page(page: $page, perPage: $perPage) {
-        media(type: ANIME, status: RELEASING, sort: [POPULARITY_DESC]) {
+        media(type: ANIME, status: RELEASING, sort: [POPULARITY_DESC], isAdult: false) {
           idMal
           title { romaji english native }
           description
@@ -468,6 +469,7 @@ export async function refreshAiringCatalogStep(): Promise<{
           averageScore
           coverImage { large medium extraLarge }
           genres
+          isAdult
           studios { nodes { name } }
         }
       }

@@ -5,6 +5,7 @@
  */
 
 import { getCatalogSource } from "./sources.config";
+import { isAdultOrExplicitContent } from "./content-safety";
 
 export const SCHEDULE_DAYS = [
   "monday",
@@ -128,6 +129,16 @@ function normalizeScheduleItem(item: unknown, fallbackDay: ScheduleDayName | nul
 
   const images = d["images"] as Record<string, unknown> | undefined;
   const jpg = images?.["jpg"] as Record<string, unknown> | undefined;
+  const genres = Array.isArray(d["genres"])
+    ? (d["genres"] as unknown[])
+        .map((g) => ((g as Record<string, unknown>)["name"] ? String((g as Record<string, unknown>)["name"]) : ""))
+        .filter(Boolean)
+    : [];
+
+  if (isAdultOrExplicitContent({ title, genres, rating: d["rating"] ? String(d["rating"]) : undefined })) {
+    return null;
+  }
+
   const broadcast = d["broadcast"] as Record<string, unknown> | undefined;
   const broadcastDay = broadcast?.["day"];
   const day = isScheduleDayName(broadcastDay)
@@ -141,11 +152,7 @@ function normalizeScheduleItem(item: unknown, fallbackDay: ScheduleDayName | nul
     title,
     posterUrl: jpg?.["image_url"] ? String(jpg["image_url"]) : undefined,
     score: d["score"] ? Number(d["score"]) : undefined,
-    genres: Array.isArray(d["genres"])
-      ? (d["genres"] as unknown[])
-          .map((g) => ((g as Record<string, unknown>)["name"] ? String((g as Record<string, unknown>)["name"]) : ""))
-          .filter(Boolean)
-      : [],
+    genres,
     broadcast: {
       day,
       time: broadcast?.["time"] ? String(broadcast["time"]) : null,
@@ -230,6 +237,11 @@ async function fetchAniListSchedule(day: ScheduleDayName): Promise<ScheduleItem[
     const title = String(titleObj?.["romaji"] ?? titleObj?.["english"] ?? "");
     if (!title) continue;
 
+    const genres = Array.isArray(media["genres"])
+      ? (media["genres"] as unknown[]).filter(Boolean).map(String)
+      : [];
+    if (isAdultOrExplicitContent({ title, genres, isAdult: media["isAdult"] === true })) continue;
+
     const cover = media["coverImage"] as Record<string, unknown> | undefined;
     const airingAt = Number(row["airingAt"]);
 
@@ -243,9 +255,7 @@ async function fetchAniListSchedule(day: ScheduleDayName): Promise<ScheduleItem[
           ? String(cover["medium"])
           : undefined,
       score: media["averageScore"] ? Number(media["averageScore"]) / 10 : undefined,
-      genres: Array.isArray(media["genres"])
-        ? (media["genres"] as unknown[]).filter(Boolean).map(String)
-        : [],
+      genres,
       broadcast: {
         day,
         time: Number.isFinite(airingAt) ? formatJstTime(airingAt) : null,
