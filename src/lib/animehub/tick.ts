@@ -106,10 +106,18 @@ export async function runMaintenanceTick(): Promise<TickOutcome> {
   let sourceFailed = false;
 
   try {
-    const backlog = await unsyncedBacklog();
-    if (backlog < 8) {
-      const step = await discoverOne(cursor);
-      if (step) stats.steps.push(step);
+    // Verification comes first: a slow detail refresh used to consume the whole
+    // budget and leave every episode PENDING forever.
+    if (Date.now() - startedAt < TICK_BUDGET_MS) {
+      const verification = await verifyOneEpisode({ includeVerifiedDue: true });
+      if (verification) {
+        stats.processed += 1;
+        if (verification.ok) stats.steps.push(`verify:${verification.episodeId}:ok`);
+        else {
+          stats.failed += 1;
+          stats.steps.push(`verify:${verification.episodeId}:fail`);
+        }
+      }
     }
 
     if (Date.now() - startedAt < TICK_BUDGET_MS) {
@@ -126,14 +134,10 @@ export async function runMaintenanceTick(): Promise<TickOutcome> {
     }
 
     if (Date.now() - startedAt < TICK_BUDGET_MS) {
-      const verification = await verifyOneEpisode({ includeVerifiedDue: true });
-      if (verification) {
-        stats.processed += 1;
-        if (verification.ok) stats.steps.push(`verify:${verification.episodeId}:ok`);
-        else {
-          stats.failed += 1;
-          stats.steps.push(`verify:${verification.episodeId}:fail`);
-        }
+      const backlog = await unsyncedBacklog();
+      if (backlog < 8) {
+        const step = await discoverOne(cursor);
+        if (step) stats.steps.push(step);
       }
     }
   } catch (error) {
