@@ -53,6 +53,27 @@ function publicationLabel(status: ConvexPublicationStatus): string {
   return "Belum tersedia";
 }
 
+function needsMoreEpisodes(anime: ConvexCatalogAnime): boolean {
+  const total = anime.totalEpisodes ?? 0;
+  return (
+    total > 0 &&
+    anime.verifiedEpisodeCount !== null &&
+    anime.verifiedEpisodeCount < total
+  );
+}
+
+function coverageLabel(anime: ConvexCatalogAnime): string {
+  const total = anime.totalEpisodes ?? 0;
+  if (anime.verifiedEpisodeCount !== null && total > 0) {
+    return `${anime.verifiedEpisodeCount}/${total} ep`;
+  }
+  if (total > 0) return `${total} ep`;
+  if (anime.verifiedEpisodeCount !== null) {
+    return `${anime.verifiedEpisodeCount} ep`;
+  }
+  return "Tayang";
+}
+
 function episodeLabel(episode: ConvexCatalogEpisode): string {
   if (episode.isSpecial) {
     return episode.title || `Special ${episode.number ?? ""}`.trim();
@@ -131,10 +152,7 @@ function CatalogCard({
   anime: ConvexCatalogAnime;
   onSelect: () => void;
 }) {
-  const episodeCount =
-    anime.sourceStatus === "COMPLETED" && anime.totalEpisodes && anime.totalEpisodes > 0
-      ? `${anime.totalEpisodes} ep`
-      : null;
+  const showProgress = needsMoreEpisodes(anime);
 
   return (
     <button
@@ -153,8 +171,13 @@ function CatalogCard({
           {sourceStatusLabel(anime.sourceStatus)}
         </span>
         <span className="absolute bottom-2 left-2 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
-          {anime.publicationStatus === "COMING_SOON" ? "Segera" : episodeCount ?? "Tayang"}
+          {anime.publicationStatus === "COMING_SOON" ? "Segera" : coverageLabel(anime)}
         </span>
+        {showProgress ? (
+          <span className="absolute right-2 top-2 rounded-full bg-amber-400/95 px-2 py-0.5 text-[10px] font-semibold text-amber-950 backdrop-blur">
+            Sedang Dilengkapi
+          </span>
+        ) : null}
       </div>
       <div className="p-2.5">
         <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--yh-text-primary)]">
@@ -514,6 +537,11 @@ function AnimeDetail({
               <span className="rounded-full bg-[var(--yh-bg-muted)] px-2.5 py-1 text-[11px] font-medium text-[var(--yh-text-secondary)]">
                 {publicationLabel(detail.anime.publicationStatus)}
               </span>
+              {needsMoreEpisodes(detail.anime) ? (
+                <span className="rounded-full bg-amber-400/90 px-2.5 py-1 text-[11px] font-semibold text-amber-950">
+                  Sedang Dilengkapi
+                </span>
+              ) : null}
             </div>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-[var(--yh-text-primary)] sm:text-4xl">
               {detail.anime.title}
@@ -531,7 +559,11 @@ function AnimeDetail({
               ) : null}
               <span className="inline-flex items-center gap-1.5">
                 <Tv2 className="h-4 w-4" aria-hidden="true" />
-                {playable ? `${episodeCount} episode` : "Belum tayang"}
+                {playable
+                  ? detail.anime.totalEpisodes && detail.anime.totalEpisodes > 0
+                    ? `${detail.anime.verifiedEpisodeCount ?? episodeCount}/${detail.anime.totalEpisodes} episode siap`
+                    : `${episodeCount} episode siap`
+                  : "Belum tayang"}
               </span>
             </div>
             {detail.anime.genres.length > 0 ? (
