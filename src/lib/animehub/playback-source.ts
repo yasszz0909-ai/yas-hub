@@ -45,6 +45,93 @@ function qualityFromItag(itag: number): number {
   return table[itag] ?? itag;
 }
 
+function decodeEscapedUrl(value: string): string {
+  return value
+    .replace(/\\u002[fF]/g, "/")
+    .replace(/\\\//g, "/")
+    .replace(/&amp;/g, "&")
+    .replace(/\\u0026/gi, "&")
+    .trim();
+}
+
+function collectJsonMediaUrls(value: unknown, output: string[], depth = 0): void {
+  if (depth > 8 || value === null || value === undefined) return;
+  if (typeof value === "string") {
+    if (/^https?:\/\//i.test(value)) output.push(value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectJsonMediaUrls(item, output, depth + 1);
+    return;
+  }
+  if (typeof value !== "object") return;
+  for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+    const normalizedKey = key.toLowerCase();
+    if (
+      typeof nested === "string" &&
+      /^(url|file|src|source|video|videourl|stream|streamurl|hls|contenturl|playlist)$/.test(
+        normalizedKey
+      )
+    ) {
+      const candidate = decodeEscapedUrl(nested);
+      if (/^https?:\/\//i.test(candidate)) output.push(candidate);
+    } else {
+      collectJsonMediaUrls(nested, output, depth + 1);
+    }
+  }
+}
+
+function extractGenericMedia(html: string, embedUrl: string): string | null {
+  const decoded = decodeEscapedUrl(html);
+  const candidates: string[] = [];
+  const ignoredHost = new URL(embedUrl).hostname.toLowerCase();
+
+  const add = (value: string | undefined) => {
+    if (!value) return;
+    const candidate = decodeEscapedUrl(value);
+    if (!/^https?:\/\//i.test(candidate)) return;
+    try {
+      if (new URL(candidate).hostname.toLowerCase() === ignoredHost) return;
+    } catch {
+      return;
+    }
+    candidates.push(candidate);
+  };
+
+  for (const match of decoded.matchAll(
+    /https?:\/\/[^"'\\\s<>]+googlevideo\.com\/videoplayback[^"'\\\s<>]*/gi
+  )) {
+    add(match[0]);
+  }
+  for (const match of decoded.matchAll(
+    /https?:\/\/[^"'\\\s<>]+\.(?:m3u8|mp4)(?:\?[^"'\\\s<>]*)?/gi
+  )) {
+    add(match[0]);
+  }
+
+  const objectMatches = decoded.match(/\{[\s\S]{0,40000}\}/g) ?? [];
+  for (const objectMatch of objectMatches.slice(0, 20)) {
+    try {
+      collectJsonMediaUrls(JSON.parse(objectMatch), candidates);
+    } catch {
+      // Not JSON, or larger than the bounded object window.
+    }
+  }
+
+  const unique = Array.from(new Set(candidates));
+  unique.sort((a, b) => {
+    const score = (url: string) => {
+      let value = 0;
+      if (/\.m3u8(?:\?|$)/i.test(url) || /\/manifest\/|\/playlist\.m3u8/i.test(url)) value += 3;
+      if (/\.mp4(?:\?|$)/i.test(url)) value += 2;
+      if (/googlevideo\.com\/videoplayback/i.test(url)) value += 1;
+      return value;
+    };
+    return score(b) - score(a);
+  });
+  return unique[0] ?? null;
+}
+
 function extractBloggerMedia(html: string): string | null {
   const decoded = decodeHtmlScript(html);
   const candidates = decoded.match(
@@ -204,6 +291,17 @@ export async function resolveFreshPlaybackMedia(
       };
     }
     throw new Error("URL video mp4upload tidak ditemukan");
+  }
+
+  const html = await fetchText(embedUrl, baseHeaders);
+  const genericMediaUrl = extractGenericMedia(html, embedUrl);
+  if (genericMediaUrl) {
+    return {
+      mediaUrl: genericMediaUrl,
+      mediaType: mediaTypeFromUrl(genericMediaUrl),
+      headers: baseHeaders,
+      server: host,
+    };
   }
 
   throw new Error(`Host embed belum didukung: ${host}`);

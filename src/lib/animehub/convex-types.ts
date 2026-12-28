@@ -22,6 +22,8 @@ export interface ConvexCatalogAnime {
 export interface ConvexEpisodeStream {
   id: string;
   quality: string;
+  playbackMode?: "direct" | "embed";
+  embedUrl?: string;
 }
 
 export interface ConvexCatalogEpisode {

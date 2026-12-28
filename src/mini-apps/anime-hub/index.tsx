@@ -362,6 +362,17 @@ function Player({
             <div className="flex h-full items-center justify-center px-6 text-center text-sm text-red-200">
               Video belum dapat diputar. Coba episode lain atau muat ulang halaman.
             </div>
+          ) : selectedStream.playbackMode === "embed" && selectedStream.embedUrl ? (
+            <iframe
+              key={selectedStream.id}
+              src={selectedStream.embedUrl}
+              title={`${detail.anime.title} - ${selectedEpisode ? episodeLabel(selectedEpisode) : "Episode"}`}
+              className="h-full w-full bg-black"
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+              allowFullScreen
+              referrerPolicy="origin"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+            />
           ) : (
             <video
               key={selectedStream.id}
