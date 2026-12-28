@@ -15,6 +15,7 @@ interface MiniAppShellProps {
   error?: string | null
   wide?: boolean
   hideHeader?: boolean
+  hideFooter?: boolean
 }
 
 export default function MiniAppShell({
@@ -29,6 +30,7 @@ export default function MiniAppShell({
   error,
   wide = false,
   hideHeader = false,
+  hideFooter = false,
 }: MiniAppShellProps) {
   return (
     <section className="min-h-screen pb-24 pt-8 md:pb-32 lg:pt-10">
@@ -83,15 +85,17 @@ export default function MiniAppShell({
           )}
         </div>
 
-        <div className="mt-8 flex items-center">
-          <Link
-            href={backHref}
-            className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] text-sm font-medium text-[var(--yh-accent-text)] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
-          >
-            <span aria-hidden="true">←</span>
-            <span>Kembali ke Katalog {backLabel}</span>
-          </Link>
-        </div>
+        {!hideFooter && (
+          <div className="mt-8 flex items-center">
+            <Link
+              href={backHref}
+              className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] text-sm font-medium text-[var(--yh-accent-text)] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
+            >
+              <span aria-hidden="true">←</span>
+              <span>Kembali ke Katalog {backLabel}</span>
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   )

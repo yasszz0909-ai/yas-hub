@@ -6,8 +6,6 @@ import { getMiniAppElement } from "@/mini-apps/entry-points"
 import { getDynamicMiniAppBySlug } from "@/mini-apps/dynamic-registry"
 import { MiniAppShell } from "@/mini-apps/shell"
 import MiniAppControls from "@/components/mini-apps/MiniAppControls"
-import PermissionGate from "@/components/mini-apps/PermissionGate"
-import MiniAppChangelog from "@/components/mini-apps/MiniAppChangelog"
 
 export async function generateMetadata({
   params,
@@ -71,6 +69,7 @@ export default async function MiniAppPage({
   }
 
   const miniAppElement = getMiniAppElement(app.entryPoint)
+  const isAnimeHub = slug === "anime-hub"
 
   if (!miniAppElement) {
     return (
@@ -96,22 +95,17 @@ export default async function MiniAppPage({
       version={app.version}
       backHref="/apps"
       backLabel="Mini-App"
+      hideHeader={isAnimeHub}
+      hideFooter
     >
-      <MiniAppControls
-        miniAppId={app.id}
-        miniAppName={app.name}
-        latestVersion={app.version}
-      />
+      {!isAnimeHub && (
+        <MiniAppControls
+          miniAppId={app.id}
+          miniAppName={app.name}
+          latestVersion={app.version}
+        />
+      )}
       {miniAppElement}
-      <PermissionGate
-        miniAppId={app.id}
-        declaredPermissions={app.permissions ?? []}
-      />
-      <MiniAppChangelog
-        version={app.version}
-        changelog={app.changelog}
-        sourceAttribution={app.sourceAttribution}
-      />
     </MiniAppShell>
   )
 }

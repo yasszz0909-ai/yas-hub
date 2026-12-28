@@ -674,10 +674,6 @@ function AnimeHubContent() {
       ) : (
         <CatalogPage tab={tab} searchText={appliedQuery} onSelect={openAnime} />
       )}
-
-      <p className="text-center text-[11px] leading-relaxed text-[var(--yh-text-muted)]">
-        Hanya judul yang lolos verifikasi yang ditampilkan di katalog dan pemutar publik.
-      </p>
     </div>
   );
 }
