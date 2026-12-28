@@ -6,7 +6,7 @@ import { ConvexHttpClient } from "convex/browser";
  */
 export const ANIMEHUB_CONVEX_URL =
   process.env.NEXT_PUBLIC_CONVEX_URL?.trim() ||
-  "https://expert-aardvark-101.convex.cloud";
+  "https://dusty-cobra-153.convex.cloud";
 
 export function getAnimeHubPlaybackToken(): string | null {
   return process.env.YASHUB_PLAYBACK_TOKEN?.trim() || null;
