@@ -370,7 +370,11 @@ export class OtakudesuAdapter implements AnimeSourceAdapter {
     };
   }
 
-  async resolveEpisodeStream(episodeUrl: string): Promise<SourceEpisodeResolution> {
+  async resolveEpisodeStream(
+    episodeUrl: string,
+    onProgress?: (stage: string) => void
+  ): Promise<SourceEpisodeResolution> {
+    onProgress?.("episode-page");
     const html = await this.client.requestText(episodeUrl);
     const { mirrors, nonceAction, action } = parseMirrors(html, this.baseUrl);
     const $ = cheerio.load(html);
@@ -378,13 +382,17 @@ export class OtakudesuAdapter implements AnimeSourceAdapter {
     let unresolvedCandidates = 0;
 
     if (mirrors.length > 0 && nonceAction && action) {
+      onProgress?.("nonce");
       const nonce = await this.getNonce(nonceAction);
       for (const mirror of mirrors) {
         if (serverPriority(mirror.server) >= 90) continue;
         try {
+          onProgress?.("mirror-request");
           const embedUrl = await this.resolveMirror(mirror, nonce, action);
           unresolvedCandidates += 1;
+          onProgress?.("mirror-embed");
           const resolved = await this.resolveEmbedPage(embedUrl);
+          onProgress?.("mirror-probe");
           const probe = await probeMediaStream(resolved.mediaUrl, resolved.headers);
           return {
             embedUrl,
@@ -405,7 +413,9 @@ export class OtakudesuAdapter implements AnimeSourceAdapter {
     if (defaultIframe) {
       try {
         unresolvedCandidates += 1;
+        onProgress?.("default-embed");
         const resolved = await this.resolveEmbedPage(defaultIframe);
+        onProgress?.("default-probe");
         const probe = await probeMediaStream(resolved.mediaUrl, resolved.headers);
         return {
           embedUrl: defaultIframe,

@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { anyApi } from "convex/server";
 
 import {
-  findPublicStream,
-  refreshPlaybackStream,
-  streamNeedsRefresh,
-  type PlaybackStreamRow,
-} from "@/lib/animehub/playback";
-import { isSupabaseAdminConfigured } from "@/lib/supabase/admin";
+  createAnimeHubServerClient,
+  getAnimeHubPlaybackToken,
+} from "@/lib/animehub/convex";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,129 +14,103 @@ interface RouteParams {
   params: Promise<{ streamId: string }>;
 }
 
-function mediaHeaders(
-  stream: PlaybackStreamRow,
-  range: string | null,
-  upstream: Response
-): Headers {
+interface PlaybackStream {
+  mediaUrl: string;
+  mediaType: string;
+  headers?: Record<string, string>;
+}
+
+function isPlayableType(mediaType: string): boolean {
+  return mediaType === "mp4" || mediaType === "hls";
+}
+
+function responseHeaders(upstream: Response, mediaType: string): Headers {
   const headers = new Headers();
   const upstreamType = upstream.headers.get("content-type") ?? "";
   headers.set(
     "Content-Type",
-    upstreamType.startsWith("video/") ? upstreamType : "video/mp4"
+    upstreamType.startsWith("video/") ||
+      upstreamType.includes("mpegurl") ||
+      upstreamType.includes("mpegURL")
+      ? upstreamType
+      : mediaType === "hls"
+        ? "application/vnd.apple.mpegurl"
+        : "video/mp4"
   );
   headers.set("Cache-Control", "private, no-store");
   headers.set("Accept-Ranges", "bytes");
   headers.set("X-Content-Type-Options", "nosniff");
 
-  const contentRange = upstream.headers.get("content-range");
-  if (contentRange) headers.set("Content-Range", contentRange);
-  const contentLength = upstream.headers.get("content-length");
-  if (contentLength) headers.set("Content-Length", contentLength);
+  for (const name of ["content-range", "content-length"]) {
+    const value = upstream.headers.get(name);
+    if (value) headers.set(name, value);
+  }
   return headers;
 }
 
-async function fetchMedia(
-  stream: PlaybackStreamRow,
-  range: string | null
-): Promise<Response> {
-  if (!stream.media_url) throw new Error("URL media belum tersedia");
-
-  const headers: Record<string, string> = {
-    Accept: "video/mp4,video/webm,*/*;q=0.8",
-    "Accept-Encoding": "identity",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-    ...stream.headers,
-  };
-  if (range) headers.Range = range;
-
-  return fetch(stream.media_url, {
-    headers,
-    redirect: "follow",
-    cache: "no-store",
-    signal: AbortSignal.timeout(300_000),
-  });
-}
-
 export async function GET(request: NextRequest, { params }: RouteParams) {
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json({ error: "Stream belum tersedia." }, { status: 503 });
+  const token = getAnimeHubPlaybackToken();
+  if (!token) {
+    return NextResponse.json(
+      { error: "Pemutar AnimeHub belum dikonfigurasi." },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
   }
 
   try {
     const { streamId } = await params;
-    if (!/^[0-9a-f-]{36}$/i.test(streamId)) {
+    if (!/^[a-z0-9]+$/i.test(streamId)) {
       return NextResponse.json({ error: "Stream tidak valid." }, { status: 400 });
     }
 
-    const stream = await findPublicStream(streamId);
-    if (!stream || stream.media_type !== "mp4") {
-      return NextResponse.json({ error: "Stream tidak ditemukan." }, { status: 404 });
+    const client = createAnimeHubServerClient();
+    const stream = (await client.query(anyApi.playback.getStream, {
+      token,
+      streamId,
+    })) as PlaybackStream | null;
+
+    if (!stream || !isPlayableType(stream.mediaType)) {
+      return NextResponse.json(
+        { error: "Stream tidak ditemukan atau sudah kedaluwarsa." },
+        { status: 404, headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     const range = request.headers.get("range");
-    let current = stream;
-    let refreshed = false;
+    const headers: Record<string, string> = {
+      Accept: "video/mp4,video/webm,*/*;q=0.8",
+      "Accept-Encoding": "identity",
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+      ...(stream.headers ?? {}),
+    };
+    if (range) headers.Range = range;
 
-    if (streamNeedsRefresh(current)) {
-      const refresh = await refreshPlaybackStream(current);
-      refreshed = true;
-      if (refresh.ok === false) {
-        return NextResponse.json(
-          { error: "Stream sedang dipulihkan." },
-          { status: refresh.transient ? 503 : 404 }
-        );
-      }
-      current = refresh.stream;
-    }
-
-    let upstream: Response;
-    try {
-      upstream = await fetchMedia(current, range);
-    } catch {
-      if (!refreshed) {
-        const refresh = await refreshPlaybackStream(current);
-        if (refresh.ok === true) {
-          current = refresh.stream;
-          upstream = await fetchMedia(current, range);
-        } else {
-          return NextResponse.json(
-            { error: "Stream sedang dipulihkan." },
-            { status: refresh.transient ? 503 : 404 }
-          );
-        }
-      } else {
-        return NextResponse.json({ error: "Stream tidak dapat dijangkau." }, { status: 502 });
-      }
-    }
+    const upstream = await fetch(stream.mediaUrl, {
+      headers,
+      redirect: "follow",
+      cache: "no-store",
+      signal: AbortSignal.timeout(300_000),
+    });
 
     if (upstream.status !== 200 && upstream.status !== 206) {
-      if (!refreshed) {
-        const refresh = await refreshPlaybackStream(current);
-        if (refresh.ok === true) {
-          current = refresh.stream;
-          upstream = await fetchMedia(current, range);
-        } else {
-          return NextResponse.json(
-            { error: "Stream sedang dipulihkan." },
-            { status: refresh.transient ? 503 : 404 }
-          );
-        }
-      }
-    }
-
-    if (upstream.status !== 200 && upstream.status !== 206) {
-      return NextResponse.json({ error: "Stream tidak dapat dijangkau." }, { status: 502 });
+      return NextResponse.json(
+        { error: "Stream tidak dapat dijangkau. Coba muat ulang episode." },
+        { status: 502, headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     const contentType = upstream.headers.get("content-type") ?? "";
     if (contentType.includes("text/html")) {
-      return NextResponse.json({ error: "Stream tidak dapat dijangkau." }, { status: 502 });
+      return NextResponse.json(
+        { error: "Sumber stream mengembalikan halaman, bukan video." },
+        { status: 502, headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     return new Response(upstream.body, {
       status: upstream.status,
-      headers: mediaHeaders(current, range, upstream),
+      headers: responseHeaders(upstream, stream.mediaType),
     });
   } catch {
     return NextResponse.json(

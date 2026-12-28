@@ -1,12 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { anyApi } from "convex/server";
+import {
+  ConvexProvider,
+  ConvexReactClient,
+  usePaginatedQuery,
+  useQuery,
+} from "convex/react";
 import {
   ArrowLeft,
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   Clock3,
   Film,
   Loader2,
@@ -17,74 +22,42 @@ import {
   X,
 } from "lucide-react";
 
+import { ANIMEHUB_CONVEX_URL } from "@/lib/animehub/convex";
 import type {
-  CatalogAnimeCard,
-  CatalogAnimeDetail,
-  EpisodeKind,
-  PublicationStatus,
-  SourceStatus,
-} from "@/lib/animehub/types";
+  ConvexCatalogAnime,
+  ConvexCatalogDetail,
+  ConvexCatalogEpisode,
+  ConvexEpisodeStream,
+  ConvexPublicationStatus,
+  ConvexSourceStatus,
+} from "@/lib/animehub/convex-types";
 
-type CatalogTab = "all" | "ongoing" | "completed" | "coming-soon";
-
-interface CatalogResponse {
-  items: CatalogAnimeCard[];
-  total: number;
-  page: number;
-  pageSize: number;
-  hasNextPage: boolean;
-}
-
-interface PlaybackResponse {
-  anime: {
-    id: string;
-    slug: string;
-    title: string;
-    posterUrl: string | null;
-  };
-  episode: {
-    id: string;
-    number: number;
-    kind: EpisodeKind;
-    title: string | null;
-  };
-  streams: {
-    id: string;
-    quality: string;
-    mediaType: "mp4" | "hls";
-  }[];
-}
+type CatalogTab = Exclude<ConvexPublicationStatus, "HIDDEN">;
 
 const TABS: { value: CatalogTab; label: string }[] = [
-  { value: "all", label: "Semua" },
-  { value: "ongoing", label: "Ongoing" },
-  { value: "completed", label: "Tamat" },
-  { value: "coming-soon", label: "Segera Tayang" },
+  { value: "PLAYABLE", label: "Siap Ditonton" },
+  { value: "COMING_SOON", label: "Segera Tayang" },
 ];
 
 const PAGE_SIZE = 18;
 
-function statusLabel(status: SourceStatus): string {
+function sourceStatusLabel(status: ConvexSourceStatus): string {
   if (status === "ONGOING") return "Ongoing";
   if (status === "COMPLETED") return "Tamat";
   return "Segera Tayang";
 }
 
-function publicationLabel(status: PublicationStatus): string {
+function publicationLabel(status: ConvexPublicationStatus): string {
   if (status === "PLAYABLE") return "Siap ditonton";
   if (status === "COMING_SOON") return "Segera tayang";
   return "Belum tersedia";
 }
 
-function episodeLabel(kind: EpisodeKind, number: number): string {
-  return kind === "special" ? `Special ${number}` : `Episode ${number}`;
-}
-
-function formatDate(value: string | null): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+function episodeLabel(episode: ConvexCatalogEpisode): string {
+  if (episode.isSpecial) {
+    return episode.title || `Special ${episode.number ?? ""}`.trim();
+  }
+  return episode.number ? `Episode ${episode.number}` : episode.title || "Episode";
 }
 
 function Poster({
@@ -151,307 +124,466 @@ function StatePanel({
   );
 }
 
-export default function AnimeHubApp() {
-  const [tab, setTab] = useState<CatalogTab>("all");
+function CatalogCard({
+  anime,
+  onSelect,
+}: {
+  anime: ConvexCatalogAnime;
+  onSelect: () => void;
+}) {
+  const episodeCount =
+    anime.sourceStatus === "COMPLETED" && anime.totalEpisodes && anime.totalEpisodes > 0
+      ? `${anime.totalEpisodes} ep`
+      : null;
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left shadow-[var(--yh-shadow-card)] transition-all hover:-translate-y-1 hover:border-[var(--yh-accent)]"
+    >
+      <div className="relative aspect-[2/3] overflow-hidden bg-[var(--yh-bg-muted)]">
+        <Poster
+          src={anime.posterUrl}
+          alt={`Poster ${anime.title}`}
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
+        />
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/80 to-transparent" />
+        <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+          {sourceStatusLabel(anime.sourceStatus)}
+        </span>
+        <span className="absolute bottom-2 left-2 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
+          {anime.publicationStatus === "COMING_SOON" ? "Segera" : episodeCount ?? "Tayang"}
+        </span>
+      </div>
+      <div className="p-2.5">
+        <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--yh-text-primary)]">
+          {anime.title}
+        </h2>
+        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--yh-text-muted)]">
+          <Tv2 className="h-3 w-3" aria-hidden="true" />
+          {anime.type ?? "Anime"}
+          {anime.year ? ` · ${anime.year}` : ""}
+        </p>
+      </div>
+    </button>
+  );
+}
+
+function SearchResults({
+  text,
+  tab,
+  onSelect,
+}: {
+  text: string;
+  tab: CatalogTab;
+  onSelect: (slug: string) => void;
+}) {
+  const results = useQuery(
+    anyApi.catalog.search,
+    text.trim()
+      ? { text: text.trim(), publicationStatus: tab, limit: 50 }
+      : "skip"
+  ) as ConvexCatalogAnime[] | undefined;
+
+  if (results === undefined) {
+    return (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div
+            key={index}
+            className="aspect-[2/3] animate-pulse rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (results.length === 0) {
+    return (
+      <StatePanel
+        title="Judul tidak ditemukan"
+        message="Coba gunakan kata kunci lain atau pilih tab Siap Ditonton / Segera Tayang."
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-[var(--yh-text-muted)]">
+        {results.length} hasil untuk “{text.trim()}”
+      </p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        {results.map((anime) => (
+          <CatalogCard key={anime.id} anime={anime} onSelect={() => onSelect(anime.slug)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CatalogPage({
+  tab,
+  searchText,
+  onSelect,
+}: {
+  tab: CatalogTab;
+  searchText: string;
+  onSelect: (slug: string) => void;
+}) {
+  const { results, status, loadMore } = usePaginatedQuery(
+    anyApi.catalog.list,
+    { publicationStatus: tab },
+    { initialNumItems: PAGE_SIZE }
+  );
+  const items = results as ConvexCatalogAnime[];
+
+  if (status === "LoadingFirstPage") {
+    return (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        {Array.from({ length: PAGE_SIZE }).map((_, index) => (
+          <div
+            key={index}
+            className="aspect-[2/3] animate-pulse rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <StatePanel
+        title={searchText ? "Judul tidak ditemukan" : "Belum ada anime untuk ditampilkan"}
+        message={
+          searchText
+            ? "Coba gunakan kata kunci lain atau ganti filter kategori."
+            : "Katalog sedang disiapkan. Judul akan muncul setelah metadata dan semua episode yang dipublikasikan lolos verifikasi."
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        {items.map((anime) => (
+          <CatalogCard key={anime.id} anime={anime} onSelect={() => onSelect(anime.slug)} />
+        ))}
+      </div>
+      <div className="flex justify-center">
+        {status === "CanLoadMore" ? (
+          <button
+            type="button"
+            onClick={() => loadMore(PAGE_SIZE)}
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-xs font-semibold text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
+          >
+            Muat lebih banyak
+          </button>
+        ) : status === "LoadingMore" ? (
+          <Loader2 className="h-5 w-5 animate-spin text-[var(--yh-text-muted)]" aria-label="Memuat" />
+        ) : (
+          <p className="text-xs text-[var(--yh-text-muted)]">
+            {items.length} judul ditampilkan
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Player({
+  detail,
+  selectedEpisodeId,
+  onSelectEpisode,
+}: {
+  detail: ConvexCatalogDetail;
+  selectedEpisodeId: string | null;
+  onSelectEpisode: (episode: ConvexCatalogEpisode | null) => void;
+}) {
+  const [selectedStreamId, setSelectedStreamId] = useState<string | null>(null);
+  const [videoError, setVideoError] = useState(false);
+
+  const episodes = useMemo(
+    () => [...detail.episodes].sort((a, b) => (b.number ?? 0) - (a.number ?? 0)),
+    [detail.episodes]
+  );
+  const selectedEpisode = episodes.find((episode) => episode.id === selectedEpisodeId) ?? null;
+  const selectedStream =
+    selectedEpisode?.streams.find((stream) => stream.id === selectedStreamId) ??
+    selectedEpisode?.streams[0] ??
+    null;
+
+  useEffect(() => {
+    setVideoError(false);
+  }, [selectedStreamId, selectedEpisodeId]);
+
+  const playEpisode = (episode: ConvexCatalogEpisode) => {
+    onSelectEpisode(episode);
+    setSelectedStreamId(episode.streams[0]?.id ?? null);
+    setVideoError(false);
+  };
+
+  const selectStream = (stream: ConvexEpisodeStream) => {
+    setSelectedStreamId(stream.id);
+    setVideoError(false);
+  };
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <section className="rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] sm:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--yh-accent-text)]">
+              Pemutar
+            </p>
+            <h2 className="mt-0.5 text-lg font-semibold text-[var(--yh-text-primary)]">
+              {selectedEpisode ? episodeLabel(selectedEpisode) : "Pilih episode"}
+            </h2>
+          </div>
+          {selectedStream ? (
+            <span className="rounded-full bg-[var(--yh-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--yh-accent-text)]">
+              {selectedStream.quality || "Default"}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="relative aspect-video overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-black">
+          {!selectedEpisode ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-white/70">
+              <Play className="h-8 w-8 text-white/80" aria-hidden="true" />
+              Pilih salah satu episode untuk mulai menonton.
+            </div>
+          ) : !selectedStream ? (
+            <div className="flex h-full items-center justify-center px-6 text-center text-sm text-white/70">
+              Stream episode ini belum tersedia.
+            </div>
+          ) : videoError ? (
+            <div className="flex h-full items-center justify-center px-6 text-center text-sm text-red-200">
+              Video belum dapat diputar. Coba episode lain atau muat ulang halaman.
+            </div>
+          ) : (
+            <video
+              key={selectedStream.id}
+              src={`/api/animehub/stream/${selectedStream.id}`}
+              poster={detail.anime.posterUrl ?? undefined}
+              controls
+              playsInline
+              preload="metadata"
+              className="h-full w-full bg-black"
+              onError={() => setVideoError(true)}
+            />
+          )}
+        </div>
+
+        {selectedEpisode && selectedEpisode.streams.length > 1 ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-[var(--yh-text-muted)]">Kualitas</span>
+            {selectedEpisode.streams.map((stream) => (
+              <button
+                key={stream.id}
+                type="button"
+                onClick={() => selectStream(stream)}
+                className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  stream.id === selectedStream?.id
+                    ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                    : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
+                }`}
+              >
+                {stream.quality || "Default"}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {selectedEpisode?.title ? (
+          <p className="mt-3 line-clamp-1 text-xs text-[var(--yh-text-muted)]">
+            {selectedEpisode.title}
+          </p>
+        ) : null}
+      </section>
+
+      <aside className="flex max-h-[560px] flex-col rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] sm:p-5">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-[var(--yh-text-primary)]">Daftar episode</h2>
+          <span className="text-xs text-[var(--yh-text-muted)]">{episodes.length} episode</span>
+        </div>
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+          {episodes.map((episode) => {
+            const active = episode.id === selectedEpisode?.id;
+            return (
+              <button
+                key={episode.id}
+                type="button"
+                onClick={() => playEpisode(episode)}
+                aria-pressed={active}
+                className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
+                  active
+                    ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                    : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
+                }`}
+              >
+                <span className="font-medium">{episodeLabel(episode)}</span>
+                <span className="shrink-0 text-[10px] text-[var(--yh-text-muted)]">
+                  {episode.streams.length} stream
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function AnimeDetail({
+  slug,
+  onBack,
+}: {
+  slug: string;
+  onBack: () => void;
+}) {
+  const detail = useQuery(anyApi.catalog.get, { slug }) as
+    | ConvexCatalogDetail
+    | null
+    | undefined;
+  const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedEpisodeId(null);
+  }, [slug]);
+
+  if (detail === undefined) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--yh-text-muted)]" aria-label="Memuat" />
+      </div>
+    );
+  }
+
+  if (detail === null) {
+    return (
+      <StatePanel
+        title="Anime tidak ditemukan"
+        message="Judul ini sudah tidak tersedia di katalog publik."
+        action={{ label: "Kembali ke katalog", onClick: onBack }}
+      />
+    );
+  }
+
+  const playable = detail.anime.publicationStatus === "PLAYABLE";
+  const episodeCount = detail.episodes.length;
+
+  return (
+    <div className="space-y-5">
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Kembali ke katalog
+      </button>
+
+      <div className="relative overflow-hidden rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-5 shadow-[var(--yh-shadow-card)] sm:p-7">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--yh-accent-soft)] blur-3xl" />
+        <div className="relative grid gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
+          <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)]">
+            <Poster
+              src={detail.anime.posterUrl}
+              alt={`Poster ${detail.anime.title}`}
+              sizes="(max-width: 640px) 180px, 180px"
+              priority
+            />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[var(--yh-accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--yh-accent-text)]">
+                {sourceStatusLabel(detail.anime.sourceStatus)}
+              </span>
+              <span className="rounded-full bg-[var(--yh-bg-muted)] px-2.5 py-1 text-[11px] font-medium text-[var(--yh-text-secondary)]">
+                {publicationLabel(detail.anime.publicationStatus)}
+              </span>
+            </div>
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-[var(--yh-text-primary)] sm:text-4xl">
+              {detail.anime.title}
+            </h1>
+            {detail.anime.titleAlt ? (
+              <p className="mt-1 text-sm text-[var(--yh-text-muted)]">{detail.anime.titleAlt}</p>
+            ) : null}
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--yh-text-secondary)]">
+              {detail.anime.type ? <span>{detail.anime.type}</span> : null}
+              {detail.anime.year ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                  {detail.anime.year}
+                </span>
+              ) : null}
+              <span className="inline-flex items-center gap-1.5">
+                <Tv2 className="h-4 w-4" aria-hidden="true" />
+                {playable ? `${episodeCount} episode` : "Belum tayang"}
+              </span>
+            </div>
+            {detail.anime.genres.length > 0 ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {detail.anime.genres.map((genre) => (
+                  <span
+                    key={genre}
+                    className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-1 text-[11px] text-[var(--yh-text-secondary)]"
+                  >
+                    {genre}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-[var(--yh-text-secondary)]">
+              {detail.anime.synopsis || "Sinopsis belum tersedia."}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {playable ? (
+        <Player
+          detail={detail}
+          selectedEpisodeId={selectedEpisodeId}
+          onSelectEpisode={(episode) => setSelectedEpisodeId(episode?.id ?? null)}
+        />
+      ) : (
+        <div className="flex items-center gap-3 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 text-sm text-[var(--yh-text-secondary)]">
+          <Clock3 className="h-5 w-5 shrink-0 text-[var(--yh-accent-text)]" aria-hidden="true" />
+          Judul ini sudah masuk katalog sebagai segera tayang. Pemutar akan tersedia setelah episode
+          pertama lolos verifikasi.
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AnimeHubContent() {
+  const [tab, setTab] = useState<CatalogTab>("PLAYABLE");
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
-  const [detail, setDetail] = useState<CatalogAnimeDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
-  const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(null);
-  const [playback, setPlayback] = useState<PlaybackResponse | null>(null);
-  const [playbackLoading, setPlaybackLoading] = useState(false);
-  const [playbackError, setPlaybackError] = useState<string | null>(null);
-  const [videoError, setVideoError] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setAppliedQuery(query.trim()), 350);
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  useEffect(() => {
-    if (selectedSlug) return;
-    const controller = new AbortController();
-    const load = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const params = new URLSearchParams({
-          page: String(page),
-          limit: String(PAGE_SIZE),
-        });
-        if (tab !== "all") params.set("status", tab);
-        if (appliedQuery) params.set("q", appliedQuery);
-        const response = await fetch(`/api/animehub/catalog?${params.toString()}`, {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        const data = (await response.json()) as CatalogResponse & { error?: string };
-        if (!response.ok) throw new Error(data.error ?? "Katalog belum dapat dimuat.");
-        setCatalog(data);
-      } catch (caught) {
-        if (caught instanceof DOMException && caught.name === "AbortError") return;
-        setError(caught instanceof Error ? caught.message : "Katalog belum dapat dimuat.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
-    return () => controller.abort();
-  }, [tab, appliedQuery, page, reloadKey, selectedSlug]);
-
-  const loadDetail = useCallback(async (slug: string) => {
+  const openAnime = (slug: string) => {
     setSelectedSlug(slug);
-    setDetailLoading(true);
-    setDetailError(null);
-    setDetail(null);
-    setSelectedEpisodeId(null);
-    setPlayback(null);
-    setPlaybackError(null);
-    setVideoError(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
-
-    try {
-      const response = await fetch(`/api/animehub/anime/${encodeURIComponent(slug)}`, {
-        cache: "no-store",
-      });
-      const data = (await response.json()) as CatalogAnimeDetail & { error?: string };
-      if (!response.ok) throw new Error(data.error ?? "Detail anime belum dapat dimuat.");
-      setDetail(data);
-    } catch (caught) {
-      setDetailError(caught instanceof Error ? caught.message : "Detail anime belum dapat dimuat.");
-    } finally {
-      setDetailLoading(false);
-    }
-  }, []);
-
-  const closeDetail = () => {
-    setSelectedSlug(null);
-    setDetail(null);
-    setSelectedEpisodeId(null);
-    setPlayback(null);
-  };
-
-  const selectEpisode = async (episodeId: string) => {
-    setSelectedEpisodeId(episodeId);
-    setPlayback(null);
-    setPlaybackError(null);
-    setVideoError(false);
-    setPlaybackLoading(true);
-
-    try {
-      const response = await fetch(`/api/animehub/play/${encodeURIComponent(episodeId)}`, {
-        cache: "no-store",
-      });
-      const data = (await response.json()) as PlaybackResponse & { error?: string };
-      if (!response.ok) throw new Error(data.error ?? "Episode belum dapat diputar.");
-      if (data.streams.length === 0) throw new Error("Episode belum dapat diputar.");
-      setPlayback(data);
-    } catch (caught) {
-      setPlaybackError(caught instanceof Error ? caught.message : "Episode belum dapat diputar.");
-    } finally {
-      setPlaybackLoading(false);
-    }
   };
 
   if (selectedSlug) {
-    const playable = detail?.publicationStatus === "PLAYABLE";
-    const episodes = [...(detail?.episodes ?? [])].reverse();
-    const stream = playback?.streams[0];
-
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-5">
-        <button
-          type="button"
-          onClick={closeDetail}
-          className="inline-flex items-center gap-2 rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-sm font-medium text-[var(--yh-text-primary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Kembali ke katalog
-        </button>
-
-        {detailLoading ? (
-          <StatePanel title="Memuat anime" message="Sedang mengambil metadata dan daftar episode." />
-        ) : null}
-
-        {detailError ? (
-          <StatePanel
-            title="Gagal memuat anime"
-            message={detailError}
-            action={{ label: "Coba lagi", onClick: () => void loadDetail(selectedSlug) }}
-          />
-        ) : null}
-
-        {detail ? (
-          <>
-            <div className="relative overflow-hidden rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-5 shadow-[var(--yh-shadow-card)] sm:p-7">
-              <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--yh-accent-soft)] blur-3xl" />
-              <div className="relative grid gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
-                <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)]">
-                  <Poster
-                    src={detail.posterUrl}
-                    alt={`Poster ${detail.title}`}
-                    sizes="(max-width: 640px) 180px, 180px"
-                    priority
-                  />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[var(--yh-accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--yh-accent-text)]">
-                      {statusLabel(detail.sourceStatus)}
-                    </span>
-                    <span className="rounded-full bg-[var(--yh-bg-muted)] px-2.5 py-1 text-[11px] font-medium text-[var(--yh-text-secondary)]">
-                      {publicationLabel(detail.publicationStatus)}
-                    </span>
-                  </div>
-                  <h1 className="mt-3 text-2xl font-bold tracking-tight text-[var(--yh-text-primary)] sm:text-4xl">
-                    {detail.title}
-                  </h1>
-                  {detail.alternativeTitle ? (
-                    <p className="mt-1 text-sm text-[var(--yh-text-muted)]">{detail.alternativeTitle}</p>
-                  ) : null}
-                  <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--yh-text-secondary)]">
-                    {detail.type ? <span>{detail.type}</span> : null}
-                    {detail.year ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        <CalendarDays className="h-4 w-4" aria-hidden="true" />
-                        {detail.year}
-                      </span>
-                    ) : null}
-                    <span className="inline-flex items-center gap-1.5">
-                      <Tv2 className="h-4 w-4" aria-hidden="true" />
-                      {playable ? `${detail.episodes.length} episode` : "Belum tayang"}
-                    </span>
-                  </div>
-                  {detail.genres.length > 0 ? (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {detail.genres.map((genre) => (
-                        <span
-                          key={genre}
-                          className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-1 text-[11px] text-[var(--yh-text-secondary)]"
-                        >
-                          {genre}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-                  <p className="mt-4 max-w-3xl text-sm leading-relaxed text-[var(--yh-text-secondary)]">
-                    {detail.synopsis || "Sinopsis belum tersedia."}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {playable ? (
-              <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-                <section className="rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] sm:p-5">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--yh-accent-text)]">
-                        Pemutar
-                      </p>
-                      <h2 className="mt-0.5 text-lg font-semibold text-[var(--yh-text-primary)]">
-                        {playback
-                          ? episodeLabel(playback.episode.kind, playback.episode.number)
-                          : "Pilih episode"}
-                      </h2>
-                    </div>
-                    {stream ? (
-                      <span className="rounded-full bg-[var(--yh-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--yh-accent-text)]">
-                        {stream.quality || "Default"}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <div className="relative aspect-video overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-black">
-                    {!selectedEpisodeId ? (
-                      <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-white/70">
-                        <Play className="h-8 w-8 text-white/80" aria-hidden="true" />
-                        Pilih salah satu episode untuk mulai menonton.
-                      </div>
-                    ) : playbackLoading ? (
-                      <div className="flex h-full items-center justify-center text-white/80">
-                        <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
-                      </div>
-                    ) : playbackError ? (
-                      <div className="flex h-full items-center justify-center px-6 text-center text-sm text-red-200">
-                        {playbackError}
-                      </div>
-                    ) : stream && !videoError ? (
-                      <video
-                        key={stream.id}
-                        src={`/api/animehub/stream/${stream.id}`}
-                        poster={detail.posterUrl ?? undefined}
-                        controls
-                        playsInline
-                        preload="metadata"
-                        className="h-full w-full bg-black"
-                        onError={() => setVideoError(true)}
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center px-6 text-center text-sm text-red-200">
-                        Video belum dapat diputar. Coba episode lain atau muat ulang halaman.
-                      </div>
-                    )}
-                  </div>
-                  {playback?.episode.title ? (
-                    <p className="mt-3 line-clamp-1 text-xs text-[var(--yh-text-muted)]">
-                      {playback.episode.title}
-                    </p>
-                  ) : null}
-                </section>
-
-                <aside className="flex max-h-[560px] flex-col rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] sm:p-5">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-[var(--yh-text-primary)]">Daftar episode</h2>
-                    <span className="text-xs text-[var(--yh-text-muted)]">{episodes.length} episode</span>
-                  </div>
-                  <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-                    {episodes.map((episode) => {
-                      const active = episode.id === selectedEpisodeId;
-                      return (
-                        <button
-                          key={episode.id}
-                          type="button"
-                          onClick={() => void selectEpisode(episode.id)}
-                          aria-pressed={active}
-                          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
-                            active
-                              ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
-                              : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
-                          }`}
-                        >
-                          <span className="font-medium">
-                            {episodeLabel(episode.kind, episode.number)}
-                          </span>
-                          {episode.airedAt ? (
-                            <span className="shrink-0 text-[10px] text-[var(--yh-text-muted)]">
-                              {formatDate(episode.airedAt)}
-                            </span>
-                          ) : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </aside>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 text-sm text-[var(--yh-text-secondary)]">
-                <Clock3 className="h-5 w-5 shrink-0 text-[var(--yh-accent-text)]" aria-hidden="true" />
-                Judul ini sudah masuk katalog sebagai segera tayang. Pemutar akan tersedia setelah episode
-                pertama lolos verifikasi.
-              </div>
-            )}
-          </>
-        ) : null}
-      </div>
+      <AnimeDetail
+        slug={selectedSlug}
+        onBack={() => {
+          setSelectedSlug(null);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
     );
   }
 
@@ -484,10 +616,7 @@ export default function AnimeHubApp() {
               />
               <input
                 value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setPage(1);
-                }}
+                onChange={(event) => setQuery(event.target.value)}
                 type="search"
                 placeholder="Cari judul anime..."
                 aria-label="Cari judul anime"
@@ -496,10 +625,7 @@ export default function AnimeHubApp() {
               {query ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setQuery("");
-                    setPage(1);
-                  }}
+                  onClick={() => setQuery("")}
                   aria-label="Hapus pencarian"
                   className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--yh-text-muted)] hover:text-[var(--yh-text-primary)]"
                 >
@@ -517,10 +643,7 @@ export default function AnimeHubApp() {
             <button
               key={item.value}
               type="button"
-              onClick={() => {
-                setTab(item.value);
-                setPage(1);
-              }}
+              onClick={() => setTab(item.value)}
               aria-pressed={tab === item.value}
               className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 tab === item.value
@@ -532,112 +655,28 @@ export default function AnimeHubApp() {
             </button>
           ))}
         </div>
-        <p className="text-xs text-[var(--yh-text-muted)]">
-          {catalog ? `${catalog.total.toLocaleString("id-ID")} judul` : "Memuat katalog..."}
-        </p>
+        <p className="text-xs text-[var(--yh-text-muted)]">Diperbarui langsung dari collector</p>
       </div>
 
-      {loading && !catalog ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {Array.from({ length: PAGE_SIZE }).map((_, index) => (
-            <div
-              key={index}
-              className="aspect-[2/3] animate-pulse rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
-            />
-          ))}
-        </div>
-      ) : null}
-
-      {error ? (
-        <StatePanel
-          title="Katalog belum dapat dimuat"
-          message={error}
-          action={{ label: "Coba lagi", onClick: () => setReloadKey((value) => value + 1) }}
-        />
-      ) : null}
-
-      {!loading && !error && catalog && catalog.items.length === 0 ? (
-        <StatePanel
-          title={appliedQuery ? "Judul tidak ditemukan" : "Belum ada anime untuk ditampilkan"}
-          message={
-            appliedQuery
-              ? "Coba gunakan kata kunci lain atau ganti filter kategori."
-              : "Katalog masih disiapkan. Judul akan muncul setelah metadata dan seluruh episode yang dipublikasikan lolos verifikasi."
-          }
-        />
-      ) : null}
-
-      {catalog && catalog.items.length > 0 ? (
-        <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {catalog.items.map((anime) => (
-              <button
-                key={anime.id}
-                type="button"
-                onClick={() => void loadDetail(anime.slug)}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left shadow-[var(--yh-shadow-card)] transition-all hover:-translate-y-1 hover:border-[var(--yh-accent)]"
-              >
-                <div className="relative aspect-[2/3] overflow-hidden bg-[var(--yh-bg-muted)]">
-                  <Poster
-                    src={anime.posterUrl}
-                    alt={`Poster ${anime.title}`}
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/80 to-transparent" />
-                  <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
-                    {statusLabel(anime.sourceStatus)}
-                  </span>
-                  <span className="absolute bottom-2 left-2 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
-                    {anime.publicationStatus === "COMING_SOON"
-                      ? "Segera"
-                      : `${anime.episodeCount} ep`}
-                  </span>
-                </div>
-                <div className="p-2.5">
-                  <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--yh-text-primary)]">
-                    {anime.title}
-                  </h2>
-                  <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--yh-text-muted)]">
-                    <Tv2 className="h-3 w-3" aria-hidden="true" />
-                    {anime.type ?? "Anime"}
-                    {anime.year ? ` · ${anime.year}` : ""}
-                  </p>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {catalog.total > catalog.pageSize ? (
-            <div className="flex items-center justify-center gap-3">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((value) => Math.max(1, value - 1))}
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] disabled:cursor-not-allowed disabled:opacity-40 hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                Sebelumnya
-              </button>
-              <span className="text-xs text-[var(--yh-text-muted)]">
-                Halaman {catalog.page} dari {Math.max(1, Math.ceil(catalog.total / catalog.pageSize))}
-              </span>
-              <button
-                type="button"
-                disabled={!catalog.hasNextPage}
-                onClick={() => setPage((value) => value + 1)}
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] disabled:cursor-not-allowed disabled:opacity-40 hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
-              >
-                Berikutnya
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
-        </>
-      ) : null}
+      {appliedQuery ? (
+        <SearchResults text={appliedQuery} tab={tab} onSelect={openAnime} />
+      ) : (
+        <CatalogPage tab={tab} searchText={appliedQuery} onSelect={openAnime} />
+      )}
 
       <p className="text-center text-[11px] leading-relaxed text-[var(--yh-text-muted)]">
         Hanya judul yang lolos verifikasi yang ditampilkan di katalog dan pemutar publik.
       </p>
     </div>
+  );
+}
+
+export default function AnimeHubApp() {
+  const client = useMemo(() => new ConvexReactClient(ANIMEHUB_CONVEX_URL), []);
+
+  return (
+    <ConvexProvider client={client}>
+      <AnimeHubContent />
+    </ConvexProvider>
   );
 }
