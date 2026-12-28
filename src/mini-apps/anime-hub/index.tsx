@@ -57,19 +57,20 @@ function needsMoreEpisodes(anime: ConvexCatalogAnime): boolean {
   const total = anime.totalEpisodes ?? 0;
   return (
     total > 0 &&
-    anime.verifiedEpisodeCount !== null &&
+    anime.verifiedEpisodeCount != null &&
     anime.verifiedEpisodeCount < total
   );
 }
 
 function coverageLabel(anime: ConvexCatalogAnime): string {
   const total = anime.totalEpisodes ?? 0;
-  if (anime.verifiedEpisodeCount !== null && total > 0) {
-    return `${anime.verifiedEpisodeCount}/${total} ep`;
+  const verified = anime.verifiedEpisodeCount;
+  if (verified != null && total > 0) {
+    return `${verified}/${total} ep`;
   }
   if (total > 0) return `${total} ep`;
-  if (anime.verifiedEpisodeCount !== null) {
-    return `${anime.verifiedEpisodeCount} ep`;
+  if (verified != null) {
+    return `${verified} ep`;
   }
   return "Tayang";
 }

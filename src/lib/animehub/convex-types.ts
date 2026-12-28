@@ -12,8 +12,8 @@ export interface ConvexCatalogAnime {
   type: string | null;
   genres: string[];
   totalEpisodes: number | null;
-  regularEpisodeCount: number | null;
-  verifiedEpisodeCount: number | null;
+  regularEpisodeCount?: number | null;
+  verifiedEpisodeCount?: number | null;
   publicationStatus: ConvexPublicationStatus;
   sourceStatus: ConvexSourceStatus;
   firstAiredAt: number | null;
