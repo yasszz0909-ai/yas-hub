@@ -5,6 +5,7 @@ import {
   createAnimeHubServerClient,
   getAnimeHubPlaybackToken,
 } from "@/lib/animehub/convex";
+import { resolveFreshPlaybackMedia } from "@/lib/animehub/playback-source";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,6 +17,7 @@ interface RouteParams {
 
 interface PlaybackStream {
   mediaUrl: string;
+  embedUrl?: string;
   mediaType: string;
   headers?: Record<string, string>;
 }
@@ -76,17 +78,41 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       );
     }
 
+    let mediaUrl = stream.mediaUrl;
+    let mediaType = stream.mediaType;
+    let sourceHeaders = stream.headers ?? {};
+
+    // Blogger and several other hosts sign the video URL for the caller's IP.
+    // Resolve the embed here so the signed URL matches this server's egress.
+    if (stream.embedUrl) {
+      try {
+        const fresh = await resolveFreshPlaybackMedia(stream.embedUrl);
+        mediaUrl = fresh.mediaUrl;
+        mediaType = fresh.mediaType;
+        sourceHeaders = fresh.headers;
+      } catch {
+        // Keep the collector's URL as a best-effort fallback.
+      }
+    }
+
+    if (!isPlayableType(mediaType)) {
+      return NextResponse.json(
+        { error: "Format stream tidak didukung." },
+        { status: 502, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     const range = request.headers.get("range");
     const headers: Record<string, string> = {
       Accept: "video/mp4,video/webm,*/*;q=0.8",
       "Accept-Encoding": "identity",
       "User-Agent":
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-      ...(stream.headers ?? {}),
+      ...sourceHeaders,
     };
     if (range) headers.Range = range;
 
-    const upstream = await fetch(stream.mediaUrl, {
+    const upstream = await fetch(mediaUrl, {
       headers,
       redirect: "follow",
       cache: "no-store",
@@ -110,7 +136,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     return new Response(upstream.body, {
       status: upstream.status,
-      headers: responseHeaders(upstream, stream.mediaType),
+      headers: responseHeaders(upstream, mediaType),
     });
   } catch {
     return NextResponse.json(
