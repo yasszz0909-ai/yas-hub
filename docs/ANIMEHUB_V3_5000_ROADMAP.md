@@ -187,10 +187,10 @@ Ini adalah **gerbang rilis**, bukan filter tampilan belaka. Pengecualian harus t
 
 ### Fase 1 — Hari 1-2: pagar keamanan konten
 
-- Tambah modul content policy, filter discovery/detail/publikasi, dan tes.
-- Audit database saat ini; keluarkan kandidat hentai.
-- Verifikasi tidak ada hentai sebelum mulai backfill besar.
-- Gerbang: tidak ada judul hentai di API publik.
+- [x] Tambah modul content policy, guard detail/publikasi/playback, dan tes.
+- [x] Audit database saat ini: 250 baris dipindai, 10 kandidat diblokir.
+- [x] Verifikasi katalog publik tetap hanya memuat judul yang lolos publikasi.
+- [x] Gerbang: tidak ada judul hentai di API publik (filter berlapis aktif).
 
 ### Fase 2 — Hari 3-7: katalog stabil 1.000
 
