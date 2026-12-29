@@ -285,13 +285,13 @@ export async function resolveFreshPlaybackMedia(
   if (host.includes("desustream")) {
     let html = "";
     let lastError: unknown;
-    const candidates = [embedUrl];
+    const hostCandidates = [embedUrl];
     for (const altHost of ["desustream.com", "v4.desustream.com"]) {
       const alt = new URL(embedUrl);
       alt.hostname = altHost;
-      candidates.push(alt.toString());
+      hostCandidates.push(alt.toString());
     }
-    for (const candidateUrl of candidates) {
+    for (const candidateUrl of hostCandidates) {
       try {
         html = await fetchText(candidateUrl, baseHeaders);
         break;
