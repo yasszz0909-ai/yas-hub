@@ -48,6 +48,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     );
   }
 
+  const debug = request.nextUrl.searchParams.get("debug") === "1";
+
   try {
     const { streamId } = await params;
     if (!/^[a-z0-9]+$/i.test(streamId)) {
@@ -69,6 +71,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     let mediaUrl = stream.mediaUrl;
     let mediaType = stream.mediaType;
     let sourceHeaders = stream.headers;
+    let resolutionError: string | null = null;
 
     // Blogger and several other hosts sign the video URL for the caller's IP.
     // Resolve the embed here so the signed URL matches this server's egress.
@@ -78,9 +81,17 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         mediaUrl = fresh.mediaUrl;
         mediaType = fresh.mediaType;
         sourceHeaders = fresh.headers;
-      } catch {
+      } catch (error) {
+        resolutionError = error instanceof Error ? error.message : String(error);
         // Keep the collector's URL as a best-effort fallback.
       }
+    }
+
+    if (debug && resolutionError) {
+      return NextResponse.json(
+        { error: "debug", resolutionError, embedUrl: stream.embedUrl, mediaUrl },
+        { status: 502, headers: { "Cache-Control": "no-store" } }
+      );
     }
 
     if (!isPlayableType(mediaType)) {
@@ -126,9 +137,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       status: upstream.status,
       headers: responseHeaders(upstream, mediaType),
     });
-  } catch {
+  } catch (error) {
     return NextResponse.json(
-      { error: "Stream belum dapat dimuat." },
+      {
+        error: "Stream belum dapat dimuat.",
+        ...(debug
+          ? { detail: error instanceof Error ? error.message : String(error) }
+          : {}),
+      },
       { status: 502, headers: { "Cache-Control": "no-store" } }
     );
   }
