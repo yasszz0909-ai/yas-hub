@@ -1,3 +1,4 @@
+import { createDecipheriv, createHash } from "node:crypto";
 import * as cheerio from "cheerio";
 
 export interface ResolvedPlaybackMedia {
@@ -183,6 +184,62 @@ async function fetchText(
  * Blogger sign their googlevideo URLs for the requesting IP, so a URL stored
  * by the collector cannot be used directly by YasHub.
  */
+interface AbyssMediaSource {
+  label?: string;
+  res_id?: number;
+  size?: number;
+  path?: string;
+  url?: string;
+  sub?: string;
+}
+
+interface AbyssMedia {
+  mp4?: {
+    sources?: AbyssMediaSource[];
+    fristDatas?: Array<{ res_id?: number; size?: number; url?: string; partSize?: number }>;
+  };
+}
+
+/**
+ * Abyssplayer embeds a base64 JSON blob (`const datas = "..."`). Its `media`
+ * field is AES-256-CTR encrypted with key/IV derived from the MD5 hex of
+ * `${user_id}:${slug}:${md5_id}` (key = the 32 ASCII hex chars, IV = the first
+ * 16 of them). Decrypted media lists mp4 sources whose `url` + `path` form a
+ * playable file URL.
+ */
+function decodeAbyssMediaPayload(html: string): AbyssMedia | null {
+  const match = html.match(/const\s+datas\s*=\s*"([A-Za-z0-9+/=]+)"/);
+  if (!match?.[1]) return null;
+  try {
+    const payload = JSON.parse(
+      Buffer.from(match[1], "base64").toString("latin1")
+    ) as { slug?: string; md5_id?: number | string; user_id?: number | string; media?: string };
+    if (
+      !payload.media ||
+      payload.slug == null ||
+      payload.md5_id == null ||
+      payload.user_id == null
+    ) {
+      return null;
+    }
+    const digest = createHash("md5")
+      .update(`${payload.user_id}:${payload.slug}:${payload.md5_id}`)
+      .digest("hex");
+    const decipher = createDecipheriv(
+      "aes-256-ctr",
+      Buffer.from(digest, "utf8"),
+      Buffer.from(digest.slice(0, 16), "utf8")
+    );
+    const plain = Buffer.concat([
+      decipher.update(Buffer.from(payload.media, "latin1")),
+      decipher.final(),
+    ]).toString("utf8");
+    return JSON.parse(plain) as AbyssMedia;
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveFreshPlaybackMedia(
   embedUrl: string,
   referer = "https://www.blogger.com/"
@@ -280,6 +337,43 @@ export async function resolveFreshPlaybackMedia(
       }
     }
     throw new Error("URL video desudrive tidak ditemukan");
+  }
+
+  if (host.includes("abyssplayer")) {
+    const html = await fetchText(embedUrl, baseHeaders);
+    const media = decodeAbyssMediaPayload(html);
+    if (!media) throw new Error("Data pemutar abyssplayer tidak dapat dibaca");
+    const sources = [...(media.mp4?.sources ?? [])].sort(
+      (a, b) =>
+        Number(String(b.label ?? "").replace(/\D/g, "")) -
+        Number(String(a.label ?? "").replace(/\D/g, ""))
+    );
+    for (const source of sources) {
+      if (!source.url || !source.path) continue;
+      const mediaUrl = `${source.url.replace(/\/+$/, "")}/${source.path.replace(/^\/+/, "")}`;
+      return {
+        mediaUrl,
+        mediaType: "mp4",
+        headers: {
+          "User-Agent": BROWSER_UA,
+          referer: "https://player.abyssplayer.com/",
+        },
+        server: "abyssplayer",
+      };
+    }
+    const fallbackUrl = media.mp4?.fristDatas?.find((entry) => entry.url)?.url;
+    if (fallbackUrl) {
+      return {
+        mediaUrl: fallbackUrl,
+        mediaType: "mp4",
+        headers: {
+          "User-Agent": BROWSER_UA,
+          referer: "https://player.abyssplayer.com/",
+        },
+        server: "abyssplayer",
+      };
+    }
+    throw new Error("URL video abyssplayer tidak ditemukan");
   }
 
   if (host.includes("desustream")) {
