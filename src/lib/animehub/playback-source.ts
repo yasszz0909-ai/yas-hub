@@ -283,7 +283,27 @@ export async function resolveFreshPlaybackMedia(
   }
 
   if (host.includes("desustream")) {
-    const html = await fetchText(embedUrl, baseHeaders);
+    let html = "";
+    let lastError: unknown;
+    const candidates = [embedUrl];
+    for (const altHost of ["desustream.com", "v4.desustream.com"]) {
+      const alt = new URL(embedUrl);
+      alt.hostname = altHost;
+      candidates.push(alt.toString());
+    }
+    for (const candidateUrl of candidates) {
+      try {
+        html = await fetchText(candidateUrl, baseHeaders);
+        break;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (!html) {
+      throw lastError instanceof Error
+        ? lastError
+        : new Error("Embed desustream tidak dapat dibaca");
+    }
     const decoded = decodeEscapedUrl(html);
     const candidates = [
       decoded.match(/<source[^>]+src=["']([^"']+)["']/i)?.[1],
