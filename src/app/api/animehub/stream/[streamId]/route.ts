@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { anyApi } from "convex/server";
 
-import {
-  createAnimeHubServerClient,
-  getAnimeHubPlaybackToken,
-} from "@/lib/animehub/convex";
 import { resolveFreshPlaybackMedia } from "@/lib/animehub/playback-source";
+import { tursoGetPlaybackStream } from "@/lib/animehub/turso";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -13,13 +9,6 @@ export const maxDuration = 300;
 
 interface RouteParams {
   params: Promise<{ streamId: string }>;
-}
-
-interface PlaybackStream {
-  mediaUrl: string;
-  embedUrl?: string;
-  mediaType: string;
-  headers?: Record<string, string>;
 }
 
 function isPlayableType(mediaType: string): boolean {
@@ -51,7 +40,7 @@ function responseHeaders(upstream: Response, mediaType: string): Headers {
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
-  const token = getAnimeHubPlaybackToken();
+  const token = process.env.YASHUB_PLAYBACK_TOKEN?.trim() || null;
   if (!token) {
     return NextResponse.json(
       { error: "Pemutar AnimeHub belum dikonfigurasi." },
@@ -65,11 +54,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Stream tidak valid." }, { status: 400 });
     }
 
-    const client = createAnimeHubServerClient();
-    const stream = (await client.query(anyApi.playback.getStream, {
+    const stream = await tursoGetPlaybackStream({
       token,
       streamId,
-    })) as PlaybackStream | null;
+    });
 
     if (!stream || !isPlayableType(stream.mediaType)) {
       return NextResponse.json(
@@ -80,7 +68,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     let mediaUrl = stream.mediaUrl;
     let mediaType = stream.mediaType;
-    let sourceHeaders = stream.headers ?? {};
+    let sourceHeaders = stream.headers;
 
     // Blogger and several other hosts sign the video URL for the caller's IP.
     // Resolve the embed here so the signed URL matches this server's egress.

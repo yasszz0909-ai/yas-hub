@@ -1,14 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState, useEffect } from "react";
-import { anyApi } from "convex/server";
-import {
-  ConvexProvider,
-  ConvexReactClient,
-  usePaginatedQuery,
-  useQuery,
-} from "convex/react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -22,17 +15,16 @@ import {
   X,
 } from "lucide-react";
 
-import { ANIMEHUB_CONVEX_URL } from "@/lib/animehub/convex";
-import type {
-  ConvexCatalogAnime,
-  ConvexCatalogDetail,
-  ConvexCatalogEpisode,
-  ConvexEpisodeStream,
-  ConvexPublicationStatus,
-  ConvexSourceStatus,
-} from "@/lib/animehub/convex-types";
-
-type CatalogTab = Exclude<ConvexPublicationStatus, "HIDDEN">;
+import {
+  useAnimeDetail,
+  useCatalogList,
+  useCatalogSearch,
+  type AnimeDetail as AnimeDetailData,
+  type CatalogItem,
+  type CatalogTab,
+  type Episode,
+  type EpisodeStream,
+} from "@/lib/animehub/use-turso-catalog";
 
 const TABS: { value: CatalogTab; label: string }[] = [
   { value: "PLAYABLE", label: "Siap Ditonton" },
@@ -41,19 +33,19 @@ const TABS: { value: CatalogTab; label: string }[] = [
 
 const PAGE_SIZE = 18;
 
-function sourceStatusLabel(status: ConvexSourceStatus): string {
+function sourceStatusLabel(status: CatalogItem["sourceStatus"]): string {
   if (status === "ONGOING") return "Ongoing";
   if (status === "COMPLETED") return "Tamat";
   return "Segera Tayang";
 }
 
-function publicationLabel(status: ConvexPublicationStatus): string {
+function publicationLabel(status: CatalogItem["publicationStatus"]): string {
   if (status === "PLAYABLE") return "Siap ditonton";
   if (status === "COMING_SOON") return "Segera tayang";
   return "Belum tersedia";
 }
 
-function needsMoreEpisodes(anime: ConvexCatalogAnime): boolean {
+function needsMoreEpisodes(anime: CatalogItem): boolean {
   const total = anime.totalEpisodes ?? 0;
   return (
     total > 0 &&
@@ -62,7 +54,7 @@ function needsMoreEpisodes(anime: ConvexCatalogAnime): boolean {
   );
 }
 
-function coverageLabel(anime: ConvexCatalogAnime): string {
+function coverageLabel(anime: CatalogItem): string {
   const total = anime.totalEpisodes ?? 0;
   const verified = anime.verifiedEpisodeCount;
   if (verified != null && total > 0) {
@@ -75,7 +67,7 @@ function coverageLabel(anime: ConvexCatalogAnime): string {
   return "Tayang";
 }
 
-function episodeLabel(episode: ConvexCatalogEpisode): string {
+function episodeLabel(episode: Episode): string {
   if (episode.isSpecial) {
     return episode.title || `Special ${episode.number ?? ""}`.trim();
   }
@@ -150,7 +142,7 @@ function CatalogCard({
   anime,
   onSelect,
 }: {
-  anime: ConvexCatalogAnime;
+  anime: CatalogItem;
   onSelect: () => void;
 }) {
   const showProgress = needsMoreEpisodes(anime);
@@ -203,14 +195,13 @@ function SearchResults({
   tab: CatalogTab;
   onSelect: (slug: string) => void;
 }) {
-  const results = useQuery(
-    anyApi.catalog.search,
-    text.trim()
-      ? { text: text.trim(), publicationStatus: tab, limit: 50 }
-      : "skip"
-  ) as ConvexCatalogAnime[] | undefined;
+  const { items, loading, error } = useCatalogSearch({
+    text,
+    tab,
+    limit: 50,
+  });
 
-  if (results === undefined) {
+  if (loading) {
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {Array.from({ length: 6 }).map((_, index) => (
@@ -223,7 +214,16 @@ function SearchResults({
     );
   }
 
-  if (results.length === 0) {
+  if (error) {
+    return (
+      <StatePanel
+        title="Pencarian gagal"
+        message="Katalog sedang tidak dapat dijangkau. Coba lagi beberapa saat lagi."
+      />
+    );
+  }
+
+  if (items.length === 0) {
     return (
       <StatePanel
         title="Judul tidak ditemukan"
@@ -235,10 +235,10 @@ function SearchResults({
   return (
     <div className="space-y-3">
       <p className="text-xs text-[var(--yh-text-muted)]">
-        {results.length} hasil untuk “{text.trim()}”
+        {items.length} hasil untuk “{text.trim()}”
       </p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-        {results.map((anime) => (
+        {items.map((anime) => (
           <CatalogCard key={anime.id} anime={anime} onSelect={() => onSelect(anime.slug)} />
         ))}
       </div>
@@ -255,14 +255,12 @@ function CatalogPage({
   searchText: string;
   onSelect: (slug: string) => void;
 }) {
-  const { results, status, loadMore } = usePaginatedQuery(
-    anyApi.catalog.list,
-    { publicationStatus: tab },
-    { initialNumItems: PAGE_SIZE }
-  );
-  const items = results as ConvexCatalogAnime[];
+  const { items, status, error, nextCursor, loadMore, retry } = useCatalogList({
+    tab,
+    pageSize: PAGE_SIZE,
+  });
 
-  if (status === "LoadingFirstPage") {
+  if (status === "loading-first") {
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {Array.from({ length: PAGE_SIZE }).map((_, index) => (
@@ -272,6 +270,16 @@ function CatalogPage({
           />
         ))}
       </div>
+    );
+  }
+
+  if (status === "error" && items.length === 0) {
+    return (
+      <StatePanel
+        title="Gagal memuat katalog"
+        message={error ?? "Katalog sedang tidak dapat dijangkau."}
+        action={{ label: "Coba lagi", onClick: retry }}
+      />
     );
   }
 
@@ -295,17 +303,24 @@ function CatalogPage({
           <CatalogCard key={anime.id} anime={anime} onSelect={() => onSelect(anime.slug)} />
         ))}
       </div>
+      {error ? (
+        <p className="text-center text-xs text-red-400">
+          Pembaruan katalog tertunda. Data yang tampil mungkin belum terbaru.
+        </p>
+      ) : null}
       <div className="flex justify-center">
-        {status === "CanLoadMore" ? (
-          <button
-            type="button"
-            onClick={() => loadMore(PAGE_SIZE)}
-            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-xs font-semibold text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
-          >
-            Muat lebih banyak
-          </button>
-        ) : status === "LoadingMore" ? (
-          <Loader2 className="h-5 w-5 animate-spin text-[var(--yh-text-muted)]" aria-label="Memuat" />
+        {nextCursor ? (
+          status === "loading-more" ? (
+            <Loader2 className="h-5 w-5 animate-spin text-[var(--yh-text-muted)]" aria-label="Memuat" />
+          ) : (
+            <button
+              type="button"
+              onClick={() => void loadMore()}
+              className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-xs font-semibold text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
+            >
+              Muat lebih banyak
+            </button>
+          )
         ) : (
           <p className="text-xs text-[var(--yh-text-muted)]">
             {items.length} judul ditampilkan
@@ -321,9 +336,9 @@ function Player({
   selectedEpisodeId,
   onSelectEpisode,
 }: {
-  detail: ConvexCatalogDetail;
+  detail: AnimeDetailData;
   selectedEpisodeId: string | null;
-  onSelectEpisode: (episode: ConvexCatalogEpisode | null) => void;
+  onSelectEpisode: (episode: Episode | null) => void;
 }) {
   const [selectedStreamId, setSelectedStreamId] = useState<string | null>(null);
   const [videoError, setVideoError] = useState(false);
@@ -342,13 +357,13 @@ function Player({
     setVideoError(false);
   }, [selectedStreamId, selectedEpisodeId]);
 
-  const playEpisode = (episode: ConvexCatalogEpisode) => {
+  const playEpisode = (episode: Episode) => {
     onSelectEpisode(episode);
     setSelectedStreamId(episode.streams[0]?.id ?? null);
     setVideoError(false);
   };
 
-  const selectStream = (stream: ConvexEpisodeStream) => {
+  const selectStream = (stream: EpisodeStream) => {
     setSelectedStreamId(stream.id);
     setVideoError(false);
   };
@@ -477,17 +492,14 @@ function AnimeDetail({
   slug: string;
   onBack: () => void;
 }) {
-  const detail = useQuery(anyApi.catalog.get, { slug }) as
-    | ConvexCatalogDetail
-    | null
-    | undefined;
+  const { detail, loading, error, notFound } = useAnimeDetail(slug);
   const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(null);
 
   useEffect(() => {
     setSelectedEpisodeId(null);
   }, [slug]);
 
-  if (detail === undefined) {
+  if (loading && !detail) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-[var(--yh-text-muted)]" aria-label="Memuat" />
@@ -495,11 +507,21 @@ function AnimeDetail({
     );
   }
 
-  if (detail === null) {
+  if (notFound || (!detail && !error)) {
     return (
       <StatePanel
         title="Anime tidak ditemukan"
         message="Judul ini sudah tidak tersedia di katalog publik."
+        action={{ label: "Kembali ke katalog", onClick: onBack }}
+      />
+    );
+  }
+
+  if (!detail) {
+    return (
+      <StatePanel
+        title="Gagal memuat detail"
+        message={error ?? "Detail anime belum dapat dimuat."}
         action={{ label: "Kembali ke katalog", onClick: onBack }}
       />
     );
@@ -699,7 +721,7 @@ function AnimeHubContent() {
             </button>
           ))}
         </div>
-        <p className="text-xs text-[var(--yh-text-muted)]">Diperbarui langsung dari collector</p>
+        <p className="text-xs text-[var(--yh-text-muted)]">Diperbarui otomatis dari collector</p>
       </div>
 
       {appliedQuery ? (
@@ -712,11 +734,5 @@ function AnimeHubContent() {
 }
 
 export default function AnimeHubApp() {
-  const client = useMemo(() => new ConvexReactClient(ANIMEHUB_CONVEX_URL), []);
-
-  return (
-    <ConvexProvider client={client}>
-      <AnimeHubContent />
-    </ConvexProvider>
-  );
+  return <AnimeHubContent />;
 }
