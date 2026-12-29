@@ -53,6 +53,51 @@
   },
   {
     "manifestVersion": 1,
+    "id": "esloader",
+    "slug": "esloader",
+    "name": "ESLoader",
+    "description": "Unduh foto dan video TikTok atau Instagram: tempel tautan, pilih kualitas, atur watermark, lalu unduh. Riwayat tersimpan di perangkatmu.",
+    "category": "Media",
+    "implementationStatus": "implemented",
+    "defaultAvailabilityStatus": "active",
+    "version": "1.0.0",
+    "icon": "⬇️",
+    "authRequired": false,
+    "entryPoint": "esloader",
+    "wrapper": "./MiniAppWrapper",
+    "tags": [
+      "tiktok",
+      "instagram",
+      "downloader",
+      "video",
+      "foto",
+      "watermark"
+    ],
+    "permissions": [
+      "storage:local"
+    ],
+    "compatibility": {
+      "minPlatformVersion": "1.0.0"
+    },
+    "changelog": [
+      {
+        "version": "1.0.0",
+        "date": "2026-12-30",
+        "summary": "Rilis perdana ESLoader dengan resolver TikTok dan dukungan worker Instagram.",
+        "changes": [
+          "Tempel tautan TikTok atau Instagram, lihat metadata, pilih kualitas/format.",
+          "Toggle watermark untuk video yang mendukung.",
+          "Riwayat unduhan tersimpan di perangkat dan disclaimer penggunaan."
+        ]
+      }
+    ],
+    "author": "Yas-Hub Team",
+    "createdAt": "2026-12-30T00:00:00Z",
+    "updatedAt": "2026-12-30T00:00:00Z",
+    "sourceFolder": "esloader"
+  },
+  {
+    "manifestVersion": 1,
     "id": "file-converter",
     "slug": "file-converter",
     "name": "File Converter",

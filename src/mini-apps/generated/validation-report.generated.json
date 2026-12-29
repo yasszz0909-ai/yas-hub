@@ -1,7 +1,8 @@
 {
-  "totalCandidates": 5,
+  "totalCandidates": 6,
   "valid": [
     "anime-hub",
+    "esloader",
     "file-converter",
     "pdf-tools",
     "qr-generator",
