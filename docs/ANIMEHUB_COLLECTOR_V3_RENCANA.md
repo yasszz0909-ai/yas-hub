@@ -2,6 +2,8 @@
 
 Status: draf arsitektur, belum diimplementasikan.
 
+> **Catatan (29 Desember 2026):** dokumen ini ditulis saat database masih direncanakan memakai Convex. Implementasi aktual kini memakai **Turso (libSQL)** — Convex sudah dihapus. Bagian yang menyebut Convex dianggap warisan dan tidak mengikat; lihat `docs/ANIMEHUB_V3_5000_ROADMAP.md` untuk status terbaru.
+
 Keputusan yang sudah diambil:
 
 - Runner tanpa kartu: GitHub Actions.

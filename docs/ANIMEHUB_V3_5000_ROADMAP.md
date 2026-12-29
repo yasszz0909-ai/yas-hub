@@ -1,16 +1,16 @@
 # AnimeHub v3 — Roadmap >5.000 Anime Sub Indo
 
 Tanggal: 28 Desember 2026
-Status: aktif, proyek Convex sudah diklaim oleh pemilik akun
+Status: aktif, database produksi memakai Turso (libSQL); proyek Convex sudah dipensiunkan
 Target akhir: **>5.000 judul publik**, **status `PLAYABLE`**, metadata akurat, ongoing/upcoming tercakup, hentai dikecualikan permanen.
 
 ## 1. Ringkasan
 
 AnimeHub memakai model **collector + verifier terpisah**:
 
-- `AnimeData` (Convex + GitHub Actions) mengambil katalog dan memverifikasi stream dari lima sumber.
+- `AnimeData` (Turso/libSQL + GitHub Actions) mengambil katalog dan memverifikasi stream dari lima sumber.
 - `yas-hub` hanya membaca katalog publik dan memutar stream.
-- Convex menjadi sumber kebenaran realtime; tidak ada pemilihan/approval manual per judul.
+- Turso menjadi sumber kebenaran; tidak ada pemilihan/approval manual per judul.
 - Hanya judul dengan stream terverifikasi yang boleh menjadi publik.
 
 Dengan baseline saat ini (sekitar 60 judul publik, 2 sumber utama benar-benar lolos, dan 3 sumber masih terblokir sebagian), target >5.000 membutuhkan dua hal yang harus diselesaikan paralel:
@@ -22,7 +22,7 @@ Dengan baseline saat ini (sekitar 60 judul publik, 2 sumber utama benar-benar lo
 
 | Komponen | Kondisi |
 |---|---|
-| Deployment Convex | `dusty-cobra-153` (sudah diklaim, tidak lagi temporary) |
+| Database | Turso (libSQL) `animedata` — Convex sudah dihapus |
 | URL produksi | https://yas-hub-two.vercel.app |
 | Jumlah publik | sekitar 60 judul, masih bertambah |
 | Sumber utama | Samehadaku dan Oploverz |
