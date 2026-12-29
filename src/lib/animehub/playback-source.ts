@@ -271,7 +271,10 @@ export async function resolveFreshPlaybackMedia(
         return {
           mediaUrl,
           mediaType: mediaTypeFromUrl(mediaUrl),
-          headers: baseHeaders,
+          headers: {
+            "User-Agent": BROWSER_UA,
+            referer: "https://yourupload.com/",
+          },
           server: "yourupload",
         };
       }
