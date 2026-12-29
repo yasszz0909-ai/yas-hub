@@ -120,7 +120,16 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     if (upstream.status !== 200 && upstream.status !== 206) {
       return NextResponse.json(
-        { error: "Stream tidak dapat dijangkau. Coba muat ulang episode." },
+        {
+          error: "Stream tidak dapat dijangkau. Coba muat ulang episode.",
+          ...(debug
+            ? {
+                upstreamStatus: upstream.status,
+                upstreamType: upstream.headers.get("content-type"),
+                mediaHost: new URL(mediaUrl).hostname,
+              }
+            : {}),
+        },
         { status: 502, headers: { "Cache-Control": "no-store" } }
       );
     }
