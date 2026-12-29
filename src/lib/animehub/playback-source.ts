@@ -260,6 +260,25 @@ export async function resolveFreshPlaybackMedia(
     throw new Error("URL video Filedon tidak ditemukan");
   }
 
+  if (host.includes("desudrive")) {
+    const pageHtml = await fetchText(embedUrl, baseHeaders);
+    const iframeSrc = pageHtml.match(/<iframe[^>]+src=["']([^"']+)["']/i)?.[1];
+    if (iframeSrc) {
+      const innerUrl = iframeSrc.startsWith("//") ? `https:${iframeSrc}` : iframeSrc;
+      const innerHtml = await fetchText(innerUrl, { ...baseHeaders, referer: embedUrl });
+      const mediaUrl = extractGenericMedia(innerHtml, innerUrl);
+      if (mediaUrl) {
+        return {
+          mediaUrl,
+          mediaType: mediaTypeFromUrl(mediaUrl),
+          headers: baseHeaders,
+          server: "yourupload",
+        };
+      }
+    }
+    throw new Error("URL video desudrive tidak ditemukan");
+  }
+
   if (host.includes("desustream")) {
     const html = await fetchText(embedUrl, baseHeaders);
     const sources = html.match(/\{file:"(https?:[^"]+)"\}/g) ?? [];
