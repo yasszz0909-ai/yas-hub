@@ -284,17 +284,22 @@ export async function resolveFreshPlaybackMedia(
 
   if (host.includes("desustream")) {
     const html = await fetchText(embedUrl, baseHeaders);
-    const sources = html.match(/\{file:"(https?:[^"]+)"\}/g) ?? [];
-    for (const source of sources) {
-      const mediaUrl = source.match(/file:"([^"]+)"/)?.[1];
-      if (mediaUrl) {
-        return {
-          mediaUrl,
-          mediaType: mediaTypeFromUrl(mediaUrl),
-          headers: baseHeaders,
-          server: "desustream",
-        };
-      }
+    const decoded = decodeEscapedUrl(html);
+    const candidates = [
+      decoded.match(/<source[^>]+src=["']([^"']+)["']/i)?.[1],
+      decoded.match(/\{file:"(https?:[^"]+)"\}/)?.[1],
+      decoded.match(/https?:\/\/[^"'\s<>]+googlevideo\.com\/videoplayback[^"'\s<>]*/i)?.[0],
+    ];
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      const mediaUrl = decodeEscapedUrl(candidate);
+      if (!/^https?:\/\//i.test(mediaUrl)) continue;
+      return {
+        mediaUrl,
+        mediaType: mediaTypeFromUrl(mediaUrl),
+        headers: baseHeaders,
+        server: "desustream",
+      };
     }
     throw new Error("URL video desustream tidak ditemukan");
   }
