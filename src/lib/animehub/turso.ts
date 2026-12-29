@@ -25,6 +25,25 @@ export interface TursoCatalogAnime {
   firstAiredAt: number | null;
   lastEpisodeAt: number | null;
   updatedAt: number;
+  viewCount: number;
+  lastViewedAt: number | null;
+}
+
+export type CatalogSort = "popular" | "newest" | "title";
+
+export interface TursoCatalogPage {
+  items: TursoCatalogAnime[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  version: number;
+}
+
+export interface CatalogQueryFilters {
+  year?: number | null;
+  genre?: string | null;
+  type?: string | null;
 }
 
 export interface TursoEpisodeStream {
@@ -103,7 +122,8 @@ async function readCatalogVersion(client: Client): Promise<number> {
 const PUBLIC_ANIME_COLUMNS = `
   id, slug, title, title_alt, synopsis, poster_url, year, type, genres,
   total_episodes, regular_episode_count, verified_episode_count,
-  publication_status, source_status, first_aired_at, last_episode_at, updated_at
+  publication_status, source_status, first_aired_at, last_episode_at, updated_at,
+  view_count, last_viewed_at
 `;
 
 interface CatalogRow {
@@ -162,6 +182,69 @@ function publicAnime(row: CatalogRow): TursoCatalogAnime {
     firstAiredAt: asNullableNumber(row.first_aired_at),
     lastEpisodeAt: asNullableNumber(row.last_episode_at),
     updatedAt: Number(row.updated_at),
+    viewCount: Number(row.view_count ?? 0),
+    lastViewedAt: asNullableNumber(row.last_viewed_at),
+  };
+}
+
+function prefixedPublicColumns(prefix: string): string {
+  return PUBLIC_ANIME_COLUMNS.split(",")
+    .map((column) => column.trim())
+    .filter(Boolean)
+    .map((column) => `${prefix}.${column}`)
+    .join(", ");
+}
+
+function catalogOrderBy(sort: CatalogSort): string {
+  if (sort === "newest") return "updated_at DESC, id DESC";
+  if (sort === "title") return "title COLLATE NOCASE ASC, id ASC";
+  return "view_count DESC, updated_at DESC, id DESC";
+}
+
+export async function tursoListCatalogPage(args: {
+  publicationStatus?: "PLAYABLE" | "COMING_SOON";
+  page?: number;
+  pageSize?: number;
+  sort?: CatalogSort;
+  year?: number | null;
+}): Promise<TursoCatalogPage> {
+  const status = args.publicationStatus ?? "PLAYABLE";
+  const pageSize = Math.min(Math.max(args.pageSize ?? 50, 1), 50);
+  const sort: CatalogSort = args.sort ?? "popular";
+  const client = getClient();
+
+  const conditions = ["publication_status = ?"];
+  const sqlArgs: (string | number)[] = [status];
+  if (args.year) {
+    conditions.push("year = ?");
+    sqlArgs.push(args.year);
+  }
+  const where = conditions.join(" AND ");
+
+  const countResult = await client.execute({
+    sql: `SELECT COUNT(*) AS total FROM anime WHERE ${where}`,
+    args: sqlArgs,
+  });
+  const total = Number(countResult.rows[0]?.total ?? 0);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(Math.floor(args.page ?? 1), 1), totalPages);
+
+  const result = await client.execute({
+    sql: `SELECT ${PUBLIC_ANIME_COLUMNS}
+          FROM anime
+          WHERE ${where}
+          ORDER BY ${catalogOrderBy(sort)}
+          LIMIT ? OFFSET ?`,
+    args: [...sqlArgs, pageSize, (page - 1) * pageSize],
+  });
+
+  return {
+    items: result.rows.map((row) => publicAnime(row)),
+    total,
+    page,
+    pageSize,
+    totalPages,
+    version: await readCatalogVersion(client),
   };
 }
 
@@ -236,41 +319,92 @@ export async function tursoListCatalog(args: {
 
 export async function tursoSearchCatalog(args: {
   text: string;
-  publicationStatus?: "PLAYABLE" | "COMING_SOON" | "HIDDEN";
-  limit?: number;
-}): Promise<TursoReadResult<TursoCatalogAnime>> {
+  publicationStatus?: "PLAYABLE" | "COMING_SOON";
+  page?: number;
+  pageSize?: number;
+  sort?: "relevance" | CatalogSort;
+  year?: number | null;
+  genre?: string | null;
+  type?: string | null;
+}): Promise<TursoCatalogPage> {
   const status = args.publicationStatus ?? "PLAYABLE";
-  if (status === "HIDDEN") {
-    return { items: [], version: 0 };
-  }
-
   const client = getClient();
-  const limit = Math.min(Math.max(args.limit ?? 20, 1), 50);
+  const pageSize = Math.min(Math.max(args.pageSize ?? 24, 1), 50);
 
-  // FTS5 query
   const tokens = args.text.toLowerCase().match(/[\p{L}\p{N}]+/gu);
   if (!tokens || tokens.length === 0) {
-    return { items: [], version: 0 };
+    return {
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize,
+      totalPages: 1,
+      version: 0,
+    };
   }
 
+  // Prefix match per token on title AND judul alternatif.
   const ftsQuery = tokens
-    .map((token) => `title : "${token.replaceAll('"', '""')}"`)
+    .map((token) => {
+      const quoted = `"${token.replaceAll('"', '""')}"*`;
+      return `(title : ${quoted} OR title_alt : ${quoted})`;
+    })
     .join(" AND ");
 
-  const result = await client.execute({
-    sql: `SELECT a.id, a.slug, a.title, a.title_alt, a.synopsis, a.poster_url, a.year, a.type, a.genres,
-                 a.total_episodes, a.regular_episode_count, a.verified_episode_count,
-                 a.publication_status, a.source_status, a.first_aired_at, a.last_episode_at, a.updated_at
+  const conditions = ["anime_fts MATCH ?", "a.publication_status = ?"];
+  const sqlArgs: (string | number)[] = [ftsQuery, status];
+  if (args.year) {
+    conditions.push("a.year = ?");
+    sqlArgs.push(args.year);
+  }
+  if (args.type) {
+    conditions.push("a.type = ?");
+    sqlArgs.push(args.type);
+  }
+  if (args.genre) {
+    const escaped = args.genre.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
+    conditions.push("a.genres LIKE ? ESCAPE '\\'");
+    sqlArgs.push(`%"${escaped}"%`);
+  }
+  const where = conditions.join(" AND ");
+
+  const countResult = await client.execute({
+    sql: `SELECT COUNT(*) AS total
           FROM anime a
-          JOIN anime_fts ON a.id = anime_fts.anime_id
-          WHERE anime_fts MATCH ? AND a.publication_status = ?
-          ORDER BY bm25(anime_fts) ASC, a.updated_at DESC, a.id DESC
-          LIMIT ?`,
-    args: [ftsQuery, status, limit],
+          JOIN anime_fts ON anime_fts.anime_id = a.id
+          WHERE ${where}`,
+    args: sqlArgs,
+  });
+  const total = Number(countResult.rows[0]?.total ?? 0);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(Math.floor(args.page ?? 1), 1), totalPages);
+
+  const sort = args.sort ?? "relevance";
+  const orderBy =
+    sort === "popular"
+      ? "a.view_count DESC, a.updated_at DESC, a.id DESC"
+      : sort === "newest"
+        ? "a.updated_at DESC, a.id DESC"
+        : sort === "title"
+          ? "a.title COLLATE NOCASE ASC, a.id ASC"
+          : "bm25(anime_fts) ASC, a.view_count DESC, a.updated_at DESC, a.id DESC";
+
+  const result = await client.execute({
+    sql: `SELECT ${prefixedPublicColumns("a")}
+          FROM anime a
+          JOIN anime_fts ON anime_fts.anime_id = a.id
+          WHERE ${where}
+          ORDER BY ${orderBy}
+          LIMIT ? OFFSET ?`,
+    args: [...sqlArgs, pageSize, (page - 1) * pageSize],
   });
 
   return {
     items: result.rows.map((row) => publicAnime(row)),
+    total,
+    page,
+    pageSize,
+    totalPages,
     version: await readCatalogVersion(client),
   };
 }
@@ -391,4 +525,15 @@ export async function tursoGetPlaybackStream(args: {
     verifiedAt: Number(row.verified_at),
     expiresAt: Number(row.expires_at),
   };
+}
+
+export async function tursoIncrementAnimeView(slug: string): Promise<boolean> {
+  const client = getClient();
+  const result = await client.execute({
+    sql: `UPDATE anime
+          SET view_count = view_count + 1, last_viewed_at = ?
+          WHERE slug = ? AND publication_status IN ('PLAYABLE', 'COMING_SOON')`,
+    args: [Date.now(), slug],
+  });
+  return Number(result.rowsAffected ?? 0) > 0;
 }

@@ -1,10 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   Film,
   Loader2,
@@ -17,10 +20,12 @@ import {
 
 import {
   useAnimeDetail,
-  useCatalogList,
+  useCatalogPage,
   useCatalogSearch,
   type AnimeDetail as AnimeDetailData,
   type CatalogItem,
+  type CatalogSearchSort,
+  type CatalogSort,
   type CatalogTab,
   type Episode,
   type EpisodeStream,
@@ -31,7 +36,32 @@ const TABS: { value: CatalogTab; label: string }[] = [
   { value: "COMING_SOON", label: "Segera Tayang" },
 ];
 
-const PAGE_SIZE = 18;
+const PAGE_SIZE = 50;
+const LIST_STATE_KEY = "animehub:list-state";
+
+const SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
+  { value: "popular", label: "Populer" },
+  { value: "newest", label: "Terbaru" },
+  { value: "title", label: "A–Z" },
+];
+
+const SEARCH_SORT_OPTIONS: { value: CatalogSearchSort; label: string }[] = [
+  { value: "relevance", label: "Paling Relevan" },
+  { value: "popular", label: "Populer" },
+  { value: "newest", label: "Terbaru" },
+  { value: "title", label: "A–Z" },
+];
+
+function currentYear(): number {
+  return new Date().getFullYear();
+}
+
+function parseYearParam(value: string | null): number | null {
+  if (!value) return currentYear();
+  if (value === "all") return null;
+  const year = Number.parseInt(value, 10);
+  return Number.isFinite(year) && year > 1900 ? year : currentYear();
+}
 
 function sourceStatusLabel(status: CatalogItem["sourceStatus"]): string {
   if (status === "ONGOING") return "Ongoing";
@@ -186,25 +216,141 @@ function CatalogCard({
   );
 }
 
+function SortSelect<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value as T)}
+      className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function Pagination({
+  page,
+  totalPages,
+  onPage,
+}: {
+  page: number;
+  totalPages: number;
+  onPage: (page: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+
+  const pages: number[] = [];
+  for (let index = 1; index <= totalPages; index += 1) {
+    if (
+      index === 1 ||
+      index === totalPages ||
+      Math.abs(index - page) <= 1
+    ) {
+      pages.push(index);
+    }
+  }
+
+  return (
+    <nav
+      aria-label="Paginasi katalog"
+      className="flex flex-wrap items-center justify-center gap-1.5"
+    >
+      <button
+        type="button"
+        onClick={() => onPage(page - 1)}
+        disabled={page <= 1}
+        aria-label="Halaman sebelumnya"
+        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+      </button>
+      {pages.map((value, index) => (
+        <span key={value} className="flex items-center gap-1.5">
+          {index > 0 && value - pages[index - 1] > 1 ? (
+            <span className="px-1 text-xs text-[var(--yh-text-muted)]">…</span>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => onPage(value)}
+            aria-current={value === page ? "page" : undefined}
+            className={`min-w-8 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              value === page
+                ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
+            }`}
+          >
+            {value}
+          </button>
+        </span>
+      ))}
+      <button
+        type="button"
+        onClick={() => onPage(page + 1)}
+        disabled={page >= totalPages}
+        aria-label="Halaman berikutnya"
+        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </nav>
+  );
+}
+
 function SearchResults({
   text,
   tab,
+  page,
+  sort,
+  year,
+  onSortChange,
+  onPageChange,
   onSelect,
 }: {
   text: string;
   tab: CatalogTab;
+  page: number;
+  sort: CatalogSearchSort;
+  year: number | null;
+  onSortChange: (sort: CatalogSearchSort) => void;
+  onPageChange: (page: number) => void;
   onSelect: (slug: string) => void;
 }) {
-  const { items, loading, error } = useCatalogSearch({
+  const {
+    items,
+    total,
+    page: currentPage,
+    totalPages,
+    loading,
+    error,
+    retry,
+  } = useCatalogSearch({
     text,
     tab,
-    limit: 50,
+    page,
+    pageSize: PAGE_SIZE,
+    sort,
+    year,
   });
 
   if (loading) {
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-        {Array.from({ length: 6 }).map((_, index) => (
+        {Array.from({ length: 12 }).map((_, index) => (
           <div
             key={index}
             className="aspect-[2/3] animate-pulse rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
@@ -218,7 +364,8 @@ function SearchResults({
     return (
       <StatePanel
         title="Pencarian gagal"
-        message="Katalog sedang tidak dapat dijangkau. Coba lagi beberapa saat lagi."
+        message={error}
+        action={{ label: "Coba lagi", onClick: retry }}
       />
     );
   }
@@ -233,37 +380,58 @@ function SearchResults({
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-[var(--yh-text-muted)]">
-        {items.length} hasil untuk “{text.trim()}”
-      </p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-[var(--yh-text-muted)]">
+          {total} hasil untuk “{text.trim()}”
+          {year ? ` · ${year}` : ""}
+        </p>
+        <SortSelect
+          label="Urutkan hasil pencarian"
+          value={sort}
+          options={SEARCH_SORT_OPTIONS}
+          onChange={onSortChange}
+        />
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {items.map((anime) => (
           <CatalogCard key={anime.id} anime={anime} onSelect={() => onSelect(anime.slug)} />
         ))}
       </div>
+      <Pagination page={currentPage} totalPages={totalPages} onPage={onPageChange} />
     </div>
   );
 }
 
 function CatalogPage({
   tab,
-  searchText,
+  page,
+  sort,
+  year,
+  onPageChange,
   onSelect,
 }: {
   tab: CatalogTab;
-  searchText: string;
+  page: number;
+  sort: CatalogSort;
+  year: number | null;
+  onPageChange: (page: number) => void;
   onSelect: (slug: string) => void;
 }) {
-  const { items, status, error, nextCursor, loadMore, retry } = useCatalogList({
-    tab,
-    pageSize: PAGE_SIZE,
-  });
+  const {
+    items,
+    total,
+    page: currentPage,
+    totalPages,
+    status,
+    error,
+    retry,
+  } = useCatalogPage({ tab, page, pageSize: PAGE_SIZE, sort, year });
 
   if (status === "loading-first") {
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-        {Array.from({ length: PAGE_SIZE }).map((_, index) => (
+        {Array.from({ length: 12 }).map((_, index) => (
           <div
             key={index}
             className="aspect-[2/3] animate-pulse rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
@@ -286,18 +454,20 @@ function CatalogPage({
   if (items.length === 0) {
     return (
       <StatePanel
-        title={searchText ? "Judul tidak ditemukan" : "Belum ada anime untuk ditampilkan"}
-        message={
-          searchText
-            ? "Coba gunakan kata kunci lain atau ganti filter kategori."
-            : "Katalog sedang disiapkan. Judul akan muncul setelah metadata dan semua episode yang dipublikasikan lolos verifikasi."
-        }
+        title="Belum ada anime untuk ditampilkan"
+        message="Coba ganti tahun atau urutan, atau tunggu collector menambahkan judul baru."
       />
     );
   }
 
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-[var(--yh-text-muted)]">
+          {total} judul · Halaman {currentPage} dari {totalPages}
+        </p>
+        <Pagination page={currentPage} totalPages={totalPages} onPage={onPageChange} />
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {items.map((anime) => (
           <CatalogCard key={anime.id} anime={anime} onSelect={() => onSelect(anime.slug)} />
@@ -308,25 +478,7 @@ function CatalogPage({
           Pembaruan katalog tertunda. Data yang tampil mungkin belum terbaru.
         </p>
       ) : null}
-      <div className="flex justify-center">
-        {nextCursor ? (
-          status === "loading-more" ? (
-            <Loader2 className="h-5 w-5 animate-spin text-[var(--yh-text-muted)]" aria-label="Memuat" />
-          ) : (
-            <button
-              type="button"
-              onClick={() => void loadMore()}
-              className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-2 text-xs font-semibold text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
-            >
-              Muat lebih banyak
-            </button>
-          )
-        ) : (
-          <p className="text-xs text-[var(--yh-text-muted)]">
-            {items.length} judul ditampilkan
-          </p>
-        )}
-      </div>
+      <Pagination page={currentPage} totalPages={totalPages} onPage={onPageChange} />
     </div>
   );
 }
@@ -344,7 +496,14 @@ function Player({
   const [videoError, setVideoError] = useState(false);
 
   const episodes = useMemo(
-    () => [...detail.episodes].sort((a, b) => (b.number ?? 0) - (a.number ?? 0)),
+    () =>
+      [...detail.episodes].sort((a, b) => {
+        if (a.isSpecial !== b.isSpecial) return a.isSpecial ? 1 : -1;
+        const an = a.number ?? Number.POSITIVE_INFINITY;
+        const bn = b.number ?? Number.POSITIVE_INFINITY;
+        if (an !== bn) return an - bn;
+        return a.episodeKey.localeCompare(b.episodeKey);
+      }),
     [detail.episodes]
   );
   const selectedEpisode = episodes.find((episode) => episode.id === selectedEpisodeId) ?? null;
@@ -352,6 +511,20 @@ function Player({
     selectedEpisode?.streams.find((stream) => stream.id === selectedStreamId) ??
     selectedEpisode?.streams[0] ??
     null;
+
+  const selectedIndex = selectedEpisode
+    ? episodes.findIndex((episode) => episode.id === selectedEpisode.id)
+    : -1;
+  const previousEpisode = selectedIndex > 0 ? episodes[selectedIndex - 1] : null;
+  const nextEpisode =
+    selectedIndex >= 0 && selectedIndex < episodes.length - 1
+      ? episodes[selectedIndex + 1]
+      : null;
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const lastSavedRef = useRef(0);
+  const viewedRef = useRef(false);
+  const progressKey = `animehub:progress:${detail.anime.slug}`;
 
   useEffect(() => {
     setVideoError(false);
@@ -361,11 +534,56 @@ function Player({
     onSelectEpisode(episode);
     setSelectedStreamId(episode.streams[0]?.id ?? null);
     setVideoError(false);
+    if (!viewedRef.current) {
+      viewedRef.current = true;
+      void fetch(`/api/animehub/view/${detail.anime.slug}`, { method: "POST" }).catch(
+        () => undefined,
+      );
+    }
   };
 
   const selectStream = (stream: EpisodeStream) => {
     setSelectedStreamId(stream.id);
     setVideoError(false);
+  };
+
+  const handleLoadedMetadata = () => {
+    const video = videoRef.current;
+    if (!video || !selectedEpisode) return;
+    try {
+      const raw = window.localStorage.getItem(progressKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { episodeId?: string; time?: number };
+      if (
+        saved.episodeId === selectedEpisode.id &&
+        typeof saved.time === "number" &&
+        saved.time > 5
+      ) {
+        video.currentTime = saved.time;
+      }
+    } catch {
+      // abaikan data progres yang rusak
+    }
+  };
+
+  const saveProgress = () => {
+    const video = videoRef.current;
+    if (!video || !selectedEpisode) return;
+    const now = Date.now();
+    if (now - lastSavedRef.current < 5000) return;
+    lastSavedRef.current = now;
+    try {
+      window.localStorage.setItem(
+        progressKey,
+        JSON.stringify({
+          episodeId: selectedEpisode.id,
+          time: video.currentTime,
+          updatedAt: now,
+        }),
+      );
+    } catch {
+      // penyimpanan penuh/privat: abaikan
+    }
   };
 
   return (
@@ -380,11 +598,35 @@ function Player({
               {selectedEpisode ? episodeLabel(selectedEpisode) : "Pilih episode"}
             </h2>
           </div>
-          {selectedStream ? (
-            <span className="rounded-full bg-[var(--yh-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--yh-accent-text)]">
-              {selectedStream.quality || "Default"}
-            </span>
-          ) : null}
+          <div className="flex items-center gap-1.5">
+            {selectedEpisode ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => previousEpisode && playEpisode(previousEpisode)}
+                  disabled={!previousEpisode}
+                  aria-label="Episode sebelumnya"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => nextEpisode && playEpisode(nextEpisode)}
+                  disabled={!nextEpisode}
+                  aria-label="Episode berikutnya"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>
+            ) : null}
+            {selectedStream ? (
+              <span className="rounded-full bg-[var(--yh-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--yh-accent-text)]">
+                {selectedStream.quality || "Default"}
+              </span>
+            ) : null}
+          </div>
         </div>
 
         <div className="relative aspect-video overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-black">
@@ -415,6 +657,7 @@ function Player({
           ) : (
             <video
               key={selectedStream.id}
+              ref={videoRef}
               src={`/api/animehub/stream/${selectedStream.id}`}
               poster={detail.anime.posterUrl ?? undefined}
               controls
@@ -422,6 +665,11 @@ function Player({
               preload="metadata"
               className="h-full w-full bg-black"
               onError={() => setVideoError(true)}
+              onLoadedMetadata={handleLoadedMetadata}
+              onTimeUpdate={saveProgress}
+              onEnded={() => {
+                if (nextEpisode) playEpisode(nextEpisode);
+              }}
             />
           )}
         </div>
@@ -488,16 +736,33 @@ function Player({
 function AnimeDetail({
   slug,
   onBack,
+  episodeNumber,
+  onEpisodeChange,
 }: {
   slug: string;
   onBack: () => void;
+  episodeNumber?: number | null;
+  onEpisodeChange?: (episode: Episode) => void;
 }) {
   const { detail, loading, error, notFound } = useAnimeDetail(slug);
   const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(null);
+  const appliedEpisodeRef = useRef<string | null>(null);
 
   useEffect(() => {
     setSelectedEpisodeId(null);
+    appliedEpisodeRef.current = null;
   }, [slug]);
+
+  useEffect(() => {
+    if (!detail || episodeNumber == null) return;
+    const key = `${slug}:${episodeNumber}`;
+    if (appliedEpisodeRef.current === key) return;
+    appliedEpisodeRef.current = key;
+    const match =
+      detail.episodes.find((episode) => episode.number === episodeNumber) ??
+      detail.episodes.find((episode) => episode.episodeKey === String(episodeNumber));
+    if (match) setSelectedEpisodeId(match.id);
+  }, [detail, episodeNumber, slug]);
 
   if (loading && !detail) {
     return (
@@ -612,7 +877,10 @@ function AnimeDetail({
         <Player
           detail={detail}
           selectedEpisodeId={selectedEpisodeId}
-          onSelectEpisode={(episode) => setSelectedEpisodeId(episode?.id ?? null)}
+          onSelectEpisode={(episode) => {
+            setSelectedEpisodeId(episode?.id ?? null);
+            if (episode) onEpisodeChange?.(episode);
+          }}
         />
       ) : (
         <div className="flex items-center gap-3 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 text-sm text-[var(--yh-text-secondary)]">
@@ -625,33 +893,108 @@ function AnimeDetail({
   );
 }
 
-function AnimeHubContent() {
-  const [tab, setTab] = useState<CatalogTab>("PLAYABLE");
-  const [query, setQuery] = useState("");
-  const [appliedQuery, setAppliedQuery] = useState("");
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const tab: CatalogTab =
+    searchParams.get("tab") === "COMING_SOON" ? "COMING_SOON" : "PLAYABLE";
+  const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
+  const sortParam = searchParams.get("sort");
+  const listSort: CatalogSort =
+    sortParam === "newest" || sortParam === "title" ? sortParam : "popular";
+  const searchSort: CatalogSearchSort =
+    sortParam === "popular" || sortParam === "newest" || sortParam === "title"
+      ? sortParam
+      : "relevance";
+  const year = parseYearParam(searchParams.get("year"));
+  const q = searchParams.get("q") ?? "";
+  const episodeParam = searchParams.get("episode");
+  const episodeNumber = episodeParam ? Number.parseInt(episodeParam, 10) : null;
+
+  const [query, setQuery] = useState(q);
+
+  const setParams = useCallback(
+    (updates: Record<string, string | null>) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === null || value === "") next.delete(key);
+        else next.set(key, value);
+      }
+      const queryString = next.toString();
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+        scroll: false,
+      });
+    },
+    [pathname, router, searchParams],
+  );
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setAppliedQuery(query.trim()), 350);
-    return () => window.clearTimeout(timer);
-  }, [query]);
+    setQuery(q);
+  }, [q]);
 
-  const openAnime = (slug: string) => {
-    setSelectedSlug(slug);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  useEffect(() => {
+    const text = query.trim();
+    if (text === q) return;
+    const timer = window.setTimeout(() => {
+      setParams({ q: text || null, page: null });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [query, q, setParams]);
+
+  const changePage = (nextPage: number) => {
+    setParams({ page: nextPage > 1 ? String(nextPage) : null });
+    window.scrollTo({ top: 160, behavior: "smooth" });
   };
 
-  if (selectedSlug) {
+  const openAnime = (slug: string) => {
+    try {
+      window.sessionStorage.setItem(LIST_STATE_KEY, searchParams.toString());
+    } catch {
+      // sessionStorage tidak tersedia
+    }
+    router.push(`/apps/anime-hub/watch/${slug}`);
+    window.scrollTo({ top: 0 });
+  };
+
+  const backToList = () => {
+    let saved = "";
+    try {
+      saved = window.sessionStorage.getItem(LIST_STATE_KEY) ?? "";
+    } catch {
+      // abaikan
+    }
+    router.push(saved ? `/apps/anime-hub?${saved}` : "/apps/anime-hub");
+    window.scrollTo({ top: 0 });
+  };
+
+  if (watchSlug) {
     return (
-      <AnimeDetail
-        slug={selectedSlug}
-        onBack={() => {
-          setSelectedSlug(null);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }}
-      />
+      <div className="mx-auto w-full max-w-6xl">
+        <AnimeDetail
+          slug={watchSlug}
+          episodeNumber={Number.isFinite(episodeNumber) ? episodeNumber : null}
+          onBack={backToList}
+          onEpisodeChange={(episode) => {
+            if (episode.number == null) return;
+            setParams({ episode: String(episode.number) });
+          }}
+        />
+      </div>
     );
   }
+
+  const yearOptions = (() => {
+    const base = currentYear();
+    const years = Array.from({ length: 6 }, (_, index) => base - index);
+    if (year && !years.includes(year)) years.push(year);
+    years.sort((a, b) => b - a);
+    return [
+      ...years.map((value) => ({ value: String(value), label: String(value) })),
+      { value: "all", label: "Semua tahun" },
+    ];
+  })();
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
@@ -709,7 +1052,12 @@ function AnimeHubContent() {
             <button
               key={item.value}
               type="button"
-              onClick={() => setTab(item.value)}
+              onClick={() =>
+                setParams({
+                  tab: item.value === "PLAYABLE" ? null : item.value,
+                  page: null,
+                })
+              }
               aria-pressed={tab === item.value}
               className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 tab === item.value
@@ -724,15 +1072,73 @@ function AnimeHubContent() {
         <p className="text-xs text-[var(--yh-text-muted)]">Diperbarui otomatis dari collector</p>
       </div>
 
-      {appliedQuery ? (
-        <SearchResults text={appliedQuery} tab={tab} onSelect={openAnime} />
+      {!q ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <SortSelect
+            label="Urutkan katalog"
+            value={listSort}
+            options={SORT_OPTIONS}
+            onChange={(value) =>
+              setParams({ sort: value === "popular" ? null : value, page: null })
+            }
+          />
+          <select
+            aria-label="Filter tahun"
+            value={year ? String(year) : "all"}
+            onChange={(event) =>
+              setParams({
+                year:
+                  event.target.value === String(currentYear())
+                    ? null
+                    : event.target.value,
+                page: null,
+              })
+            }
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+          >
+            {yearOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.value === "all" ? option.label : `Tahun ${option.label}`}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-[var(--yh-text-muted)]">
+            Populer = paling banyak ditonton
+          </span>
+        </div>
+      ) : null}
+
+      {q ? (
+        <SearchResults
+          text={q}
+          tab={tab}
+          page={page}
+          sort={searchSort}
+          year={year}
+          onSortChange={(value) =>
+            setParams({ sort: value === "relevance" ? null : value, page: null })
+          }
+          onPageChange={changePage}
+          onSelect={openAnime}
+        />
       ) : (
-        <CatalogPage tab={tab} searchText={appliedQuery} onSelect={openAnime} />
+        <CatalogPage
+          tab={tab}
+          page={page}
+          sort={listSort}
+          year={year}
+          onPageChange={changePage}
+          onSelect={openAnime}
+        />
       )}
     </div>
   );
 }
 
-export default function AnimeHubApp() {
-  return <AnimeHubContent />;
+export default function AnimeHubApp({ watchSlug }: { watchSlug?: string } = {}) {
+  return (
+    <Suspense fallback={null}>
+      <AnimeHubContent watchSlug={watchSlug} />
+    </Suspense>
+  );
 }

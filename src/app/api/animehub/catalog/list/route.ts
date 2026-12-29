@@ -1,9 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { tursoListCatalog } from "@/lib/animehub/turso";
+import {
+  tursoListCatalog,
+  tursoListCatalogPage,
+  type CatalogSort,
+} from "@/lib/animehub/turso";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+const SORTS: CatalogSort[] = ["popular", "newest", "title"];
+
+function parsePositiveInt(value: string | null): number | undefined {
+  if (!value) return undefined;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,6 +23,9 @@ export async function GET(request: NextRequest) {
     const statusParam = url.searchParams.get("status") || "PLAYABLE";
     const cursorParam = url.searchParams.get("cursor");
     const pageSizeParam = url.searchParams.get("pageSize");
+    const pageParam = url.searchParams.get("page");
+    const sortParam = url.searchParams.get("sort");
+    const yearParam = url.searchParams.get("year");
 
     if (!["PLAYABLE", "COMING_SOON"].includes(statusParam)) {
       return NextResponse.json(
@@ -19,10 +34,29 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const sort = SORTS.includes(sortParam as CatalogSort)
+      ? (sortParam as CatalogSort)
+      : "popular";
+    const pageSize = parsePositiveInt(pageSizeParam);
+    const year = parsePositiveInt(yearParam);
+
+    if (pageParam || url.searchParams.has("sort") || year) {
+      const result = await tursoListCatalogPage({
+        publicationStatus: statusParam as "PLAYABLE" | "COMING_SOON",
+        page: parsePositiveInt(pageParam) ?? 1,
+        pageSize,
+        sort,
+        year: year ?? null,
+      });
+      return NextResponse.json(result, {
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
     const result = await tursoListCatalog({
       publicationStatus: statusParam as "PLAYABLE" | "COMING_SOON",
       cursor: cursorParam,
-      pageSize: pageSizeParam ? parseInt(pageSizeParam) : undefined,
+      pageSize,
     });
 
     return NextResponse.json(result, {
