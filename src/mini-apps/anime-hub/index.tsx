@@ -52,6 +52,36 @@ const SEARCH_SORT_OPTIONS: { value: CatalogSearchSort; label: string }[] = [
   { value: "title", label: "A–Z" },
 ];
 
+const TYPE_OPTIONS: string[] = ["TV", "Movie", "BD", "ONA", "OVA", "Special", "Music", "TV Special", "PV"];
+
+const GENRE_OPTIONS: string[] = [
+  "Action",
+  "Fantasy",
+  "Comedy",
+  "Shounen",
+  "School",
+  "Romance",
+  "Adventure",
+  "Drama",
+  "Supernatural",
+  "Sci-Fi",
+  "Seinen",
+  "Super Power",
+  "Isekai",
+  "Mystery",
+  "Slice of Life",
+  "Historical",
+  "Harem",
+  "Sports",
+  "Ecchi",
+  "Magic",
+  "Psychological",
+  "Reincarnation",
+  "Military",
+  "Martial Arts",
+  "Shoujo",
+];
+
 function currentYear(): number {
   return new Date().getFullYear();
 }
@@ -168,12 +198,44 @@ function StatePanel({
   );
 }
 
+function HighlightedText({ text, query }: { text: string; query?: string }) {
+  const tokens = (query ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (tokens.length === 0) return <>{text}</>;
+
+  const regex = new RegExp(`(${tokens.join("|")})`, "gi");
+  const parts = text.split(regex);
+  const lowered = tokens.map((token) => token.toLowerCase());
+
+  return (
+    <>
+      {parts.map((part, index) =>
+        lowered.includes(part.toLowerCase()) ? (
+          <mark
+            key={`${part}-${index}`}
+            className="rounded bg-transparent p-0 text-[var(--yh-accent-text)]"
+          >
+            {part}
+          </mark>
+        ) : (
+          <span key={`${part}-${index}`}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 function CatalogCard({
   anime,
   onSelect,
+  highlight,
 }: {
   anime: CatalogItem;
   onSelect: () => void;
+  highlight?: string;
 }) {
   const showProgress = needsMoreEpisodes(anime);
 
@@ -204,7 +266,7 @@ function CatalogCard({
       </div>
       <div className="p-2.5">
         <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--yh-text-primary)]">
-          {anime.title}
+          <HighlightedText text={anime.title} query={highlight} />
         </h2>
         <p className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--yh-text-muted)]">
           <Tv2 className="h-3 w-3" aria-hidden="true" />
@@ -317,8 +379,11 @@ function SearchResults({
   page,
   sort,
   year,
+  type,
+  genre,
   onSortChange,
   onPageChange,
+  onFilterChange,
   onSelect,
 }: {
   text: string;
@@ -326,8 +391,11 @@ function SearchResults({
   page: number;
   sort: CatalogSearchSort;
   year: number | null;
+  type: string | null;
+  genre: string | null;
   onSortChange: (sort: CatalogSearchSort) => void;
   onPageChange: (page: number) => void;
+  onFilterChange: (filters: { year?: string | null; type?: string | null; genre?: string | null }) => void;
   onSelect: (slug: string) => void;
 }) {
   const {
@@ -345,7 +413,12 @@ function SearchResults({
     pageSize: PAGE_SIZE,
     sort,
     year,
+    type,
+    genre,
   });
+
+  const yearList = Array.from({ length: 6 }, (_, index) => currentYear() - index);
+  if (year && !yearList.includes(year)) yearList.push(year);
 
   if (loading) {
     return (
@@ -384,18 +457,69 @@ function SearchResults({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--yh-text-muted)]">
           {total} hasil untuk “{text.trim()}”
-          {year ? ` · ${year}` : ""}
         </p>
-        <SortSelect
-          label="Urutkan hasil pencarian"
-          value={sort}
-          options={SEARCH_SORT_OPTIONS}
-          onChange={onSortChange}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter tipe"
+            value={type ?? ""}
+            onChange={(event) =>
+              onFilterChange({ type: event.target.value || null })
+            }
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+          >
+            <option value="">Semua tipe</option>
+            {TYPE_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter genre"
+            value={genre ?? ""}
+            onChange={(event) =>
+              onFilterChange({ genre: event.target.value || null })
+            }
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+          >
+            <option value="">Semua genre</option>
+            {GENRE_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter tahun"
+            value={year ? String(year) : "all"}
+            onChange={(event) =>
+              onFilterChange({ year: event.target.value })
+            }
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+          >
+            {yearList.map((value) => (
+              <option key={value} value={String(value)}>
+                Tahun {value}
+              </option>
+            ))}
+            <option value="all">Semua tahun</option>
+          </select>
+          <SortSelect
+            label="Urutkan hasil pencarian"
+            value={sort}
+            options={SEARCH_SORT_OPTIONS}
+            onChange={onSortChange}
+          />
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {items.map((anime) => (
-          <CatalogCard key={anime.id} anime={anime} onSelect={() => onSelect(anime.slug)} />
+          <CatalogCard
+            key={anime.id}
+            anime={anime}
+            highlight={text}
+            onSelect={() => onSelect(anime.slug)}
+          />
         ))}
       </div>
       <Pagination page={currentPage} totalPages={totalPages} onPage={onPageChange} />
@@ -909,11 +1033,15 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
       ? sortParam
       : "relevance";
   const year = parseYearParam(searchParams.get("year"));
+  const typeFilter = searchParams.get("type");
+  const genreFilter = searchParams.get("genre");
   const q = searchParams.get("q") ?? "";
   const episodeParam = searchParams.get("episode");
   const episodeNumber = episodeParam ? Number.parseInt(episodeParam, 10) : null;
 
   const [query, setQuery] = useState(q);
+  const [suggestions, setSuggestions] = useState<CatalogItem[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   const setParams = useCallback(
     (updates: Record<string, string | null>) => {
@@ -942,6 +1070,32 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
     }, 300);
     return () => window.clearTimeout(timer);
   }, [query, q, setParams]);
+
+  useEffect(() => {
+    const text = query.trim();
+    if (text.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams({
+        q: text,
+        status: tab,
+        pageSize: "6",
+      });
+      void fetch(`/api/animehub/search?${params.toString()}`, {
+        signal: controller.signal,
+      })
+        .then((response) => (response.ok ? response.json() : { items: [] }))
+        .then((data: { items?: CatalogItem[] }) => setSuggestions(data.items ?? []))
+        .catch(() => undefined);
+    }, 250);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [query, tab]);
 
   const changePage = (nextPage: number) => {
     setParams({ page: nextPage > 1 ? String(nextPage) : null });
@@ -1026,6 +1180,10 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => {
+                  window.setTimeout(() => setShowSuggestions(false), 120);
+                }}
                 type="search"
                 placeholder="Cari judul anime..."
                 aria-label="Cari judul anime"
@@ -1040,6 +1198,34 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
+              ) : null}
+              {showSuggestions &&
+              query.trim().length >= 2 &&
+              suggestions.length > 0 ? (
+                <ul className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-1 shadow-[var(--yh-shadow-card)]">
+                  {suggestions.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                          setShowSuggestions(false);
+                          openAnime(item.slug);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-[var(--yh-text-primary)] transition-colors hover:bg-[var(--yh-bg-muted)]"
+                      >
+                        <span className="min-w-0 flex-1 truncate">
+                          <HighlightedText text={item.title} query={query} />
+                        </span>
+                        {item.year ? (
+                          <span className="shrink-0 text-[11px] text-[var(--yh-text-muted)]">
+                            {item.year}
+                          </span>
+                        ) : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               ) : null}
             </div>
           </form>
@@ -1115,10 +1301,27 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
           page={page}
           sort={searchSort}
           year={year}
+          type={typeFilter}
+          genre={genreFilter}
           onSortChange={(value) =>
             setParams({ sort: value === "relevance" ? null : value, page: null })
           }
           onPageChange={changePage}
+          onFilterChange={(filters) => {
+            const updates: Record<string, string | null> = { page: null };
+            if (filters.type !== undefined) updates.type = filters.type;
+            if (filters.genre !== undefined) updates.genre = filters.genre;
+            if (filters.year !== undefined) {
+              updates.year =
+                filters.year === "all"
+                  ? "all"
+                  : filters.year === null ||
+                      filters.year === String(currentYear())
+                    ? null
+                    : filters.year;
+            }
+            setParams(updates);
+          }}
           onSelect={openAnime}
         />
       ) : (
