@@ -2,11 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { AppIcon } from "@/components/icons/AppIcon";
-import { miniApps } from "@/mini-apps/registry";
+import { getAvailableMiniApps } from "@/mini-apps/registry";
 import CommandPalette, { openCommandPalette } from "./CommandPalette";
 import { isNavActive, MOBILE_NAV_ITEMS, NAV_GROUPS } from "./nav-config";
 
@@ -17,7 +23,8 @@ const SIDEBAR_COLLAPSED = "4.5rem";
 export default function AppNav() {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const [appsOpen, setAppsOpen] = useState(false);
+  const availableApps = getAvailableMiniApps();
 
   useEffect(() => {
     try {
@@ -26,6 +33,10 @@ export default function AppNav() {
       // ignore
     }
   }, []);
+
+  useEffect(() => {
+    if (pathname.startsWith("/apps")) setAppsOpen(true);
+  }, [pathname]);
 
   useEffect(() => {
     document.documentElement.style.setProperty(
@@ -39,18 +50,6 @@ export default function AppNav() {
     }
   }, [collapsed]);
 
-  useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      if (Math.abs(y - last) < 8) return;
-      setHidden(y > last && y > 96);
-      last = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   return (
     <>
       {/* Sidebar desktop */}
@@ -62,7 +61,7 @@ export default function AppNav() {
         <div className="flex items-center justify-between px-3 py-3">
           {!collapsed ? (
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--yh-text-muted)]">
-              Navigasi
+              Menu
             </span>
           ) : null}
           <button
@@ -85,6 +84,7 @@ export default function AppNav() {
             type="button"
             onClick={openCommandPalette}
             title="Cari cepat (Ctrl+K)"
+            aria-label="Cari cepat"
             className="flex w-full items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)] px-2.5 py-2 text-left text-xs text-[var(--yh-text-muted)] hover:border-[var(--yh-accent)]"
           >
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -110,71 +110,75 @@ export default function AppNav() {
                 <div className="mx-2 mb-2 border-t border-[var(--yh-border-surface)]" aria-hidden="true" />
               )}
               <ul className="space-y-0.5">
-                {group.items.map((item) => {
-                  const active = isNavActive(pathname, item);
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        prefetch={false}
-                        aria-current={active ? "page" : undefined}
-                        title={collapsed ? item.label : undefined}
-                        className={`flex items-center gap-2.5 rounded-[var(--yh-radius-control)] px-2.5 py-2 text-sm font-medium transition-colors ${
-                          active
-                            ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
-                            : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-bg-secondary)] hover:text-[var(--yh-text-primary)]"
-                        }`}
-                      >
-                        <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                        {!collapsed ? <span className="truncate">{item.label}</span> : null}
-                      </Link>
-                    </li>
-                  );
-                })}
+                {group.items.map((item) => (
+                  <li key={item.href}>
+                    <SideLink
+                      href={item.href}
+                      label={item.label}
+                      icon={
+                        <item.icon
+                          className="h-[18px] w-[18px] shrink-0"
+                          aria-hidden="true"
+                        />
+                      }
+                      active={isNavActive(pathname, item)}
+                      collapsed={collapsed}
+                    />
+                  </li>
+                ))}
               </ul>
 
-              {group.id === "mini-app" ? (
-                <ul
-                  className={`mt-1 space-y-0.5 ${
-                    collapsed ? "" : "ml-3 border-l border-[var(--yh-border-surface)] pl-2"
-                  }`}
-                >
-                  {miniApps.map((app) => {
-                    const href = `/apps/${app.slug}`;
-                    const active = pathname === href || pathname.startsWith(`${href}/`);
-                    return (
-                      <li key={app.slug}>
-                        <Link
-                          href={href}
-                          prefetch={false}
-                          aria-current={active ? "page" : undefined}
-                          title={collapsed ? app.name : undefined}
-                          className={`flex items-center gap-2 rounded-[var(--yh-radius-control)] px-2 py-1.5 text-xs font-medium transition-colors ${
-                            active
-                              ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
-                              : "text-[var(--yh-text-muted)] hover:bg-[var(--yh-bg-secondary)] hover:text-[var(--yh-text-primary)]"
-                          }`}
-                        >
-                          <AppIcon name={app.icon} size={16} />
-                          {!collapsed ? <span className="truncate">{app.name}</span> : null}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+              {group.id === "mini-app" && !collapsed ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setAppsOpen((value) => !value)}
+                    aria-expanded={appsOpen}
+                    aria-controls="sidebar-miniapp-list"
+                    className="mt-0.5 flex w-full items-center gap-2 rounded-[var(--yh-radius-control)] px-2.5 py-2 text-sm font-medium text-[var(--yh-text-secondary)] transition-colors hover:bg-[var(--yh-bg-secondary)] hover:text-[var(--yh-text-primary)]"
+                  >
+                    {appsOpen ? (
+                      <ChevronDown className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ChevronRight className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="flex-1 truncate text-left">Aplikasi</span>
+                    <span className="text-[11px] text-[var(--yh-text-muted)]">
+                      {availableApps.length}
+                    </span>
+                  </button>
+                  {appsOpen ? (
+                    <ul id="sidebar-miniapp-list" className="space-y-0.5">
+                      {availableApps.map((app) => {
+                        const href = `/apps/${app.slug}`;
+                        const active =
+                          pathname === href || pathname.startsWith(`${href}/`);
+                        return (
+                          <li key={app.slug}>
+                            <SideLink
+                              href={href}
+                              label={app.name}
+                              icon={<AppIcon name={app.icon} size={16} />}
+                              active={active}
+                              collapsed={false}
+                              sub
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                </>
               ) : null}
             </div>
           ))}
         </nav>
       </aside>
 
-      {/* Bottom nav mobile */}
+      {/* Bottom nav mobile — selalu tampil */}
       <nav
         aria-label="Navigasi bawah"
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] transition-transform duration-200 ease-out motion-reduce:transition-none lg:hidden ${
-          hidden ? "translate-y-full" : "translate-y-0"
-        }`}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <ul className="mx-auto grid max-w-md grid-cols-5 items-center px-2 py-1.5">
@@ -199,6 +203,50 @@ export default function AppNav() {
 
       <CommandPalette />
     </>
+  );
+}
+
+function SideLink({
+  href,
+  label,
+  icon,
+  active,
+  collapsed,
+  sub = false,
+}: {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  active: boolean;
+  collapsed: boolean;
+  sub?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      aria-current={active ? "page" : undefined}
+      aria-label={collapsed ? label : undefined}
+      title={collapsed ? label : undefined}
+      className={`relative flex items-center gap-2.5 rounded-[var(--yh-radius-control)] font-medium transition-colors ${
+        sub ? "py-1.5 pl-4 pr-2.5 text-[13px]" : "px-2.5 py-2 text-sm"
+      } ${
+        active
+          ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+          : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-bg-secondary)] hover:text-[var(--yh-text-primary)]"
+      }`}
+    >
+      {active ? (
+        <span
+          aria-hidden="true"
+          className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[var(--yh-accent)]"
+        />
+      ) : null}
+      <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+        {icon}
+      </span>
+      {!collapsed ? <span className="truncate">{label}</span> : null}
+    </Link>
   );
 }
 
