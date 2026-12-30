@@ -1,12 +1,11 @@
 import type { Metadata } from "next"
-import SkinSettingsTabs from "@/components/skins/SkinSettingsTabs"
 import LanguageSwitcher from "@/components/Common/LanguageSwitcher"
-import MascotSettings from "@/components/settings/MascotSettings"
+import ThemePreference from "@/components/settings/ThemePreference"
 
 export const metadata: Metadata = {
-  title: "Pengaturan & Multi-Skin Style UI",
+  title: "Pengaturan",
   description:
-    "Ganti gaya visual seluruh aplikasi dengan 6 preset desain, font, warna, dan bentuk kartu secara instan.",
+    "Atur mode terang atau gelap. Tema tiap Mini App permanen dan otomatis mengikuti Mini App yang dibuka.",
 }
 
 export default function PengaturanPage() {
@@ -14,26 +13,29 @@ export default function PengaturanPage() {
     <section className="min-h-screen pb-24 pt-8 md:pb-32 lg:pt-10">
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8">
         <header className="mb-8">
-          <p className="ui-muted mb-2 text-xs font-semibold">
-            Yas-Hub Design System
-          </p>
+          <p className="ui-muted mb-2 text-xs font-semibold">Yas-Hub</p>
           <h1 className="ui-heading mb-2 text-3xl font-bold sm:text-4xl">
-            Pengaturan Tampilan
+            Pengaturan
           </h1>
           <p className="ui-muted max-w-2xl">
-            Ubah total nuansa visual aplikasi melalui 6 preset Style UI atau
-            sesuaikan parameter lanjutan. Pilihan tersimpan otomatis di browser
-            Anda.
+            Tiap Mini App punya tema sendiri yang permanen. Di sini Anda
+            hanya memilih mode terang atau gelap.
           </p>
         </header>
+
+        <section className="mb-8" aria-labelledby="mode-tampilan">
+          <h2
+            id="mode-tampilan"
+            className="ui-heading mb-3 text-lg font-semibold"
+          >
+            Mode Tampilan
+          </h2>
+          <ThemePreference />
+        </section>
 
         <div className="mb-6">
           <LanguageSwitcher />
         </div>
-        <div className="mb-6">
-          <MascotSettings />
-        </div>
-        <SkinSettingsTabs />
       </div>
     </section>
   )

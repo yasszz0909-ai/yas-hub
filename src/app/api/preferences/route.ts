@@ -58,12 +58,6 @@ export async function GET() {
 
     const appearance = sanitizeAppearance({
       colorMode: data.color_mode,
-      uiStyle: data.ui_style,
-      accentColor: data.accent_color,
-      density: data.density,
-      animation: data.animation,
-      borderRadius: data.border_radius,
-      backgroundStyle: data.background_style,
     });
 
     return NextResponse.json({
@@ -152,12 +146,6 @@ export async function PATCH(request: NextRequest) {
       user_id: user.id,
       appearance_version: sanitized.version,
       color_mode: sanitized.colorMode,
-      ui_style: sanitized.uiStyle,
-      accent_color: sanitized.accentColor,
-      density: sanitized.density,
-      animation: sanitized.animation,
-      border_radius: sanitized.borderRadius,
-      background_style: sanitized.backgroundStyle,
     };
 
     const { data, error } = await supabase

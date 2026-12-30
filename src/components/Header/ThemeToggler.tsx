@@ -1,40 +1,23 @@
 "use client"
 
 import { useTheme } from "@/app/providers"
-import { useSkin } from "@/components/skins/SkinProvider"
 
 const ThemeToggler = () => {
-  const { setTheme, resolvedTheme, mounted: themeMounted } = useTheme()
-  const { skin, activePreset, setSkin, mounted: skinMounted } = useSkin()
-
-  const mounted = themeMounted || skinMounted
-  const isDark = !mounted
-    ? false
-    : activePreset
-      ? activePreset.colorScheme === "dark"
-      : resolvedTheme === "dark"
-
-  const handleToggle = () => {
-    if (skin !== null && activePreset) {
-      // In Multi-Skin mode, switch cleanly to the counterpart preset so contrast stays valid
-      setSkin(activePreset.colorScheme === "dark" ? "clean" : "glass")
-      return
-    }
-    setTheme(isDark ? "light" : "dark")
-  }
+  const { setTheme, resolvedTheme, mounted } = useTheme()
+  const isDark = mounted && resolvedTheme === "dark"
 
   return (
     <button
       type="button"
       aria-label={
         !mounted
-          ? "Ubah tema tampilan"
+          ? "Ubah mode terang atau gelap"
           : isDark
-            ? "Beralih ke tema terang"
-            : "Beralih ke tema gelap"
+            ? "Beralih ke mode terang"
+            : "Beralih ke mode gelap"
       }
       aria-pressed={isDark}
-      onClick={handleToggle}
+      onClick={() => setTheme(isDark ? "light" : "dark")}
       className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full p-2 text-[var(--yh-text-primary)] transition-colors duration-[var(--yh-duration)] hover:bg-[var(--yh-accent-soft)] hover:text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] md:h-10 md:w-10"
     >
       {!isDark ? (

@@ -7,7 +7,6 @@ import ScrollToTop from "@/components/ScrollToTop";
 import ErrorBoundary from "@/components/Common/ErrorBoundary";
 import { ToastProvider } from "@/components/Common/Toast";
 import { Providers, AuthProvider } from "@/app/providers";
-import { SkinProvider } from "@/components/skins/SkinProvider";
 import {
   OfflineIndicator,
   ServiceWorkerRegistrar,
@@ -15,6 +14,7 @@ import {
 import AppNav from "@/components/navigation/AppNav";
 import Breadcrumbs from "@/components/navigation/Breadcrumbs";
 import { Live2DMascot } from "@/components/mascot/Live2DMascot";
+import AppThemeProvider from "@/components/theme/AppThemeProvider";
 
 const AUTH_ROUTES = ["/login", "/signup", "/verifikasi-email"];
 
@@ -27,9 +27,9 @@ export default function DrawerState({
   const isAuthRoute = AUTH_ROUTES.includes(pathname);
 
   return (
-    <SkinProvider>
       <Providers>
         <AuthProvider>
+          <AppThemeProvider />
           <div className="isolate relative flex min-h-screen flex-col pt-16 pb-16 lg:pb-0">
             {!isAuthRoute && (
               <a
@@ -60,6 +60,5 @@ export default function DrawerState({
           </div>
         </AuthProvider>
       </Providers>
-    </SkinProvider>
   );
 }

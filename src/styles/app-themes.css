@@ -1,0 +1,151 @@
+/* ==========================================================================
+   TEMA PERMANEN PER MINI APP
+   Tema dipasang lewat <html data-app-theme="anime"> (lihat lib/theme/themes.ts).
+   Pilihan terang/gelap tetap milik user (kelas .dark di <html>).
+   ========================================================================== */
+
+:root {
+  --yh-app-bg-image: none;
+  --yh-app-bg-overlay: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
+  --yh-app-bg-position: center;
+  --yh-app-bg-opacity: 0.12;
+}
+
+/* ---------------------------------------------------------------- Anime */
+[data-app-theme="anime"] {
+  --yh-accent: #c2410c;
+  --yh-accent-hover: #9a3412;
+  --yh-accent-soft: rgba(249, 115, 22, 0.14);
+  --yh-accent-fg: #ffffff;
+  --yh-accent-text: #c2410c;
+  --yh-gradient-canvas: radial-gradient(circle at 12% 8%, rgba(249, 115, 22, 0.14), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.12), transparent 40%);
+  --yh-app-bg-image: url("/backgrounds/anime/main.webp");
+  --yh-app-bg-overlay: linear-gradient(180deg, rgba(248, 250, 252, 0.72), rgba(248, 250, 252, 0.86));
+  --yh-app-bg-opacity: 0.9;
+}
+
+html.dark[data-app-theme="anime"] {
+  --yh-accent: #fb923c;
+  --yh-accent-hover: #fdba74;
+  --yh-accent-soft: rgba(249, 115, 22, 0.2);
+  --yh-accent-fg: #0b1220;
+  --yh-accent-text: #fdba74;
+  --yh-gradient-canvas: radial-gradient(circle at 12% 8%, rgba(249, 115, 22, 0.18), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.14), transparent 40%);
+  --yh-app-bg-overlay: linear-gradient(180deg, rgba(11, 18, 32, 0.72), rgba(11, 18, 32, 0.88));
+}
+
+/* -------------------------------------------------------------- ESLoader */
+[data-app-theme="esloader"] {
+  --yh-accent: #0e7490;
+  --yh-accent-hover: #155e75;
+  --yh-accent-soft: rgba(34, 211, 238, 0.14);
+  --yh-accent-fg: #ffffff;
+  --yh-accent-text: #0e7490;
+  --yh-gradient-canvas: radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.16), transparent 42%),
+    radial-gradient(circle at 85% 15%, rgba(168, 85, 247, 0.12), transparent 40%);
+}
+
+html.dark[data-app-theme="esloader"] {
+  --yh-accent: #22d3ee;
+  --yh-accent-hover: #67e8f9;
+  --yh-accent-soft: rgba(34, 211, 238, 0.2);
+  --yh-accent-fg: #0b1220;
+  --yh-accent-text: #67e8f9;
+}
+
+/* ------------------------------------------------------- File Converter */
+[data-app-theme="converter"] {
+  --yh-accent: #1d4ed8;
+  --yh-accent-hover: #1e40af;
+  --yh-accent-soft: rgba(59, 130, 246, 0.14);
+  --yh-accent-fg: #ffffff;
+  --yh-accent-text: #1d4ed8;
+  --yh-gradient-canvas: radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.14), transparent 42%),
+    radial-gradient(circle at 85% 15%, rgba(14, 165, 233, 0.1), transparent 40%);
+}
+
+html.dark[data-app-theme="converter"] {
+  --yh-accent: #60a5fa;
+  --yh-accent-hover: #93c5fd;
+  --yh-accent-soft: rgba(59, 130, 246, 0.2);
+  --yh-accent-fg: #0b1220;
+  --yh-accent-text: #93c5fd;
+}
+
+/* ------------------------------------------------------------- PDF Tools */
+[data-app-theme="pdf"] {
+  --yh-accent: #b91c1c;
+  --yh-accent-hover: #991b1b;
+  --yh-accent-soft: rgba(220, 38, 38, 0.12);
+  --yh-accent-fg: #ffffff;
+  --yh-accent-text: #b91c1c;
+  --yh-gradient-canvas: radial-gradient(circle at 15% 10%, rgba(220, 38, 38, 0.1), transparent 42%),
+    radial-gradient(circle at 85% 15%, rgba(100, 116, 139, 0.1), transparent 40%);
+}
+
+html.dark[data-app-theme="pdf"] {
+  --yh-accent: #f87171;
+  --yh-accent-hover: #fca5a5;
+  --yh-accent-soft: rgba(220, 38, 38, 0.2);
+  --yh-accent-fg: #0b1220;
+  --yh-accent-text: #fca5a5;
+}
+
+/* -------------------------------------------------------- QR Generator */
+[data-app-theme="qr"] {
+  --yh-accent: #047857;
+  --yh-accent-hover: #065f46;
+  --yh-accent-soft: rgba(16, 185, 129, 0.14);
+  --yh-accent-fg: #ffffff;
+  --yh-accent-text: #047857;
+  --yh-gradient-canvas: radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.14), transparent 42%),
+    radial-gradient(circle at 85% 15%, rgba(15, 23, 42, 0.1), transparent 40%);
+}
+
+html.dark[data-app-theme="qr"] {
+  --yh-accent: #34d399;
+  --yh-accent-hover: #6ee7b7;
+  --yh-accent-soft: rgba(16, 185, 129, 0.2);
+  --yh-accent-fg: #0b1220;
+  --yh-accent-text: #6ee7b7;
+}
+
+/* -------------------------------------------------------------- Weather */
+[data-app-theme="weather"] {
+  --yh-accent: #0369a1;
+  --yh-accent-hover: #075985;
+  --yh-accent-soft: rgba(56, 189, 248, 0.16);
+  --yh-accent-fg: #ffffff;
+  --yh-accent-text: #0369a1;
+  --yh-gradient-canvas: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.18), transparent 42%),
+    radial-gradient(circle at 85% 15%, rgba(250, 204, 21, 0.12), transparent 40%);
+}
+
+html.dark[data-app-theme="weather"] {
+  --yh-accent: #38bdf8;
+  --yh-accent-hover: #7dd3fc;
+  --yh-accent-soft: rgba(56, 189, 248, 0.22);
+  --yh-accent-fg: #0b1220;
+  --yh-accent-text: #7dd3fc;
+}
+
+/* ---------------------------------------------------------------- Shell */
+[data-app-theme="shell"] {
+  --yh-accent: #15803d;
+  --yh-accent-hover: #166534;
+  --yh-accent-soft: rgba(34, 197, 94, 0.14);
+  --yh-accent-fg: #ffffff;
+  --yh-accent-text: #15803d;
+  --yh-gradient-canvas: radial-gradient(circle at 15% 10%, rgba(34, 197, 94, 0.14), transparent 42%),
+    radial-gradient(circle at 85% 15%, rgba(2, 6, 23, 0.12), transparent 40%);
+}
+
+html.dark[data-app-theme="shell"] {
+  --yh-accent: #4ade80;
+  --yh-accent-hover: #86efac;
+  --yh-accent-soft: rgba(34, 197, 94, 0.2);
+  --yh-accent-fg: #0b1220;
+  --yh-accent-text: #86efac;
+}

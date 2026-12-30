@@ -13,6 +13,7 @@ import {
 } from "next/font/google"
 import "../styles/index.css"
 import "../styles/skins.css"
+import "../styles/app-themes.css"
 
 const geistSans = Geist({
   subsets: ["latin"],
@@ -90,58 +91,28 @@ export const metadata: Metadata = {
 
 const APPEARANCE_BOOTSTRAP_SCRIPT = `(() => {
   const colorModes = ["light", "dark", "system"];
-  const uiStyles = ["modern", "glass", "minimal", "bento", "gradient"];
-  const legacyUiStyleMap = { aurora: "gradient", solid: "modern" };
-  const accents = ["teal", "violet", "blue", "rose", "green"];
-  const densities = ["compact", "comfortable", "spacious"];
-  const motions = ["on", "reduced", "off"];
-  const radii = ["sharp", "rounded", "pill"];
-  const backgrounds = ["default", "subtle", "plain"];
-  const skinColorSchemes = {
-    clean: "light",
-    glass: "dark",
-    brutal: "light",
-    neumorph: "light",
-    editorial: "light",
-    terminal: "dark",
+  const appThemes = {
+    "anime-hub": "anime",
+    esloader: "esloader",
+    "file-converter": "converter",
+    "pdf-tools": "pdf",
+    "qr-generator": "qr",
+    weather: "weather",
+    shell: "shell",
   };
 
   let colorMode = "system";
-  let uiStyle = "glass";
-  let accent = "teal";
-  let density = "comfortable";
-  let motion = "on";
-  let radius = "rounded";
-  let bg = "default";
-  let skin = "glass";
 
   try {
     const raw = localStorage.getItem("yas-hub-appearance");
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        if (colorModes.includes(parsed.colorMode)) colorMode = parsed.colorMode;
-        if (uiStyles.includes(parsed.uiStyle)) {
-          uiStyle = parsed.uiStyle;
-        } else if (typeof parsed.uiStyle === "string" && legacyUiStyleMap[parsed.uiStyle]) {
-          uiStyle = legacyUiStyleMap[parsed.uiStyle];
-        }
-        if (accents.includes(parsed.accentColor)) accent = parsed.accentColor;
-        if (densities.includes(parsed.density)) density = parsed.density;
-        if (motions.includes(parsed.animation)) motion = parsed.animation;
-        if (radii.includes(parsed.borderRadius)) radius = parsed.borderRadius;
-        if (backgrounds.includes(parsed.backgroundStyle)) bg = parsed.backgroundStyle;
+      if (parsed && typeof parsed === "object" && colorModes.includes(parsed.colorMode)) {
+        colorMode = parsed.colorMode;
       }
     } else {
       const legacy = localStorage.getItem("theme");
       if (colorModes.includes(legacy)) colorMode = legacy;
-    }
-
-    const storedSkin = localStorage.getItem("yh-skin");
-    if (storedSkin === "custom") {
-      skin = "";
-    } else if (storedSkin && Object.prototype.hasOwnProperty.call(skinColorSchemes, storedSkin)) {
-      skin = storedSkin;
     }
   } catch {
     // Fallback to defaults when storage is unavailable or malformed.
@@ -157,21 +128,16 @@ const APPEARANCE_BOOTSTRAP_SCRIPT = `(() => {
     }
   }
 
-  if (skin && skinColorSchemes[skin]) {
-    root.dataset.skin = skin;
-    root.classList.remove("light", "dark");
-    root.classList.add(skinColorSchemes[skin]);
-  } else {
-    root.removeAttribute("data-skin");
-    root.classList.remove("light", "dark");
-    root.classList.add(isDark ? "dark" : "light");
+  root.classList.remove("light", "dark");
+  root.classList.add(isDark ? "dark" : "light");
+
+  try {
+    const match = /^\\/apps\\/([^/?#]+)/.exec(window.location.pathname);
+    const slug = match ? decodeURIComponent(match[1]) : "";
+    root.dataset.appTheme = appThemes[slug] || "hub";
+  } catch {
+    root.dataset.appTheme = "hub";
   }
-  root.dataset.uiStyle = uiStyle;
-  root.dataset.accent = accent;
-  root.dataset.density = density;
-  root.dataset.motion = motion;
-  root.dataset.radius = radius;
-  root.dataset.bg = bg;
 })();`
 
 export default function RootLayout({
@@ -193,7 +159,7 @@ export default function RootLayout({
     <html
       suppressHydrationWarning
       lang="id"
-      data-skin="glass"
+      data-app-theme="hub"
       className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${plusJakartaSans.variable} ${spaceGrotesk.variable} ${playfairDisplay.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen antialiased">

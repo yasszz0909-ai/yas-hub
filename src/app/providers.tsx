@@ -17,14 +17,8 @@ import {
   DEFAULT_APPEARANCE,
   LEGACY_THEME_STORAGE_KEY,
   sanitizeAppearance,
-  type AccentColor,
-  type AnimationMode,
   type AppearancePreferences,
-  type BackgroundStyle,
-  type BorderRadiusMode,
   type ColorMode,
-  type InterfaceDensity,
-  type UiStyle,
 } from "@/lib/appearance/config"
 
 type Theme = ColorMode
@@ -53,12 +47,6 @@ interface AppearanceContextType {
   syncMessage: string | null
   appearanceVersion: number | null
   setColorMode: (colorMode: ColorMode) => void
-  setUiStyle: (uiStyle: UiStyle) => void
-  setAccentColor: (accentColor: AccentColor) => void
-  setDensity: (density: InterfaceDensity) => void
-  setAnimation: (animation: AnimationMode) => void
-  setBorderRadius: (borderRadius: BorderRadiusMode) => void
-  setBackgroundStyle: (backgroundStyle: BackgroundStyle) => void
   saveAppearanceToCloud: (options?: { force?: boolean }) => Promise<void>
   loadAppearanceFromCloud: () => Promise<void>
   resetAppearance: () => void
@@ -72,12 +60,6 @@ const AppearanceContext = createContext<AppearanceContextType>({
   syncMessage: null,
   appearanceVersion: null,
   setColorMode: () => {},
-  setUiStyle: () => {},
-  setAccentColor: () => {},
-  setDensity: () => {},
-  setAnimation: () => {},
-  setBorderRadius: () => {},
-  setBackgroundStyle: () => {},
   saveAppearanceToCloud: async () => {},
   loadAppearanceFromCloud: async () => {},
   resetAppearance: () => {},
@@ -141,43 +123,19 @@ function persistAppearance(prefs: AppearancePreferences): void {
 }
 
 function applyAppearanceToDocument(
-  prefs: AppearancePreferences,
+  _prefs: AppearancePreferences,
   resolved: "light" | "dark",
   attribute: string
 ): void {
   const html = document.documentElement
-  const skinActive = html.hasAttribute("data-skin")
 
-  if (!skinActive) {
-    if (attribute === "class") {
-      html.classList.remove("light", "dark")
-      html.classList.add(resolved)
-    } else if (resolved === "dark") {
-      html.setAttribute(attribute, "dark")
-    } else {
-      html.removeAttribute(attribute)
-    }
-  }
-
-  html.dataset.uiStyle = prefs.uiStyle
-  html.dataset.accent = prefs.accentColor
-  html.dataset.density = prefs.density
-  html.dataset.motion = prefs.animation
-  html.dataset.radius = prefs.borderRadius
-  html.dataset.bg = prefs.backgroundStyle
-}
-
-function exitPresetSkinToCustom(): void {
-  if (typeof document === "undefined") return
-  const html = document.documentElement
-  if (html.hasAttribute("data-skin")) {
-    html.removeAttribute("data-skin")
-    try {
-      window.localStorage.setItem("yh-skin", "custom")
-    } catch {
-      // Ignore storage write errors
-    }
-    window.dispatchEvent(new CustomEvent("yh-skin-change", { detail: null }))
+  if (attribute === "class") {
+    html.classList.remove("light", "dark")
+    html.classList.add(resolved)
+  } else if (resolved === "dark") {
+    html.setAttribute(attribute, "dark")
+  } else {
+    html.removeAttribute(attribute)
   }
 }
 
@@ -340,52 +298,14 @@ export function AppearanceProvider({
   )
 
   const setColorMode = useCallback((colorMode: ColorMode) => {
-    exitPresetSkinToCustom()
     setAppearance((prev) => ({ ...prev, colorMode }))
     setSyncState((prev) => (prev === "saved" ? "idle" : prev))
   }, [])
 
-  const setUiStyle = useCallback((uiStyle: UiStyle) => {
-    exitPresetSkinToCustom()
-    setAppearance((prev) => ({ ...prev, uiStyle }))
-    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
-  }, [])
-
-  const setAccentColor = useCallback((accentColor: AccentColor) => {
-    exitPresetSkinToCustom()
-    setAppearance((prev) => ({ ...prev, accentColor }))
-    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
-  }, [])
-
-  const setDensity = useCallback((density: InterfaceDensity) => {
-    exitPresetSkinToCustom()
-    setAppearance((prev) => ({ ...prev, density }))
-    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
-  }, [])
-
-  const setAnimation = useCallback((animation: AnimationMode) => {
-    exitPresetSkinToCustom()
-    setAppearance((prev) => ({ ...prev, animation }))
-    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
-  }, [])
-
-  const setBorderRadius = useCallback((borderRadius: BorderRadiusMode) => {
-    exitPresetSkinToCustom()
-    setAppearance((prev) => ({ ...prev, borderRadius }))
-    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
-  }, [])
-
-  const setBackgroundStyle = useCallback((backgroundStyle: BackgroundStyle) => {
-    exitPresetSkinToCustom()
-    setAppearance((prev) => ({ ...prev, backgroundStyle }))
-    setSyncState((prev) => (prev === "saved" ? "idle" : prev))
-  }, [])
-
   const resetAppearance = useCallback(() => {
-    exitPresetSkinToCustom()
     setAppearance({ ...DEFAULT_APPEARANCE })
     setSyncState("idle")
-    setSyncMessage("Tampilan dikembalikan ke pengaturan awal.")
+    setSyncMessage("Mode tampilan dikembalikan ke pengaturan awal.")
   }, [])
 
   const appearanceValue = useMemo<AppearanceContextType>(
@@ -397,12 +317,6 @@ export function AppearanceProvider({
       syncMessage,
       appearanceVersion,
       setColorMode,
-      setUiStyle,
-      setAccentColor,
-      setDensity,
-      setAnimation,
-      setBorderRadius,
-      setBackgroundStyle,
       saveAppearanceToCloud,
       loadAppearanceFromCloud,
       resetAppearance,
@@ -415,12 +329,6 @@ export function AppearanceProvider({
       syncMessage,
       appearanceVersion,
       setColorMode,
-      setUiStyle,
-      setAccentColor,
-      setDensity,
-      setAnimation,
-      setBorderRadius,
-      setBackgroundStyle,
       saveAppearanceToCloud,
       loadAppearanceFromCloud,
       resetAppearance,
@@ -444,14 +352,6 @@ export function AppearanceProvider({
       </ThemeContext.Provider>
     </AppearanceContext.Provider>
   )
-}
-
-export function useAppearance() {
-  const context = useContext(AppearanceContext)
-  if (!context) {
-    throw new Error("useAppearance must be used within an AppearanceProvider")
-  }
-  return context
 }
 
 export function useTheme() {

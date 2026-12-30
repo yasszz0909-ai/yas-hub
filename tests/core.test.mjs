@@ -7,20 +7,20 @@ const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 const exists = (rel) => fs.existsSync(path.join(root, rel));
 
-test("Appearance Studio supports exact 5 UI styles, radius, background & legacy migration", () => {
+test("Tampilan hanya punya mode terang/gelap; pilihan tema lama sudah dihapus", () => {
   const config = read("src/lib/appearance/config.ts");
-  for (const style of ["modern", "glass", "minimal", "bento", "gradient"]) {
-    assert.match(config, new RegExp(`"${style}"`), `Missing UI style: ${style}`);
+  assert.match(config, /COLOR_MODES = \["light", "dark", "system"\]/);
+  for (const removed of ["UI_STYLES", "ACCENT_COLORS", "BORDER_RADIUS_MODES", "BACKGROUND_STYLES", "INTERFACE_DENSITIES"]) {
+    assert.ok(!config.includes(removed), `Pilihan tampilan lama masih ada: ${removed}`);
   }
-  assert.match(config, /BORDER_RADIUS_MODES = \["sharp", "rounded", "pill"\]/);
-  assert.match(config, /BACKGROUND_STYLES = \["default", "subtle", "plain"\]/);
-  assert.match(config, /aurora:\s*"gradient"/);
-  assert.match(config, /solid:\s*"modern"/);
+
+  assert.equal(exists("src/components/skins/SkinProvider.tsx"), false);
+  assert.equal(exists("src/components/settings/AppearanceStudio.tsx"), false);
+  assert.equal(exists("src/components/skins/StyleSwitcher.tsx"), false);
 
   const layout = read("src/app/layout.tsx");
-  assert.match(layout, /"modern",\s*"glass",\s*"minimal",\s*"bento",\s*"gradient"/);
-  assert.match(layout, /root\.dataset\.radius = radius/);
-  assert.match(layout, /root\.dataset\.bg = bg/);
+  assert.match(layout, /root\.dataset\.appTheme = appThemes\[slug\] \|\| "hub"/);
+  assert.doesNotMatch(layout, /data-skin="glass"/);
 });
 
 test("Registry registers active MiniApps from manifests, keeps weather deferred, rejects removed MiniApps", () => {
@@ -153,35 +153,28 @@ test("Google OAuth only — no email/password or OTP forms added", () => {
   assert.doesNotMatch(loginForm, /verifyOtp/i);
 });
 
-test("Multi-Skin Design System defines all 6 presets, semantic tokens, color-scheme, and utility classes", () => {
+test("Kelas utilitas tampilan tetap ada, preset skin lama sudah dibuang", () => {
   const css = read("src/styles/skins.css");
-  for (const skin of ["clean", "glass", "brutal", "neumorph", "editorial", "terminal"]) {
-    assert.match(css, new RegExp(`\\[data-skin="${skin}"\\]`), `Missing skin selector: ${skin}`);
-  }
+  assert.doesNotMatch(css, /\[data-skin="/);
   for (const token of [
-    "--bg-app",
     "--bg-surface",
-    "--bg-surface-hover",
     "--text-primary",
-    "--text-secondary",
     "--accent-primary",
-    "--accent-foreground",
-    "--border-style",
     "--radius-base",
-    "--radius-control",
     "--shadow-surface",
-    "--shadow-hover",
-    "--backdrop-effect",
     "--font-heading",
     "--font-body",
   ]) {
     assert.match(css, new RegExp(`${token}:`), `Missing token: ${token}`);
   }
-  assert.match(css, /color-scheme:\s*light/);
-  assert.match(css, /color-scheme:\s*dark/);
   assert.match(css, /\.ui-surface\s*\{/);
   assert.match(css, /\.ui-button\s*\{/);
   assert.match(css, /\.ui-input\s*\{/);
+
+  const themes = read("src/styles/app-themes.css");
+  for (const id of ["anime", "esloader", "converter", "pdf", "qr", "weather", "shell"]) {
+    assert.match(themes, new RegExp(`\\[data-app-theme="${id}"\\]`), `Missing theme selector: ${id}`);
+  }
 });
 
 test("PWA manifest, service worker, offline fallback, icons, and install triggers exist", () => {
