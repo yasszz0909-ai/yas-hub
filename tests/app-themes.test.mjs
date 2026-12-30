@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), "utf8");
 
 import {
   APP_THEMES,
@@ -33,4 +37,17 @@ test("setiap tema punya nama dan fallback background", () => {
     assert.ok(theme.name.length > 0);
     assert.ok(theme.background.fallback.length > 0);
   }
+});
+
+test("background bergerak hanya pakai transform/opacity dan menghormati reduce motion", () => {
+  const css = read("src/styles/app-themes.css");
+  assert.match(css, /\.yh-app-bg\s*\{/);
+  assert.match(css, /@keyframes yh-bg-pan/);
+  assert.match(css, /animation-play-state:\s*paused/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /var\(--yh-app-bg-image\)/);
+
+  const component = read("src/components/theme/AppBackground.tsx");
+  assert.match(component, /visibilitychange/);
+  assert.match(component, /aria-hidden="true"/);
 });

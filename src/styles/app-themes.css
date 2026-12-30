@@ -149,3 +149,71 @@ html.dark[data-app-theme="shell"] {
   --yh-accent-fg: #0b1220;
   --yh-accent-text: #86efac;
 }
+
+/* ==========================================================================
+   BACKGROUND BERGERAK (lapisan dekoratif di belakang konten)
+   Hanya transform + opacity; berhenti saat tab tersembunyi / reduce motion.
+   ========================================================================== */
+
+.yh-app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.yh-app-bg__photo {
+  position: absolute;
+  inset: -6%;
+  background-image: var(--yh-app-bg-image);
+  background-size: cover;
+  background-position: var(--yh-app-bg-position);
+  opacity: var(--yh-app-bg-opacity);
+  animation: yh-bg-pan 48s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.yh-app-bg__veil {
+  position: absolute;
+  inset: 0;
+  background: var(--yh-app-bg-overlay);
+}
+
+.yh-app-bg__aurora {
+  position: absolute;
+  inset: -18%;
+  background: var(--yh-gradient-canvas);
+  background-size: 140% 140%;
+  animation: yh-bg-drift 42s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes yh-bg-pan {
+  from {
+    transform: scale(1.05) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(-2%, -1.5%, 0);
+  }
+}
+
+@keyframes yh-bg-drift {
+  from {
+    transform: translate3d(-1%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(1.5%, 1%, 0) scale(1.05);
+  }
+}
+
+.yh-app-bg[data-paused="true"] * {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yh-app-bg * {
+    animation: none !important;
+  }
+}

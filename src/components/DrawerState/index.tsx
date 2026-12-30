@@ -15,6 +15,7 @@ import AppNav from "@/components/navigation/AppNav";
 import Breadcrumbs from "@/components/navigation/Breadcrumbs";
 import { Live2DMascot } from "@/components/mascot/Live2DMascot";
 import AppThemeProvider from "@/components/theme/AppThemeProvider";
+import AppBackground from "@/components/theme/AppBackground";
 
 const AUTH_ROUTES = ["/login", "/signup", "/verifikasi-email"];
 
@@ -30,6 +31,7 @@ export default function DrawerState({
       <Providers>
         <AuthProvider>
           <AppThemeProvider />
+          <AppBackground />
           <div className="isolate relative flex min-h-screen flex-col pt-16 pb-16 lg:pb-0">
             {!isAuthRoute && (
               <a
