@@ -52,6 +52,16 @@ export default function manifest(): MetadataRoute.Manifest {
         short_name: "Stories",
         url: "/stories",
       },
+      {
+        name: "Pengumuman",
+        short_name: "Info",
+        url: "/pengumuman",
+      },
+      {
+        name: "Changelog",
+        short_name: "Changelog",
+        url: "/changelog",
+      },
     ],
   };
 }

@@ -826,3 +826,64 @@ html {
 
 
 :root { --yh-sidebar-width: 15rem; }
+
+/* --------------------------------------------------------------------------
+   MOTION TOKENS + UTILITIES (Fase 7)
+   -------------------------------------------------------------------------- */
+:root {
+  --yh-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --yh-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --yh-duration-fast: 120ms;
+  --yh-duration-slow: 320ms;
+}
+
+@keyframes yh-fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes yh-rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes yh-scale-in { from { opacity: 0; transform: scale(0.96) } to { opacity: 1; transform: none } }
+@keyframes yh-slide-left { from { opacity: 0; transform: translateX(-8px) } to { opacity: 1; transform: none } }
+@keyframes yh-pulse-soft { 0%, 100% { opacity: 1 } 50% { opacity: 0.6 } }
+
+.yh-motion-fade-in { animation: yh-fade-in var(--yh-duration-slow) var(--yh-ease-out) both; }
+.yh-motion-rise { animation: yh-rise var(--yh-duration-slow) var(--yh-ease-out) both; }
+.yh-motion-scale-in { animation: yh-scale-in var(--yh-duration) var(--yh-ease-spring) both; }
+.yh-motion-slide-in { animation: yh-slide-left var(--yh-duration-slow) var(--yh-ease-out) both; }
+.yh-motion-pulse { animation: yh-pulse-soft 1.6s ease-in-out infinite; }
+.yh-motion-press { transition: transform var(--yh-duration) var(--yh-ease-out); }
+.yh-motion-press:active { transform: scale(0.97); }
+.yh-motion-hover-lift {
+  transition: transform var(--yh-duration) var(--yh-ease-out), box-shadow var(--yh-duration) var(--yh-ease-out);
+}
+.yh-motion-hover-lift:hover { transform: translateY(-2px); }
+
+.yh-motion-stagger > * { animation: yh-rise var(--yh-duration-slow) var(--yh-ease-out) both; }
+.yh-motion-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.yh-motion-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.yh-motion-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.yh-motion-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.yh-motion-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.yh-motion-stagger > *:nth-child(7) { animation-delay: 240ms; }
+.yh-motion-stagger > *:nth-child(8) { animation-delay: 280ms; }
+
+[data-motion="off"] .yh-motion-fade-in,
+[data-motion="off"] .yh-motion-rise,
+[data-motion="off"] .yh-motion-scale-in,
+[data-motion="off"] .yh-motion-slide-in,
+[data-motion="off"] .yh-motion-pulse,
+[data-motion="off"] .yh-motion-stagger > * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yh-motion-fade-in,
+  .yh-motion-rise,
+  .yh-motion-scale-in,
+  .yh-motion-slide-in,
+  .yh-motion-pulse,
+  .yh-motion-stagger > * {
+    animation: none !important;
+  }
+  .yh-motion-press:active,
+  .yh-motion-hover-lift:hover {
+    transform: none;
+  }
+}
