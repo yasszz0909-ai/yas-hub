@@ -5,6 +5,7 @@ Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [K
 ## [Unreleased]
 
 ### Added
+- **Gaya Animasi Yas-Hub**: 12 preset gerak (Halus, Cepat, Pegas, Lumer, Meluncur, Zoom, Angkat, Kilau, Tirai, Balik, Bara, Kalem) yang bisa dipilih di `/pengaturan`, tersimpan di `localStorage`, diterapkan sebelum hidrasi, dan otomatis nonaktif saat `prefers-reduced-motion`. Modul: `src/lib/theme/motion.ts`, `src/styles/motion.css`, `MotionProvider`, hook `useInView`, `MotionPreference`; kartu katalog AnimeHub memakai reveal + stagger.
 - **3 Core MiniApps baru** (in-house, pemrosesan 100% lokal di browser):
   - **JSON Formatter** (`/apps/json-formatter`): pretty print (2/4/tab), minify, validasi dengan baris/kolom error, sort keys, contoh JSON, salin, dan unduh `.json` (batas 500 KB).
   - **Regex Tester** (`/apps/regex-tester`): dukungan flag `g/i/m/s/u`, preset, sorotan hasil, capture groups, deteksi quantifier bersarang, batas input, serta isolasi **Web Worker dengan timeout 350ms** untuk perlindungan ReDoS.

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useInView } from "@/components/useInView";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -346,12 +347,15 @@ function CatalogCard({
   highlight?: string;
 }) {
   const showProgress = needsMoreEpisodes(anime);
+  const { ref, inView } = useInView<HTMLButtonElement>();
 
   return (
     <button
+      ref={ref}
+      data-revealed={inView}
       type="button"
       onClick={onSelect}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left shadow-[var(--yh-shadow-card)] transition-all hover:-translate-y-1 hover:border-[var(--yh-accent)]"
+      className="yh-reveal group flex flex-col overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left shadow-[var(--yh-shadow-card)] transition-all hover:-translate-y-1 hover:border-[var(--yh-accent)]"
     >
       <div className="relative aspect-[2/3] overflow-hidden bg-[var(--yh-bg-muted)]">
         <Poster
@@ -565,7 +569,7 @@ function SearchResults({
           </select>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      <div className="yh-stagger grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {items.map((anime) => (
           <CatalogCard
             key={anime.id}
@@ -644,7 +648,7 @@ function CatalogPage({
   return (
     <div className="space-y-5">
       <Pagination page={currentPage} totalPages={totalPages} onPage={onPageChange} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      <div className="yh-stagger grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {items.map((anime) => (
           <CatalogCard key={anime.id} anime={anime} onSelect={() => onSelect(anime.slug)} />
         ))}
