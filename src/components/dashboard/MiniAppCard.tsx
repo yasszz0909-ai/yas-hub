@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 import { Heart } from "lucide-react"
+import { AppIcon } from "@/components/icons/AppIcon"
 import { useAuth } from "@/app/providers"
 import { useToast } from "@/components/Common/Toast"
 import { getMiniAppReleaseTag } from "@/lib/miniapp-release"
@@ -114,9 +115,7 @@ export default function MiniAppCard({
             aria-label={`Buka ${app.name}`}
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--yh-radius-control)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
           >
-            <span className="text-2xl" aria-hidden="true">
-              {app.icon}
-            </span>
+            <AppIcon name={app.icon} size={26} />
           </Link>
 
           <button

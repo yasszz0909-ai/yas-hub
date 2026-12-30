@@ -824,3 +824,5 @@ html {
 .motion-stagger > *:nth-child(5) { animation-delay: 0.25s; }
 .motion-stagger > *:nth-child(6) { animation-delay: 0.3s; }
 
+
+:root { --yh-sidebar-width: 15rem; }

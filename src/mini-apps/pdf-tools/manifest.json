@@ -8,7 +8,7 @@
   "implementationStatus": "implemented",
   "defaultAvailabilityStatus": "active",
   "version": "1.0.0",
-  "icon": "📄",
+  "icon": "pdf-tools",
   "authRequired": false,
   "entryPoint": "pdf-tools",
   "wrapper": "./MiniAppWrapper",

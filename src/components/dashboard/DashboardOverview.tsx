@@ -1,5 +1,6 @@
 import Link from "next/link"
 import AnnouncementBanner from "@/components/announcements/AnnouncementBanner"
+import { AppIcon } from "@/components/icons/AppIcon"
 import InstalledStrip from "@/components/dashboard/InstalledStrip"
 import DashboardClientShell from "@/components/dashboard/DashboardClientShell"
 import {
@@ -55,7 +56,7 @@ export default async function DashboardOverview() {
                       aria-hidden="true"
                       className="flex h-11 w-11 items-center justify-center rounded-[var(--yh-radius-control)] bg-[var(--yh-accent-soft)] text-xl text-[var(--yh-accent-text)]"
                     >
-                      {app.icon}
+                      <AppIcon name={app.icon} size={24} />
                     </span>
                     <span className="text-xs font-medium text-[var(--yh-text-muted)]">
                       v{app.version ?? "1.0.0"}

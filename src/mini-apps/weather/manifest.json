@@ -8,7 +8,7 @@
   "implementationStatus": "planned",
   "defaultAvailabilityStatus": "coming-soon",
   "version": "0.1.0",
-  "icon": "🌤️",
+  "icon": "weather",
   "authRequired": false,
   "tags": ["cuaca", "informasi"],
   "permissions": [],

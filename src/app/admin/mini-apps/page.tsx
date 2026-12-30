@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AppIcon } from "@/components/icons/AppIcon";
 
 interface MiniApp {
   id: string;
@@ -578,7 +579,9 @@ export default function MiniAppManagementPage() {
                 <tr key={app.id} className="hover:bg-[var(--yh-bg-secondary)]/30">
                   <td className="p-4">
                     <div className="flex items-center gap-3">
-                      <span className="text-2xl" aria-hidden="true">{app.icon}</span>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--yh-radius-control)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]">
+                        <AppIcon name={app.icon} size={24} />
+                      </span>
                       <div>
                         <p className="font-medium text-[var(--yh-text-primary)]">{app.name}</p>
                         <p className="text-sm text-[var(--yh-text-secondary)] truncate max-w-xs">{app.slug}</p>

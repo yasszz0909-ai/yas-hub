@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { CheckCircle2, Clock } from "lucide-react"
+import { AppIcon } from "@/components/icons/AppIcon"
 import { useAuth } from "@/app/providers"
 import type { MiniApp } from "@/mini-apps/registry"
 
@@ -71,7 +72,7 @@ export default function InstalledStrip({ allApps }: { allApps: MiniApp[] }) {
               aria-hidden="true"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--yh-radius-control)] bg-[var(--yh-accent-soft)] text-xl"
             >
-              {app.icon}
+              <AppIcon name={app.icon} size={22} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-[var(--yh-text-primary)]">

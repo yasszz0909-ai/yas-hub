@@ -12,7 +12,8 @@ import {
   OfflineIndicator,
   ServiceWorkerRegistrar,
 } from "@/components/pwa/PWAControls";
-import { FloatingNav } from "@/components/navigation/FloatingNav";
+import AppNav from "@/components/navigation/AppNav";
+import Breadcrumbs from "@/components/navigation/Breadcrumbs";
 import { Live2DMascot } from "@/components/mascot/Live2DMascot";
 
 const AUTH_ROUTES = ["/login", "/signup", "/verifikasi-email"];
@@ -30,15 +31,30 @@ export default function DrawerState({
       <Providers>
         <AuthProvider>
           <div className="isolate relative flex min-h-screen flex-col pt-16 pb-16 lg:pb-0">
+            {!isAuthRoute && (
+              <a
+                href="#main-content"
+                className="sr-only z-[70] rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--yh-btn-primary-fg)] focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+              >
+                Lewati ke konten
+              </a>
+            )}
             {!isAuthRoute && <HeaderFull />}
-            <main className="flex-1 max-w-[90vw] mx-auto transition-[padding] duration-[var(--yh-duration)]">
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className={`flex-1 w-full transition-[padding] duration-[var(--yh-duration)] motion-reduce:transition-none focus:outline-none ${
+                isAuthRoute ? "" : "lg:pl-[var(--yh-sidebar-width)]"
+              }`}
+            >
+              {!isAuthRoute && <Breadcrumbs />}
               <ErrorBoundary>
                 <ToastProvider>{children}</ToastProvider>
               </ErrorBoundary>
             </main>
             <ServiceWorkerRegistrar />
             {!isAuthRoute && <Live2DMascot />}
-            {!isAuthRoute && <FloatingNav userRole={null} />}
+            {!isAuthRoute && <AppNav />}
             {!isAuthRoute && <ScrollToTop />}
             <OfflineIndicator />
           </div>
