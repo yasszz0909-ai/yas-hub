@@ -4,8 +4,11 @@ import Link from "next/link"
 export const metadata: Metadata = {
   title: "Status Katalog AnimeHub",
   description:
-    "Ringkasan jumlah judul playable, tersembunyi, dan sumber kolektor AnimeHub.",
+    "Halaman internal admin: ringkasan publikasi, antrean, dan kesehatan sumber.",
+  robots: { index: false, follow: false },
 }
+
+export const dynamic = "force-dynamic"
 
 const REPORT_URL =
   "https://raw.githubusercontent.com/yasszz0909-ai/AnimeData/reports/status/animehub-status.json"

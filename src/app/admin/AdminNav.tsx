@@ -11,7 +11,7 @@ const ADMIN_NAV_ITEMS = [
   { href: "/admin/announcements", label: "Announcements", exact: false },
   { href: "/admin/changelog", label: "Changelog", exact: false },
   { href: "/admin/users", label: "Users", exact: false },
-  { href: "/admin/kesehatan", label: "Kesehatan", exact: false },
+  { href: "/admin/status", label: "Status Katalog", exact: false },
   { href: "/admin/monitoring", label: "Monitoring", exact: false },
   { href: "/admin/audit-logs", label: "Audit Logs", exact: false },
 ] as const;

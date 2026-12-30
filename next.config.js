@@ -1,6 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   allowedDevOrigins: ["*.freebuff.site"],
+  async redirects() {
+    return [
+      {
+        source: "/status",
+        destination: "/admin/status",
+        permanent: false,
+      },
+    ];
+  },
   output: "standalone",
   outputFileTracingRoot: __dirname,
   images: {

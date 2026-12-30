@@ -1,5 +1,4 @@
 import {
-  Activity,
   Bell,
   Grid2x2,
   History,
@@ -37,7 +36,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/stories", label: "Stories", icon: Sparkles, description: "Cerita dan konten pilihan" },
       { href: "/pengumuman", label: "Pengumuman", icon: Megaphone, description: "Informasi terbaru untuk pengguna" },
       { href: "/changelog", label: "Changelog", icon: History, description: "Riwayat perubahan Yas Hub" },
-      { href: "/status", label: "Status", icon: Activity, description: "Status katalog AnimeHub" },
     ],
   },
   {
