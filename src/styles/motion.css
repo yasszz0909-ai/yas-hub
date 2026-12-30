@@ -1,0 +1,257 @@
+/* ==========================================================================
+   GAYA ANIMASI YAS-HUB (motion.css)
+   Dipilih lewat preferensi pengguna: <html data-motion="halus"> dst.
+   Semua efek hanya memakai transform/opacity/filter/clip-path.
+   ========================================================================== */
+
+:root {
+  --motion-duration: 220ms;
+  --motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-raise: 12px;
+  --motion-slide: 24px;
+  --motion-scale: 0.96;
+  --motion-blur: 6px;
+  --motion-tilt: 12deg;
+  --motion-hover-lift: -4px;
+  --motion-stagger: 45ms;
+}
+
+[data-motion="cepat"] {
+  --motion-duration: 120ms;
+  --motion-ease: ease-out;
+  --motion-raise: 8px;
+  --motion-slide: 14px;
+  --motion-stagger: 20ms;
+}
+
+[data-motion="pegas"] {
+  --motion-duration: 520ms;
+  --motion-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-motion="lumer"] {
+  --motion-duration: 480ms;
+  --motion-blur: 8px;
+  --motion-raise: 4px;
+}
+
+[data-motion="meluncur"] {
+  --motion-duration: 280ms;
+  --motion-raise: 0px;
+}
+
+[data-motion="zoom"] {
+  --motion-duration: 260ms;
+  --motion-raise: 0px;
+  --motion-scale: 0.94;
+}
+
+[data-motion="angkat"] {
+  --motion-hover-lift: -6px;
+}
+
+[data-motion="kilau"] {
+  --motion-duration: 340ms;
+}
+
+[data-motion="tirai"] {
+  --motion-duration: 420ms;
+  --motion-raise: 0px;
+}
+
+[data-motion="balik"] {
+  --motion-duration: 420ms;
+  --motion-raise: 0px;
+  --motion-tilt: 14deg;
+}
+
+[data-motion="bara"] {
+  --motion-duration: 600ms;
+}
+
+[data-motion="kalem"] {
+  --motion-duration: 320ms;
+  --motion-ease: linear;
+  --motion-raise: 0px;
+  --motion-slide: 0px;
+}
+
+/* --------------------------------------------------------------- reveal */
+
+.yh-reveal {
+  opacity: 0;
+  transform: translate3d(0, var(--motion-raise), 0);
+  transition:
+    opacity var(--motion-duration) var(--motion-ease),
+    transform var(--motion-duration) var(--motion-ease),
+    filter var(--motion-duration) var(--motion-ease),
+    clip-path var(--motion-duration) var(--motion-ease);
+  will-change: opacity, transform;
+}
+
+.yh-reveal[data-revealed="true"] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  clip-path: inset(0 0 0 0);
+}
+
+/* Var per gaya. `data-motion-preview` dipakai kartu pratinjau di Pengaturan
+   agar contoh bisa memakai gaya lain tanpa mengubah <html>. */
+:is([data-motion="meluncur"], [data-motion-preview="meluncur"]) .yh-reveal {
+  transform: translate3d(calc(var(--motion-slide) * -1), 0, 0);
+}
+
+:is([data-motion="zoom"], [data-motion-preview="zoom"]) .yh-reveal {
+  transform: scale(var(--motion-scale));
+}
+
+:is([data-motion="lumer"], [data-motion-preview="lumer"]) .yh-reveal {
+  filter: blur(var(--motion-blur));
+}
+
+:is([data-motion="balik"], [data-motion-preview="balik"]) .yh-reveal {
+  transform: perspective(800px) rotateX(var(--motion-tilt));
+  transform-origin: top center;
+}
+
+:is([data-motion="tirai"], [data-motion-preview="tirai"]) .yh-reveal {
+  clip-path: inset(0 0 100% 0);
+  transform: none;
+}
+
+:is([data-motion="kalem"], [data-motion-preview="kalem"]) .yh-reveal {
+  transform: none;
+}
+
+/* ------------------------------------------------------------------ hover */
+
+.yh-hover-lift {
+  transition:
+    transform var(--motion-duration) var(--motion-ease),
+    box-shadow var(--motion-duration) var(--motion-ease);
+}
+
+.yh-hover-lift:hover {
+  transform: translateY(var(--motion-hover-lift));
+}
+
+.yh-press {
+  transition: transform 120ms var(--motion-ease);
+}
+
+.yh-press:active {
+  transform: scale(0.97);
+}
+
+/* ----------------------------------------------------------------- stagger */
+
+.yh-stagger > * {
+  transition-delay: calc(var(--yh-stagger-index, 0) * var(--motion-stagger));
+}
+
+/* Gigi keterlambatan berurutan untuk anak ke-1..12 tanpa perlu menulis style. */
+.yh-stagger > *:nth-child(1) { --yh-stagger-index: 0; }
+.yh-stagger > *:nth-child(2) { --yh-stagger-index: 1; }
+.yh-stagger > *:nth-child(3) { --yh-stagger-index: 2; }
+.yh-stagger > *:nth-child(4) { --yh-stagger-index: 3; }
+.yh-stagger > *:nth-child(5) { --yh-stagger-index: 4; }
+.yh-stagger > *:nth-child(6) { --yh-stagger-index: 5; }
+.yh-stagger > *:nth-child(7) { --yh-stagger-index: 6; }
+.yh-stagger > *:nth-child(8) { --yh-stagger-index: 7; }
+.yh-stagger > *:nth-child(9) { --yh-stagger-index: 8; }
+.yh-stagger > *:nth-child(10) { --yh-stagger-index: 9; }
+.yh-stagger > *:nth-child(11) { --yh-stagger-index: 10; }
+.yh-stagger > *:nth-child(12) { --yh-stagger-index: 11; }
+
+/* ------------------------------------------------------------------ sheen */
+
+.yh-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.yh-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    color-mix(in srgb, white 38%, transparent) 45%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform var(--motion-duration) var(--motion-ease);
+  pointer-events: none;
+}
+
+.yh-sheen:hover::after {
+  transform: translateX(120%);
+}
+
+/* ------------------------------------------------------------------- glow */
+
+:is([data-motion="bara"], [data-motion-preview="bara"]) .yh-glow {
+  animation: yh-glow-pulse var(--motion-duration) ease-in-out infinite alternate;
+}
+
+@keyframes yh-glow-pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--yh-accent, #14b8a6) 0%, transparent);
+  }
+  to {
+    box-shadow: 0 0 18px 2px color-mix(in srgb, var(--yh-accent, #14b8a6) 35%, transparent);
+  }
+}
+
+/* -------------------------------------------- pratinjau kartu pengaturan */
+
+.yh-motion-preview .yh-reveal {
+  opacity: 0;
+}
+
+.yh-motion-preview:hover .yh-reveal,
+.yh-motion-preview:focus-visible .yh-reveal,
+.yh-motion-preview[data-replay="true"] .yh-reveal {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  clip-path: inset(0 0 0 0);
+}
+
+/* ------------------------------------------------------------ reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .yh-reveal,
+  .yh-hover-lift,
+  .yh-press,
+  .yh-sheen::after {
+    transition: none !important;
+  }
+
+  .yh-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+  }
+
+  .yh-hover-lift:hover,
+  .yh-press:active {
+    transform: none !important;
+  }
+
+  .yh-glow {
+    animation: none !important;
+  }
+}
+
+[data-motion="reduced"] .yh-reveal,
+[data-motion="reduced"] .yh-reveal[data-revealed="true"] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  clip-path: none;
+  transition: none;
+}

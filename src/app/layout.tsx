@@ -14,6 +14,7 @@ import {
 import "../styles/index.css"
 import "../styles/skins.css"
 import "../styles/app-themes.css"
+import "../styles/motion.css"
 
 const geistSans = Geist({
   subsets: ["latin"],
@@ -138,6 +139,23 @@ const APPEARANCE_BOOTSTRAP_SCRIPT = `(() => {
   } catch {
     root.dataset.appTheme = "hub";
   }
+
+  // Gaya animasi (lihat lib/theme/motion.ts). Diterapkan sebelum hidrasi agar
+  // tidak ada perubahan mendadak setelah halaman tampil.
+  const motionIds = ["halus", "cepat", "pegas", "lumer", "meluncur", "zoom", "angkat", "kilau", "tirai", "balik", "bara", "kalem"];
+  let motion = "halus";
+  try {
+    const savedMotion = localStorage.getItem("yh.motion");
+    if (motionIds.includes(savedMotion)) motion = savedMotion;
+  } catch {
+    // Abaikan: pakai bawaan.
+  }
+  try {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) motion = "reduced";
+  } catch {
+    // Abaikan.
+  }
+  root.dataset.motion = motion;
 })();`
 
 export default function RootLayout({

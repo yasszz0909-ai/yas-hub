@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import LanguageSwitcher from "@/components/Common/LanguageSwitcher"
 import ThemePreference from "@/components/settings/ThemePreference"
+import MotionPreference from "@/components/settings/MotionPreference"
 import TourReplayButton from "@/components/tutorial/TourReplayButton"
 import TourList from "@/components/tutorial/TourList"
 
@@ -33,6 +34,16 @@ export default function PengaturanPage() {
             Mode Tampilan
           </h2>
           <ThemePreference />
+        </section>
+
+        <section className="mb-8" aria-labelledby="gaya-animasi">
+          <h2
+            id="gaya-animasi"
+            className="ui-heading mb-3 text-lg font-semibold"
+          >
+            Gaya Animasi
+          </h2>
+          <MotionPreference />
         </section>
 
         <section className="mb-8" aria-labelledby="tutorial">

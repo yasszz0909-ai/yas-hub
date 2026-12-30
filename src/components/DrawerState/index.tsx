@@ -7,6 +7,7 @@ import ScrollToTop from "@/components/ScrollToTop";
 import ErrorBoundary from "@/components/Common/ErrorBoundary";
 import { ToastProvider } from "@/components/Common/Toast";
 import { Providers, AuthProvider } from "@/app/providers";
+import { MotionProvider } from "@/components/MotionProvider";
 import {
   OfflineIndicator,
   ServiceWorkerRegistrar,
@@ -30,6 +31,7 @@ export default function DrawerState({
 
   return (
       <Providers>
+        <MotionProvider>
         <AuthProvider>
           <AppThemeProvider />
           <AppBackground />
@@ -64,6 +66,7 @@ export default function DrawerState({
           </div>
           </TutorialProvider>
         </AuthProvider>
+        </MotionProvider>
       </Providers>
   );
 }
