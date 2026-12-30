@@ -18,7 +18,7 @@ export default function MiniAppHelpButton({ slug }: { slug: string }) {
       onClick={() => start(tourId)}
       aria-label="Buka panduan mini app"
       title="Panduan"
-      className="fixed bottom-24 right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-accent-text)] shadow-[var(--yh-shadow-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] lg:bottom-6"
+      className="fixed bottom-24 right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-accent-text)] shadow-[var(--yh-shadow-card)] transition-colors hover:border-[var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] lg:bottom-6 lg:right-20"
     >
       <HelpCircle className="h-5 w-5" aria-hidden="true" />
     </button>

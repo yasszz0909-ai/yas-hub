@@ -1,7 +1,7 @@
-﻿/* ==========================================================================
-   YAS-HUB MULTI-SKIN DESIGN SYSTEM (skins.css)
-   Semantic CSS Variables controlled via <html data-skin="...">
-   Presets: clean | glass | brutal | neumorph | editorial | terminal
+/* ==========================================================================
+   YAS-HUB DESIGN SYSTEM (skins.css)
+   Semantic CSS variables + utility classes.
+   Tema per mini app ada di app-themes.css (data-app-theme).
    ========================================================================== */
 
 :root {
@@ -184,8 +184,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root,
-  html[data-skin] {
+  :root {
     --skin-transition: 0ms;
     --hover-transform: none;
   }
