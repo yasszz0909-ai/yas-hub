@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppIcon } from "@/components/icons/AppIcon";
+import { X } from "lucide-react";
 
 interface MiniApp {
   id: string;
@@ -655,8 +656,8 @@ export default function MiniAppManagementPage() {
           <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[var(--yh-radius-card)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)]" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-xl font-bold text-[var(--yh-text-primary)]">Tambah MiniApp Baru</h3>
-              <button type="button" onClick={() => setShowCreateModal(false)} className="text-[var(--yh-text-muted)] hover:text-[var(--yh-text-primary)]" aria-label="Tutup modal">
-                ✕
+              <button type="button" onClick={() => setShowCreateModal(false)} className="rounded-[var(--yh-radius-control)] p-1 text-[var(--yh-text-muted)] transition-colors hover:text-[var(--yh-text-primary)]" aria-label="Tutup modal">
+                <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
             {modalError && (
@@ -705,8 +706,8 @@ export default function MiniAppManagementPage() {
                   <input id="version" name="version" type="text" required defaultValue="1.0.0" className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)] px-3 py-2 text-sm text-[var(--yh-text-primary)]" placeholder="1.0.0" />
                 </div>
                 <div>
-                  <label htmlFor="icon" className="block mb-1 text-sm font-medium text-[var(--yh-text-secondary)]">Icon *</label>
-                  <input id="icon" name="icon" type="text" required defaultValue="📦" className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)] px-3 py-2 text-sm text-[var(--yh-text-primary)]" placeholder="Emoji atau icon" />
+                  <label htmlFor="icon" className="block mb-1 text-sm font-medium text-[var(--yh-text-secondary)]">Icon key *</label>
+                  <input id="icon" name="icon" type="text" required className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)] px-3 py-2 text-sm text-[var(--yh-text-primary)]" placeholder="contoh: anime-hub" />
                 </div>
                 <div>
                   <label htmlFor="entryPoint" className="block mb-1 text-sm font-medium text-[var(--yh-text-secondary)]">Entry Point</label>
@@ -755,8 +756,8 @@ export default function MiniAppManagementPage() {
           <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[var(--yh-radius-card)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)]" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-xl font-bold text-[var(--yh-text-primary)]">Edit MiniApp: {editingApp.name}</h3>
-              <button type="button" onClick={() => setEditingApp(null)} className="text-[var(--yh-text-muted)] hover:text-[var(--yh-text-primary)]" aria-label="Tutup modal">
-                ✕
+              <button type="button" onClick={() => setEditingApp(null)} className="rounded-[var(--yh-radius-control)] p-1 text-[var(--yh-text-muted)] transition-colors hover:text-[var(--yh-text-primary)]" aria-label="Tutup modal">
+                <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
             {modalError && (

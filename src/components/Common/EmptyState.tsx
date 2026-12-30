@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Inbox } from "lucide-react";
 
 export interface EmptyStateProps {
   title?: string;
@@ -12,7 +13,7 @@ export interface EmptyStateProps {
 export default function EmptyState({
   title = "Tidak ada data",
   description = "Belum ada item untuk ditampilkan.",
-  icon = "📭",
+  icon = <Inbox aria-hidden="true" className="h-10 w-10 text-[var(--yh-accent-text)]" />,
   actionHref,
   actionLabel,
   className,

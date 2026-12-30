@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { ArrowLeft, Inbox, SearchX } from "lucide-react"
 
 export default function EmptyState({
   searchQuery,
@@ -21,8 +22,12 @@ export default function EmptyState({
 
   return (
     <div className="col-span-full flex flex-col items-center justify-center rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-6 py-16 text-center shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)]">
-      <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[var(--yh-accent-soft)] text-4xl">
-        <span aria-hidden="true">{isNoApps ? "📭" : "🔍"}</span>
+      <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[var(--yh-accent-soft)]">
+        {isNoApps ? (
+          <Inbox aria-hidden="true" className="h-9 w-9 text-[var(--yh-accent-text)]" />
+        ) : (
+          <SearchX aria-hidden="true" className="h-9 w-9 text-[var(--yh-accent-text)]" />
+        )}
       </div>
       <h2 className="mb-2 text-xl font-semibold text-[var(--yh-text-primary)]">
         {isNoApps ? "Belum Ada Mini-App" : "Tidak Ditemukan"}
@@ -40,7 +45,7 @@ export default function EmptyState({
         href={resetHref}
         className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors duration-[var(--yh-duration)] hover:bg-[var(--yh-btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
       >
-        <span aria-hidden="true">←</span>
+        <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         <span>{resetLabel}</span>
       </Link>
     </div>

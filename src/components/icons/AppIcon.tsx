@@ -137,7 +137,7 @@ const KEY_LOOKUP: Record<string, AppIconKey> = {
 
 /**
  * Render ikon aplikasi dari kunci (`iconKey`) atau nama manifest.
- * Nilai emoji lama tetap dirender sebagai teks agar data lama tidak hilang.
+ * Nilai emoji lama tidak pernah dirender: semua jatuh ke ikon garis generik.
  */
 export function AppIcon({
   name,
@@ -149,19 +149,6 @@ export function AppIcon({
   if (key) {
     const Component = APP_ICON_COMPONENTS[key];
     return <Component size={size} {...rest} />;
-  }
-  if (raw !== "" && /[^\x20-\x7E]/.test(raw)) {
-    const label = rest["aria-label"];
-    return (
-      <span
-        aria-hidden={label ? undefined : true}
-        aria-label={label}
-        role={label ? "img" : undefined}
-        style={{ fontSize: Math.round(size * 0.8), lineHeight: 1 }}
-      >
-        {raw}
-      </span>
-    );
   }
   return <GenericAppIcon size={size} {...rest} />;
 }

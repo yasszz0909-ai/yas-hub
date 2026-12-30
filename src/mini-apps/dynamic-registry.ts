@@ -52,7 +52,7 @@ function mapRowToMiniApp(row: Record<string, unknown>): MiniApp {
       row.availability_status ?? "coming-soon"
     ) as AvailabilityStatus,
     version: String(row.version ?? "1.0.0"),
-    icon: String(row.icon ?? "📦"),
+    icon: String(row.icon ?? ""),
     authRequired: Boolean(row.auth_required),
     entryPoint:
       typeof row.entry_point === "string" && row.entry_point.trim() !== ""

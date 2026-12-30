@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -236,38 +237,38 @@ export default async function AdminOverview() {
               <tbody className="divide-y divide-[var(--yh-border-surface)]">
                 <tr>
                   <td className="py-2 font-medium text-[var(--yh-text-primary)]">active</td>
-                  <td className="py-2 text-green-600 dark:text-green-400">✅ Tampil</td>
-                  <td className="py-2 text-green-600 dark:text-green-400">✅ Boleh</td>
+                  <td className="py-2 text-green-600 dark:text-green-400"><Check aria-hidden="true" className="inline h-4 w-4" /> Tampil</td>
+                  <td className="py-2 text-green-600 dark:text-green-400"><Check aria-hidden="true" className="inline h-4 w-4" /> Boleh</td>
                 </tr>
                 <tr>
                   <td className="py-2 font-medium text-[var(--yh-text-primary)]">hidden</td>
-                  <td className="py-2 text-[var(--yh-text-muted)]">❌ Tidak Tampil</td>
-                  <td className="py-2 text-green-600 dark:text-green-400">✅ Boleh (jika implemented)</td>
+                  <td className="py-2 text-[var(--yh-text-muted)]"><X aria-hidden="true" className="inline h-4 w-4" /> Tidak Tampil</td>
+                  <td className="py-2 text-green-600 dark:text-green-400"><Check aria-hidden="true" className="inline h-4 w-4" /> Boleh (jika implemented)</td>
                 </tr>
                 <tr>
                   <td className="py-2 font-medium text-[var(--yh-text-primary)]">maintenance</td>
-                  <td className="py-2 text-[var(--yh-text-muted)]">❌ Tidak Tampil</td>
-                  <td className="py-2 text-red-600 dark:text-red-400">❌ Ditolak (404)</td>
+                  <td className="py-2 text-[var(--yh-text-muted)]"><X aria-hidden="true" className="inline h-4 w-4" /> Tidak Tampil</td>
+                  <td className="py-2 text-red-600 dark:text-red-400"><X aria-hidden="true" className="inline h-4 w-4" /> Ditolak (404)</td>
                 </tr>
                 <tr>
                   <td className="py-2 font-medium text-[var(--yh-text-primary)]">coming-soon</td>
-                  <td className="py-2 text-[var(--yh-text-muted)]">❌ Tidak Tampil</td>
-                  <td className="py-2 text-red-600 dark:text-red-400">❌ Ditolak (404)</td>
+                  <td className="py-2 text-[var(--yh-text-muted)]"><X aria-hidden="true" className="inline h-4 w-4" /> Tidak Tampil</td>
+                  <td className="py-2 text-red-600 dark:text-red-400"><X aria-hidden="true" className="inline h-4 w-4" /> Ditolak (404)</td>
                 </tr>
                 <tr>
                   <td className="py-2 font-medium text-[var(--yh-text-primary)]">disabled</td>
-                  <td className="py-2 text-[var(--yh-text-muted)]">❌ Tidak Tampil</td>
-                  <td className="py-2 text-red-600 dark:text-red-400">❌ Ditolak (404)</td>
+                  <td className="py-2 text-[var(--yh-text-muted)]"><X aria-hidden="true" className="inline h-4 w-4" /> Tidak Tampil</td>
+                  <td className="py-2 text-red-600 dark:text-red-400"><X aria-hidden="true" className="inline h-4 w-4" /> Ditolak (404)</td>
                 </tr>
                 <tr>
                   <td className="py-2 font-medium text-[var(--yh-text-primary)]">deprecated</td>
-                  <td className="py-2 text-[var(--yh-text-muted)]">❌ Tidak Tampil</td>
-                  <td className="py-2 text-red-600 dark:text-red-400">❌ Ditolak (404)</td>
+                  <td className="py-2 text-[var(--yh-text-muted)]"><X aria-hidden="true" className="inline h-4 w-4" /> Tidak Tampil</td>
+                  <td className="py-2 text-red-600 dark:text-red-400"><X aria-hidden="true" className="inline h-4 w-4" /> Ditolak (404)</td>
                 </tr>
                 <tr>
                   <td className="py-2 font-medium text-[var(--yh-text-primary)]">planned</td>
-                  <td className="py-2 text-[var(--yh-text-muted)]">❌ Tidak Tampil</td>
-                  <td className="py-2 text-red-600 dark:text-red-400">❌ Tidak dirender</td>
+                  <td className="py-2 text-[var(--yh-text-muted)]"><X aria-hidden="true" className="inline h-4 w-4" /> Tidak Tampil</td>
+                  <td className="py-2 text-red-600 dark:text-red-400"><X aria-hidden="true" className="inline h-4 w-4" /> Tidak dirender</td>
                 </tr>
               </tbody>
             </table>

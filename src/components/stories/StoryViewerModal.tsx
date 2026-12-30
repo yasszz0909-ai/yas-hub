@@ -8,6 +8,19 @@ import {
   useState,
 } from "react";
 import Link from "next/link";
+import { Flame, Hand, Heart, Laugh, Smile, ThumbsUp } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+// Reaksi disimpan memakai kunci emoji (kompatibel data lama) tetapi tombolnya
+// dirender sebagai ikon garis, bukan emoji.
+const REACTION_ICONS: Record<string, LucideIcon> = {
+  "❤️": Heart,
+  "🔥": Flame,
+  "👏": Hand,
+  "😂": Laugh,
+  "😮": Smile,
+  "👍": ThumbsUp,
+};
 import {
   ChevronLeft,
   ChevronRight,
@@ -515,18 +528,22 @@ export default function StoryViewerModal({
             />
           )}
           <div className="mb-2.5 flex flex-wrap items-center justify-center gap-1.5">
-            {["❤️", "🔥", "👏", "😂", "😮", "👍"].map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                disabled={reacting}
-                onClick={() => void handleReact(emoji)}
-                className="flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs text-white transition hover:bg-white/20 disabled:opacity-50"
-              >
-                <span>{emoji}</span>
-                <span className="tabular-nums">{reactions[emoji] ?? 0}</span>
-              </button>
-            ))}
+            {["❤️", "🔥", "👏", "😂", "😮", "👍"].map((emoji) => {
+              const ReactionIcon = REACTION_ICONS[emoji] ?? Heart;
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  disabled={reacting}
+                  onClick={() => void handleReact(emoji)}
+                  aria-label={`Beri reaksi ${emoji}`}
+                  className="flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs text-white transition hover:bg-white/20 disabled:opacity-50"
+                >
+                  <ReactionIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span className="tabular-nums">{reactions[emoji] ?? 0}</span>
+                </button>
+              );
+            })}
           </div>
           {isOwnStory ? (
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs text-white/85 backdrop-blur-md">

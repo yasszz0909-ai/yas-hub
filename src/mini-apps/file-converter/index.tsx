@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react"
+import { FileText, Image as ImageIcon } from "lucide-react"
 import {
   convertFile,
   getAvailableTargets,
@@ -332,10 +333,12 @@ export default function FileConverter() {
                 className="flex items-center justify-between gap-3 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/50 px-4 py-3"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--yh-accent-soft)] text-base">
-                    <span aria-hidden="true">
-                      {getFileCategory(file.type) === "image" ? "🖼️" : "📄"}
-                    </span>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]">
+                    {getFileCategory(file.type) === "image" ? (
+                      <ImageIcon aria-hidden="true" className="h-4 w-4" />
+                    ) : (
+                      <FileText aria-hidden="true" className="h-4 w-4" />
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-[var(--yh-text-primary)]">
