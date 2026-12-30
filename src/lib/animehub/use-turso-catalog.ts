@@ -76,8 +76,8 @@ export type CatalogListStatus =
   | "idle"
   | "error";
 
-const CATALOG_POLL_MS = 60_000;
-const DETAIL_POLL_MS = 60_000;
+const CATALOG_POLL_MS = 0;
+const DETAIL_POLL_MS = 0;
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "no-store" });

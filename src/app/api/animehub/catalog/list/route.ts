@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { snapshotListPage } from "@/lib/animehub/snapshot";
 import {
   tursoListCatalog,
   tursoListCatalogPage,
@@ -41,6 +42,18 @@ export async function GET(request: NextRequest) {
     const year = parsePositiveInt(yearParam);
 
     if (pageParam || url.searchParams.has("sort") || year) {
+      const fromSnapshot = await snapshotListPage({
+        publicationStatus: statusParam as "PLAYABLE" | "COMING_SOON",
+        page: parsePositiveInt(pageParam) ?? 1,
+        pageSize,
+        sort,
+        year: year ?? null,
+      });
+      if (fromSnapshot) {
+        return NextResponse.json(fromSnapshot, {
+          headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+        });
+      }
       const result = await tursoListCatalogPage({
         publicationStatus: statusParam as "PLAYABLE" | "COMING_SOON",
         page: parsePositiveInt(pageParam) ?? 1,
@@ -49,7 +62,7 @@ export async function GET(request: NextRequest) {
         year: year ?? null,
       });
       return NextResponse.json(result, {
-        headers: { "Cache-Control": "no-store" },
+        headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
       });
     }
 

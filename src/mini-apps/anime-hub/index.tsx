@@ -87,7 +87,7 @@ function currentYear(): number {
 }
 
 function parseYearParam(value: string | null): number | null {
-  if (!value) return currentYear();
+  if (!value) return null;
   if (value === "all") return null;
   const year = Number.parseInt(value, 10);
   return Number.isFinite(year) && year > 1900 ? year : currentYear();

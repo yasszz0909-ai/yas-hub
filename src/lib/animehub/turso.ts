@@ -482,6 +482,44 @@ export async function tursoGetAnimeDetail(slug: string): Promise<TursoCatalogDet
   };
 }
 
+/**
+ * Lengkapi daftar episode dengan metadata stream (tanpa URL media).
+ * Dipakai route detail setelah data anime/episode diambil dari snapshot.
+ */
+export async function tursoAttachStreams(episodes: TursoEpisode[]): Promise<void> {
+  if (episodes.length === 0) return;
+  const client = getClient();
+  for (let index = 0; index < episodes.length; index += 400) {
+    const batch = episodes.slice(index, index + 400);
+    const placeholders = batch.map(() => "?").join(",");
+    const streamResult = await client.execute({
+      sql: `SELECT s.id, s.episode_id, s.quality, s.playback_mode, s.embed_url, s.stale_at
+            FROM (
+              SELECT id, episode_id, quality, playback_mode, embed_url, stale_at,
+                     ROW_NUMBER() OVER (PARTITION BY episode_id ORDER BY verified_at DESC, id DESC) AS rn
+              FROM streams
+              WHERE episode_id IN (${placeholders})
+            ) s
+            WHERE s.rn <= 10 AND s.stale_at IS NULL
+            ORDER BY s.episode_id, s.rn`,
+      args: batch.map((episode) => episode.id),
+    });
+    const byId = new Map(batch.map((episode) => [episode.id, episode]));
+    for (const row of streamResult.rows) {
+      const episode = byId.get(String(row.episode_id));
+      if (!episode) continue;
+      const mode = String(row.playback_mode ?? "direct") as "direct" | "embed";
+      episode.streams.push({
+        id: String(row.id),
+        quality: String(row.quality),
+        playbackMode: mode,
+        embedUrl:
+          mode === "embed" && row.embed_url ? String(row.embed_url) : undefined,
+      });
+    }
+  }
+}
+
 export async function tursoGetPlaybackStream(args: {
   token: string;
   streamId: string;

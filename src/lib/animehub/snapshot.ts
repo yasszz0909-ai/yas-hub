@@ -1,0 +1,278 @@
+/**
+ * Snapshot katalog AnimeHub.
+ *
+ * Snapshot diekspor oleh AnimeData (workflow 6 jam sekali) ke branch `snapshot`
+ * di repo AnimeData. Yas-Hub membaca file statis tersebut (di-cache CDN/GitHub
+ * raw + memori proses) sehingga pengunjung tidak membaca Turso untuk katalog,
+ * detail, pencarian, filter, sort, atau paginasi.
+ */
+import type {
+  CatalogSort,
+  TursoCatalogAnime,
+  TursoCatalogPage,
+  TursoEpisode,
+} from "./turso";
+
+const DEFAULT_SNAPSHOT_BASE_URL =
+  "https://raw.githubusercontent.com/yasszz0909-ai/AnimeData/snapshot";
+const SNAPSHOT_REVALIDATE_SECONDS = 300;
+const MEMORY_TTL_MS = 5 * 60 * 1000;
+
+export interface SnapshotManifest {
+  version: number;
+  generatedAt: string;
+  chunkCount: number;
+  animeCount: number;
+  episodeCount: number;
+  catalogFiles: string[];
+  episodeFiles: string[];
+}
+
+export interface SnapshotDetail {
+  anime: TursoCatalogAnime;
+  episodes: TursoEpisode[];
+  version: number;
+}
+
+type SnapshotEpisode = Omit<TursoEpisode, "streams">;
+
+function baseUrl(): string {
+  const configured = process.env.ANIMEHUB_SNAPSHOT_BASE_URL?.trim();
+  return (configured || DEFAULT_SNAPSHOT_BASE_URL).replace(/\/+$/, "");
+}
+
+/** Hash stabil; harus sama dengan bucketOf() di scripts/export-snapshot.ts. */
+export function snapshotBucketOf(slug: string, chunkCount: number): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < slug.length; i += 1) {
+    hash ^= slug.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash % chunkCount;
+}
+
+const memoryCache = new Map<string, { at: number; value: unknown }>();
+
+async function fetchSnapshotFile<T>(name: string): Promise<T> {
+  const cached = memoryCache.get(name);
+  if (cached && Date.now() - cached.at < MEMORY_TTL_MS) {
+    return cached.value as T;
+  }
+  const response = await fetch(`${baseUrl()}/${name}`, {
+    next: { revalidate: SNAPSHOT_REVALIDATE_SECONDS },
+  });
+  if (!response.ok) {
+    throw new Error(`Snapshot ${name} gagal dimuat (${response.status})`);
+  }
+  const value = (await response.json()) as T;
+  memoryCache.set(name, { at: Date.now(), value });
+  return value;
+}
+
+let manifestPromise: { at: number; value: Promise<SnapshotManifest> } | null = null;
+
+export function loadSnapshotManifest(): Promise<SnapshotManifest> {
+  if (manifestPromise && Date.now() - manifestPromise.at < MEMORY_TTL_MS) {
+    return manifestPromise.value;
+  }
+  const value = fetchSnapshotFile<SnapshotManifest>("manifest.json").catch((error) => {
+    manifestPromise = null;
+    throw error;
+  });
+  manifestPromise = { at: Date.now(), value };
+  return value;
+}
+
+let catalogPromise: { at: number; value: Promise<{ items: TursoCatalogAnime[]; version: number }> } | null =
+  null;
+
+export async function loadSnapshotCatalog(): Promise<{
+  items: TursoCatalogAnime[];
+  version: number;
+}> {
+  if (catalogPromise && Date.now() - catalogPromise.at < MEMORY_TTL_MS) {
+    return catalogPromise.value;
+  }
+  const value = (async () => {
+    const manifest = await loadSnapshotManifest();
+    const chunks = await Promise.all(
+      manifest.catalogFiles.map((file) => fetchSnapshotFile<TursoCatalogAnime[]>(file)),
+    );
+    return { items: chunks.flat(), version: manifest.version };
+  })().catch((error) => {
+    catalogPromise = null;
+    throw error;
+  });
+  catalogPromise = { at: Date.now(), value };
+  return value;
+}
+
+export async function loadSnapshotEpisodes(slug: string): Promise<SnapshotEpisode[]> {
+  const manifest = await loadSnapshotManifest();
+  const bucket = snapshotBucketOf(slug, manifest.episodeFiles.length || 8);
+  const file = manifest.episodeFiles[bucket];
+  if (!file) return [];
+  const map = await fetchSnapshotFile<Record<string, SnapshotEpisode[]>>(file);
+  return map[slug] ?? [];
+}
+
+function compareAnime(sort: CatalogSort | "relevance", tokens: string[]): (a: TursoCatalogAnime, b: TursoCatalogAnime) => number {
+  if (sort === "newest") {
+    return (a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id);
+  }
+  if (sort === "title") {
+    return (a, b) => a.title.localeCompare(b.title, "id", { sensitivity: "base" }) || a.id.localeCompare(b.id);
+  }
+  if (sort === "relevance") {
+    const score = (item: TursoCatalogAnime) => {
+      const title = item.title.toLowerCase();
+      const titleAlt = (item.titleAlt ?? "").toLowerCase();
+      let value = 0;
+      for (const token of tokens) {
+        if (title.startsWith(token)) value += 4;
+        else if (title.includes(token)) value += 2;
+        if (titleAlt.startsWith(token) || titleAlt.includes(token)) value += 1;
+      }
+      return value;
+    };
+    return (a, b) =>
+      score(b) - score(a) ||
+      b.viewCount - a.viewCount ||
+      b.updatedAt - a.updatedAt ||
+      a.id.localeCompare(b.id);
+  }
+  return (a, b) =>
+    b.viewCount - a.viewCount || b.updatedAt - a.updatedAt || a.id.localeCompare(b.id);
+}
+
+interface SnapshotQuery {
+  publicationStatus?: "PLAYABLE" | "COMING_SOON";
+  page?: number;
+  pageSize?: number;
+  sort?: CatalogSort | "relevance";
+  year?: number | null;
+  type?: string | null;
+  genre?: string | null;
+  text?: string;
+}
+
+function querySnapshot(
+  items: TursoCatalogAnime[],
+  version: number,
+  args: SnapshotQuery,
+): TursoCatalogPage {
+  const status = args.publicationStatus ?? "PLAYABLE";
+  const pageSize = Math.min(Math.max(args.pageSize ?? 50, 1), 50);
+  const tokens = (args.text ?? "")
+    .toLowerCase()
+    .match(/[\p{L}\p{N}]+/gu) ?? [];
+
+  let filtered = items.filter(
+    (item) =>
+      item.publicationStatus === status &&
+      (!args.year || item.year === args.year) &&
+      (!args.type || (item.type ?? "") === args.type) &&
+      (!args.genre || item.genres.some((g) => g.toLowerCase() === args.genre!.toLowerCase())),
+  );
+
+  if (tokens.length > 0) {
+    filtered = filtered.filter((item) => {
+      const haystack = `${item.title} ${item.titleAlt ?? ""}`.toLowerCase();
+      return tokens.every((token) => haystack.includes(token));
+    });
+  }
+
+  if (args.text && tokens.length === 0) filtered = [];
+
+  const sorted = [...filtered].sort(compareAnime(args.sort ?? "popular", tokens));
+  const total = sorted.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(Math.floor(args.page ?? 1), 1), totalPages);
+  const start = (page - 1) * pageSize;
+
+  return {
+    items: sorted.slice(start, start + pageSize),
+    total,
+    page,
+    pageSize,
+    totalPages,
+    version,
+  };
+}
+
+/** Katalog per halaman dari snapshot; mengembalikan null bila snapshot tak tersedia. */
+export async function snapshotListPage(args: {
+  publicationStatus?: "PLAYABLE" | "COMING_SOON";
+  page?: number;
+  pageSize?: number;
+  sort?: CatalogSort;
+  year?: number | null;
+  type?: string | null;
+  genre?: string | null;
+}): Promise<TursoCatalogPage | null> {
+  try {
+    const { items, version } = await loadSnapshotCatalog();
+    return querySnapshot(items, version, { ...args, sort: args.sort ?? "popular" });
+  } catch {
+    return null;
+  }
+}
+
+export async function snapshotSearchPage(args: {
+  text: string;
+  publicationStatus?: "PLAYABLE" | "COMING_SOON";
+  page?: number;
+  pageSize?: number;
+  sort?: CatalogSort | "relevance";
+  year?: number | null;
+  type?: string | null;
+  genre?: string | null;
+}): Promise<TursoCatalogPage | null> {
+  try {
+    const { items, version } = await loadSnapshotCatalog();
+    return querySnapshot(items, version, args);
+  } catch {
+    return null;
+  }
+}
+
+export async function snapshotDetail(slug: string): Promise<SnapshotDetail | null> {
+  try {
+    const [{ items, version }, episodes] = await Promise.all([
+      loadSnapshotCatalog(),
+      loadSnapshotEpisodes(slug),
+    ]);
+    const anime = items.find((item) => item.slug === slug);
+    if (!anime || anime.publicationStatus === "HIDDEN") return null;
+    return {
+      anime,
+      episodes: [...episodes]
+        .sort((a, b) => {
+          if (a.number === undefined && b.number === undefined) {
+            return a.episodeKey.localeCompare(b.episodeKey);
+          }
+          if (a.number === undefined) return 1;
+          if (b.number === undefined) return -1;
+          return a.number - b.number;
+        })
+        .map((episode) => ({ ...episode, streams: [] })),
+      version,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Daftar tahun yang tersedia di snapshot (untuk filter tahun). */
+export async function snapshotYears(publicationStatus: "PLAYABLE" | "COMING_SOON"): Promise<number[]> {
+  try {
+    const { items } = await loadSnapshotCatalog();
+    const years = new Set<number>();
+    for (const item of items) {
+      if (item.publicationStatus === publicationStatus && item.year) years.add(item.year);
+    }
+    return [...years].sort((a, b) => b - a);
+  } catch {
+    return [];
+  }
+}

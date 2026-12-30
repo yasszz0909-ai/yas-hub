@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { snapshotSearchPage } from "@/lib/animehub/snapshot";
 import { tursoSearchCatalog, type CatalogSort } from "@/lib/animehub/turso";
 
 export const dynamic = "force-dynamic";
@@ -36,21 +37,29 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const result = await tursoSearchCatalog({
+    const sort =
+      SORTS.includes(sortParam as "relevance" | CatalogSort)
+        ? (sortParam as "relevance" | CatalogSort)
+        : "relevance";
+    const query = {
       text: q,
-      publicationStatus: statusParam === "COMING_SOON" ? "COMING_SOON" : "PLAYABLE",
+      publicationStatus:
+        statusParam === "COMING_SOON"
+          ? ("COMING_SOON" as const)
+          : ("PLAYABLE" as const),
       page: parsePositiveInt(url.searchParams.get("page")) ?? 1,
       pageSize: parsePositiveInt(url.searchParams.get("pageSize")) ?? 24,
-      sort: SORTS.includes(sortParam as "relevance" | CatalogSort)
-        ? (sortParam as "relevance" | CatalogSort)
-        : "relevance",
+      sort,
       year: parsePositiveInt(url.searchParams.get("year")) ?? null,
       genre: url.searchParams.get("genre"),
       type: url.searchParams.get("type"),
-    });
+    };
+
+    const fromSnapshot = await snapshotSearchPage(query);
+    const result = fromSnapshot ?? (await tursoSearchCatalog(query));
 
     return NextResponse.json(result, {
-      headers: { "Cache-Control": "no-store" },
+      headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
     });
   } catch (error) {
     console.error("Error searching catalog:", error);
