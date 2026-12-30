@@ -12,6 +12,7 @@ interface Announcement {
   title: string;
   content: string;
   content_format?: string | null;
+  category?: string | null;
   severity: "info" | "warning" | "success" | "critical";
   cta_label?: string | null;
   cta_url?: string | null;
@@ -121,6 +122,14 @@ export default function AnnouncementBanner() {
                     className="ml-2 mt-1 inline-block rounded-full bg-[var(--yh-btn-primary-bg)] px-3 py-1 text-xs font-semibold text-[var(--yh-btn-primary-fg)]"
                   >
                     {item.cta_label || "Buka"}
+                  </Link>
+                ) : null}
+                {item.category === "update" ? (
+                  <Link
+                    href="/changelog"
+                    className="ml-2 mt-1 inline-block text-xs font-semibold underline underline-offset-2 opacity-80 hover:opacity-100"
+                  >
+                    Changelog
                   </Link>
                 ) : null}
               </div>

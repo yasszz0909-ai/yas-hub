@@ -1,0 +1,51 @@
+name: Changelog draft
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: changelog-draft
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  draft:
+    name: Generate changelog draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate draft from commits
+        run: npx tsx scripts/changelog-draft.ts --write
+
+      - name: Create or update draft PR
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: chore/changelog-draft
+          title: "chore: changelog draft"
+          commit-message: "chore(changelog): update draft from commits"
+          body: |
+            Draft changelog dibuat otomatis dari commit sejak tag terakhir.
+
+            Salin entri yang relevan ke `/admin/changelog`, lalu terbitkan.
+          add-paths: |
+            .changelog-draft.md
+          delete-branch: true

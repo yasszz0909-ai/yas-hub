@@ -163,6 +163,14 @@ function PengumumanContent() {
                     {item.cta_label || "Buka"}
                   </Link>
                 ) : null}
+                {item.category === "update" ? (
+                  <Link
+                    href="/changelog"
+                    className="ml-2 mt-2 inline-block text-xs font-semibold text-[var(--yh-accent-text)] underline underline-offset-2"
+                  >
+                    Lihat changelog
+                  </Link>
+                ) : null}
               </article>
             ))}
           </div>
