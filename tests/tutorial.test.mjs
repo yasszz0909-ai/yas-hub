@@ -55,3 +55,12 @@ test("tombol panduan terpasang di halaman mini app, bukan tur lama", () => {
   const shell = read("src/components/dashboard/DashboardClientShell.tsx");
   assert.doesNotMatch(shell, /WelcomeTour/);
 });
+
+test("Pengaturan bisa memutar ulang tur pengenalan dan tur mini app", () => {
+  const page = read("src/app/pengaturan/page.tsx");
+  assert.match(page, /TourReplayButton/);
+  assert.match(page, /TourList/);
+  const list = read("src/components/tutorial/TourList.tsx");
+  assert.match(list, /useTutorial/);
+  assert.match(list, /start\(tour\.id\)/);
+});

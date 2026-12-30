@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import LanguageSwitcher from "@/components/Common/LanguageSwitcher"
 import ThemePreference from "@/components/settings/ThemePreference"
 import TourReplayButton from "@/components/tutorial/TourReplayButton"
+import TourList from "@/components/tutorial/TourList"
 
 export const metadata: Metadata = {
   title: "Pengaturan",
@@ -39,6 +40,7 @@ export default function PengaturanPage() {
             Tutorial
           </h2>
           <TourReplayButton />
+          <TourList />
         </section>
 
         <div className="mb-6">
