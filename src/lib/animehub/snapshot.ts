@@ -200,8 +200,10 @@ function orderRandom(items: TursoCatalogAnime[], now = Date.now()): TursoCatalog
   ];
 }
 
+export type SnapshotStatus = "PLAYABLE" | "COMING_SOON" | "ALL";
+
 interface SnapshotQuery {
-  publicationStatus?: "PLAYABLE" | "COMING_SOON";
+  publicationStatus?: SnapshotStatus;
   page?: number;
   pageSize?: number;
   sort?: CatalogSort | "relevance";
@@ -224,7 +226,7 @@ function querySnapshot(
 
   let filtered = items.filter(
     (item) =>
-      item.publicationStatus === status &&
+      (status === "ALL" ? item.publicationStatus !== "HIDDEN" : item.publicationStatus === status) &&
       (!args.year || item.year === args.year) &&
       (!args.type || (item.type ?? "") === args.type) &&
       (!args.genre || item.genres.some((g) => g.toLowerCase() === args.genre!.toLowerCase())),
@@ -261,7 +263,7 @@ function querySnapshot(
 
 /** Katalog per halaman dari snapshot; mengembalikan null bila snapshot tak tersedia. */
 export async function snapshotListPage(args: {
-  publicationStatus?: "PLAYABLE" | "COMING_SOON";
+  publicationStatus?: SnapshotStatus;
   page?: number;
   pageSize?: number;
   sort?: CatalogSort;
@@ -279,7 +281,7 @@ export async function snapshotListPage(args: {
 
 export async function snapshotSearchPage(args: {
   text: string;
-  publicationStatus?: "PLAYABLE" | "COMING_SOON";
+  publicationStatus?: SnapshotStatus;
   page?: number;
   pageSize?: number;
   sort?: CatalogSort | "relevance";

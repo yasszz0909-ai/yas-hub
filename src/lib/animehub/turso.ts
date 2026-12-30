@@ -203,7 +203,7 @@ function catalogOrderBy(sort: CatalogSort): string {
 }
 
 export async function tursoListCatalogPage(args: {
-  publicationStatus?: "PLAYABLE" | "COMING_SOON";
+  publicationStatus?: "PLAYABLE" | "COMING_SOON" | "ALL";
   page?: number;
   pageSize?: number;
   sort?: CatalogSort;
@@ -214,8 +214,11 @@ export async function tursoListCatalogPage(args: {
   const sort: CatalogSort = args.sort ?? "popular";
   const client = getClient();
 
-  const conditions = ["publication_status = ?"];
-  const sqlArgs: (string | number)[] = [status];
+  const conditions =
+    status === "ALL"
+      ? ["publication_status IN ('PLAYABLE','COMING_SOON')"]
+      : ["publication_status = ?"];
+  const sqlArgs: (string | number)[] = status === "ALL" ? [] : [status];
   if (args.year) {
     conditions.push("year = ?");
     sqlArgs.push(args.year);
@@ -320,7 +323,7 @@ export async function tursoListCatalog(args: {
 
 export async function tursoSearchCatalog(args: {
   text: string;
-  publicationStatus?: "PLAYABLE" | "COMING_SOON";
+  publicationStatus?: "PLAYABLE" | "COMING_SOON" | "ALL";
   page?: number;
   pageSize?: number;
   sort?: "relevance" | CatalogSort;
@@ -352,8 +355,14 @@ export async function tursoSearchCatalog(args: {
     })
     .join(" AND ");
 
-  const conditions = ["anime_fts MATCH ?", "a.publication_status = ?"];
-  const sqlArgs: (string | number)[] = [ftsQuery, status];
+  const conditions = ["anime_fts MATCH ?"];
+  const sqlArgs: (string | number)[] = [ftsQuery];
+  if (status === "ALL") {
+    conditions.push("a.publication_status IN ('PLAYABLE','COMING_SOON')");
+  } else {
+    conditions.push("a.publication_status = ?");
+    sqlArgs.push(status);
+  }
   if (args.year) {
     conditions.push("a.year = ?");
     sqlArgs.push(args.year);

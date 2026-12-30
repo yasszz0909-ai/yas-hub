@@ -68,7 +68,7 @@ export interface AnimeDetail {
   version: number;
 }
 
-export type CatalogTab = "PLAYABLE" | "COMING_SOON";
+export type CatalogTab = "ALL" | "PLAYABLE" | "COMING_SOON";
 
 export type CatalogListStatus =
   | "loading-first"

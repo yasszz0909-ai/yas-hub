@@ -21,7 +21,7 @@ function parsePositiveInt(value: string | null): number | undefined {
 export async function GET(request: NextRequest) {
   try {
     const url = new URL(request.url);
-    const statusParam = url.searchParams.get("status") || "PLAYABLE";
+    const statusParam = url.searchParams.get("status") || "ALL";
     const cursorParam = url.searchParams.get("cursor");
     const pageSizeParam = url.searchParams.get("pageSize");
     const pageParam = url.searchParams.get("page");
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     const genreParam = url.searchParams.get("genre");
     const typeParam = url.searchParams.get("type");
 
-    if (!["PLAYABLE", "COMING_SOON"].includes(statusParam)) {
+    if (!["ALL", "PLAYABLE", "COMING_SOON"].includes(statusParam)) {
       return NextResponse.json(
         { error: "Status tidak valid" },
         { status: 400 }
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 
     if (pageParam || url.searchParams.has("sort") || year || genre || type) {
       const fromSnapshot = await snapshotListPage({
-        publicationStatus: statusParam as "PLAYABLE" | "COMING_SOON",
+        publicationStatus: statusParam as "ALL" | "PLAYABLE" | "COMING_SOON",
         page: parsePositiveInt(pageParam) ?? 1,
         pageSize,
         sort,
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
         });
       }
       const result = await tursoListCatalogPage({
-        publicationStatus: statusParam as "PLAYABLE" | "COMING_SOON",
+        publicationStatus: statusParam as "ALL" | "PLAYABLE" | "COMING_SOON",
         page: parsePositiveInt(pageParam) ?? 1,
         pageSize,
         sort,
@@ -73,7 +73,9 @@ export async function GET(request: NextRequest) {
     }
 
     const result = await tursoListCatalog({
-      publicationStatus: statusParam as "PLAYABLE" | "COMING_SOON",
+      publicationStatus: (statusParam === "ALL" ? "PLAYABLE" : statusParam) as
+        | "PLAYABLE"
+        | "COMING_SOON",
       cursor: cursorParam,
       pageSize,
     });

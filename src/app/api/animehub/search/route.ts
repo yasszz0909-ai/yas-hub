@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   try {
     const url = new URL(request.url);
     const q = url.searchParams.get("q") || "";
-    const statusParam = url.searchParams.get("status") || "PLAYABLE";
+    const statusParam = url.searchParams.get("status") || "ALL";
     const sortParam = url.searchParams.get("sort");
 
     if (q.trim().length === 0) {
@@ -46,7 +46,9 @@ export async function GET(request: NextRequest) {
       publicationStatus:
         statusParam === "COMING_SOON"
           ? ("COMING_SOON" as const)
-          : ("PLAYABLE" as const),
+          : statusParam === "PLAYABLE"
+            ? ("PLAYABLE" as const)
+            : ("ALL" as const),
       page: parsePositiveInt(url.searchParams.get("page")) ?? 1,
       pageSize: parsePositiveInt(url.searchParams.get("pageSize")) ?? 24,
       sort,

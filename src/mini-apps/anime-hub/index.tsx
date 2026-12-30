@@ -31,6 +31,7 @@ import {
 } from "@/lib/animehub/use-turso-catalog";
 
 const TABS: { value: CatalogTab; label: string }[] = [
+  { value: "ALL", label: "Semua" },
   { value: "PLAYABLE", label: "Siap Ditonton" },
   { value: "COMING_SOON", label: "Segera Tayang" },
 ];
@@ -372,9 +373,6 @@ function SearchResults({
     genre,
   });
 
-  const yearList = Array.from({ length: 6 }, (_, index) => currentYear() - index);
-  if (year && !yearList.includes(year)) yearList.push(year);
-
   if (loading) {
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -443,21 +441,6 @@ function SearchResults({
                 {option}
               </option>
             ))}
-          </select>
-          <select
-            aria-label="Filter tahun"
-            value={year ? String(year) : "all"}
-            onChange={(event) =>
-              onFilterChange({ year: event.target.value })
-            }
-            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
-          >
-            {yearList.map((value) => (
-              <option key={value} value={String(value)}>
-                Tahun {value}
-              </option>
-            ))}
-            <option value="all">Semua tahun</option>
           </select>
         </div>
       </div>
@@ -532,19 +515,14 @@ function CatalogPage({
     return (
       <StatePanel
         title="Belum ada anime untuk ditampilkan"
-        message="Coba ganti tahun atau urutan, atau tunggu collector menambahkan judul baru."
+        message="Coba ganti filter atau tunggu collector menambahkan judul baru."
       />
     );
   }
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-[var(--yh-text-muted)]">
-          {total} judul · Halaman {currentPage} dari {totalPages}
-        </p>
-        <Pagination page={currentPage} totalPages={totalPages} onPage={onPageChange} />
-      </div>
+      <Pagination page={currentPage} totalPages={totalPages} onPage={onPageChange} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {items.map((anime) => (
           <CatalogCard key={anime.id} anime={anime} onSelect={() => onSelect(anime.slug)} />
@@ -968,8 +946,9 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
+  const tabParam = searchParams.get("tab");
   const tab: CatalogTab =
-    searchParams.get("tab") === "COMING_SOON" ? "COMING_SOON" : "PLAYABLE";
+    tabParam === "COMING_SOON" ? "COMING_SOON" : tabParam === "PLAYABLE" ? "PLAYABLE" : "ALL";
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
   const year = parseYearParam(searchParams.get("year"));
   const typeFilter = searchParams.get("type");
@@ -1078,17 +1057,6 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
     );
   }
 
-  const yearOptions = (() => {
-    const base = currentYear();
-    const years = Array.from({ length: 6 }, (_, index) => base - index);
-    if (year && !years.includes(year)) years.push(year);
-    years.sort((a, b) => b - a);
-    return [
-      ...years.map((value) => ({ value: String(value), label: String(value) })),
-      { value: "all", label: "Semua tahun" },
-    ];
-  })();
-
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <section className="relative overflow-hidden rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] sm:p-8">
@@ -1179,7 +1147,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
               type="button"
               onClick={() =>
                 setParams({
-                  tab: item.value === "PLAYABLE" ? null : item.value,
+                  tab: item.value === "ALL" ? null : item.value,
                   page: null,
                 })
               }
@@ -1194,28 +1162,10 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
             </button>
           ))}
         </div>
-        <p className="text-xs text-[var(--yh-text-muted)]">Diperbarui otomatis dari collector</p>
       </div>
 
       {!q ? (
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Filter tahun"
-            value={year ? String(year) : "all"}
-            onChange={(event) =>
-              setParams({
-                year: event.target.value === "all" ? null : event.target.value,
-                page: null,
-              })
-            }
-            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
-          >
-            {yearOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.value === "all" ? option.label : `Tahun ${option.label}`}
-              </option>
-            ))}
-          </select>
           <select
             aria-label="Filter genre"
             value={genreFilter ?? ""}
@@ -1246,9 +1196,6 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
               </option>
             ))}
           </select>
-          <span className="text-xs text-[var(--yh-text-muted)]">
-            Acak: judul rilis tahun {currentYear()} tampil lebih dulu di halaman awal
-          </span>
         </div>
       ) : null}
 
