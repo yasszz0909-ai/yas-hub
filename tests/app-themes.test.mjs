@@ -51,3 +51,14 @@ test("background bergerak hanya pakai transform/opacity dan menghormati reduce m
   assert.match(component, /visibilitychange/);
   assert.match(component, /aria-hidden="true"/);
 });
+
+test("aset background anime tersedia dan berlisensi bebas", () => {
+  for (const file of ["main.webp", "hero.webp", "corner.webp"]) {
+    const full = path.join(process.cwd(), "public/backgrounds/anime", file);
+    assert.ok(fs.existsSync(full), `aset ${file} tidak ada`);
+    assert.ok(fs.statSync(full).size > 5000, `aset ${file} terlalu kecil`);
+  }
+  const credits = read("public/backgrounds/anime/CREDITS.md");
+  assert.match(credits, /CC0 1\.0/);
+  assert.match(credits, /rawpixel\.com/);
+});

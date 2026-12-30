@@ -1231,6 +1231,31 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
       <section className="relative overflow-hidden rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[var(--yh-accent-soft)] blur-3xl" />
         <div className="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-fuchsia-500/10 blur-3xl" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 sm:block"
+        >
+          <Image
+            src="/backgrounds/anime/hero.webp"
+            alt=""
+            fill
+            sizes="(min-width: 640px) 50vw, 0px"
+            className="object-cover object-center opacity-40"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[var(--yh-bg-card)] via-[var(--yh-bg-card)]/70 to-transparent" />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-6 -top-6 hidden h-28 w-28 rotate-6 overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] shadow-lg sm:block"
+        >
+          <Image
+            src="/backgrounds/anime/corner.webp"
+            alt=""
+            fill
+            sizes="112px"
+            className="object-cover opacity-85"
+          />
+        </div>
         <div className="relative">
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--yh-text-secondary)]">
             <Sparkles className="h-3.5 w-3.5 text-[var(--yh-accent-text)]" aria-hidden="true" />
