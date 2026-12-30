@@ -24,7 +24,6 @@ import {
   useCatalogSearch,
   type AnimeDetail as AnimeDetailData,
   type CatalogItem,
-  type CatalogSearchSort,
   type CatalogSort,
   type CatalogTab,
   type Episode,
@@ -38,18 +37,6 @@ const TABS: { value: CatalogTab; label: string }[] = [
 
 const PAGE_SIZE = 50;
 const LIST_STATE_KEY = "animehub:list-state";
-
-const SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
-  { value: "random", label: "Acak" },
-  { value: "newest", label: "Terbaru" },
-  { value: "title", label: "A–Z" },
-];
-
-const SEARCH_SORT_OPTIONS: { value: CatalogSearchSort; label: string }[] = [
-  { value: "relevance", label: "Paling Relevan" },
-  { value: "newest", label: "Terbaru" },
-  { value: "title", label: "A–Z" },
-];
 
 const TYPE_OPTIONS: string[] = ["TV", "Movie", "BD", "ONA", "OVA", "Special", "Music", "TV Special", "PV"];
 
@@ -277,33 +264,6 @@ function CatalogCard({
   );
 }
 
-function SortSelect<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(event) => onChange(event.target.value as T)}
-      className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
-    >
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 function Pagination({
   page,
   totalPages,
@@ -376,11 +336,9 @@ function SearchResults({
   text,
   tab,
   page,
-  sort,
   year,
   type,
   genre,
-  onSortChange,
   onPageChange,
   onFilterChange,
   onSelect,
@@ -388,11 +346,9 @@ function SearchResults({
   text: string;
   tab: CatalogTab;
   page: number;
-  sort: CatalogSearchSort;
   year: number | null;
   type: string | null;
   genre: string | null;
-  onSortChange: (sort: CatalogSearchSort) => void;
   onPageChange: (page: number) => void;
   onFilterChange: (filters: { year?: string | null; type?: string | null; genre?: string | null }) => void;
   onSelect: (slug: string) => void;
@@ -410,7 +366,7 @@ function SearchResults({
     tab,
     page,
     pageSize: PAGE_SIZE,
-    sort,
+    sort: "relevance",
     year,
     type,
     genre,
@@ -503,12 +459,6 @@ function SearchResults({
             ))}
             <option value="all">Semua tahun</option>
           </select>
-          <SortSelect
-            label="Urutkan hasil pencarian"
-            value={sort}
-            options={SEARCH_SORT_OPTIONS}
-            onChange={onSortChange}
-          />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -1021,11 +971,6 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
   const tab: CatalogTab =
     searchParams.get("tab") === "COMING_SOON" ? "COMING_SOON" : "PLAYABLE";
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
-  const sortParam = searchParams.get("sort");
-  const listSort: CatalogSort =
-    sortParam === "newest" || sortParam === "title" ? sortParam : "random";
-  const searchSort: CatalogSearchSort =
-    sortParam === "newest" || sortParam === "title" ? sortParam : "relevance";
   const year = parseYearParam(searchParams.get("year"));
   const typeFilter = searchParams.get("type");
   const genreFilter = searchParams.get("genre");
@@ -1254,14 +1199,6 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
 
       {!q ? (
         <div className="flex flex-wrap items-center gap-2">
-          <SortSelect
-            label="Urutkan katalog"
-            value={listSort}
-            options={SORT_OPTIONS}
-            onChange={(value) =>
-              setParams({ sort: value === "random" ? null : value, page: null })
-            }
-          />
           <select
             aria-label="Filter tahun"
             value={year ? String(year) : "all"}
@@ -1320,26 +1257,16 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
           text={q}
           tab={tab}
           page={page}
-          sort={searchSort}
           year={year}
           type={typeFilter}
           genre={genreFilter}
-          onSortChange={(value) =>
-            setParams({ sort: value === "relevance" ? null : value, page: null })
-          }
           onPageChange={changePage}
           onFilterChange={(filters) => {
             const updates: Record<string, string | null> = { page: null };
             if (filters.type !== undefined) updates.type = filters.type;
             if (filters.genre !== undefined) updates.genre = filters.genre;
             if (filters.year !== undefined) {
-              updates.year =
-                filters.year === "all"
-                  ? "all"
-                  : filters.year === null ||
-                      filters.year === String(currentYear())
-                    ? null
-                    : filters.year;
+              updates.year = filters.year === "all" ? null : filters.year;
             }
             setParams(updates);
           }}
@@ -1349,7 +1276,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
         <CatalogPage
           tab={tab}
           page={page}
-          sort={listSort}
+          sort="random"
           year={year}
           type={typeFilter}
           genre={genreFilter}
