@@ -65,6 +65,11 @@ async function ensureTables(sql: any): Promise<void> {
       PRIMARY KEY (announcement_id, user_id)
     );
   `;
+
+  await sql`
+    CREATE INDEX IF NOT EXISTS idx_announcements_active
+    ON announcements (is_published, starts_at, ends_at)
+  `;
 }
 
 export async function GET(request: NextRequest) {

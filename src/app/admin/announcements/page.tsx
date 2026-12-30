@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Megaphone, Pencil, Plus, Trash2, Eye, X } from "lucide-react";
 
@@ -220,14 +221,22 @@ export default function AdminAnnouncementsPage() {
             Kelola pengumuman terbitan, jadwal tayang, tingkat urgensi, dan target pengguna.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)]"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Buat Pengumuman
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/announcements/analytics"
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
+          >
+            Analitik
+          </Link>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)]"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Buat Pengumuman
+          </button>
+        </div>
       </div>
 
       {schemaNotice && (
