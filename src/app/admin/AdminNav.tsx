@@ -9,6 +9,7 @@ const ADMIN_NAV_ITEMS = [
   { href: "/admin/developers", label: "Developers", exact: false },
   { href: "/admin/submissions", label: "Submissions", exact: false },
   { href: "/admin/announcements", label: "Announcements", exact: false },
+  { href: "/admin/changelog", label: "Changelog", exact: false },
   { href: "/admin/users", label: "Users", exact: false },
   { href: "/admin/kesehatan", label: "Kesehatan", exact: false },
   { href: "/admin/monitoring", label: "Monitoring", exact: false },

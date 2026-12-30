@@ -1,13 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Megaphone, X } from "lucide-react";
 
 interface Announcement {
   id: string;
   title: string;
-  body: string;
-  level: "info" | "warning" | "critical";
+  content: string;
+  severity: "info" | "warning" | "success" | "critical";
 }
 
 const DISMISS_KEY = "yh-dismissed-announcements";
@@ -76,11 +77,13 @@ export default function AnnouncementBanner() {
     <div className="space-y-2">
       {visible.map((item) => {
         const tone =
-          item.level === "critical"
+          item.severity === "critical"
             ? "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300"
-            : item.level === "warning"
+            : item.severity === "warning"
               ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-              : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-primary)]";
+              : item.severity === "success"
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-primary)]";
         return (
           <div
             key={item.id}
@@ -90,7 +93,13 @@ export default function AnnouncementBanner() {
               <Megaphone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-semibold">{item.title}</p>
-                <p className="mt-0.5 text-xs opacity-90">{item.body}</p>
+                <p className="mt-0.5 text-xs opacity-90">{item.content}</p>
+                <Link
+                  href={`/pengumuman?id=${item.id}`}
+                  className="mt-1 inline-block text-xs font-semibold underline underline-offset-2 opacity-80 hover:opacity-100"
+                >
+                  Lihat pengumuman
+                </Link>
               </div>
             </div>
             <button

@@ -20,7 +20,36 @@ interface ChangelogEntry {
   title: string;
   description: string | null;
   order_index: number;
+  mini_app_id?: string | null;
   created_at: string;
+}
+
+const ENTRY_CATEGORIES = [
+  "added",
+  "changed",
+  "fixed",
+  "security",
+  "removed",
+  "improvement",
+  "feature",
+  "important",
+] as const;
+
+type EntryCategory = (typeof ENTRY_CATEGORIES)[number];
+
+function normalizeCategory(value: unknown, fallback: EntryCategory = "changed"): EntryCategory {
+  const text = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return (ENTRY_CATEGORIES as readonly string[]).includes(text)
+    ? (text as EntryCategory)
+    : fallback;
+}
+
+function isSemver(value: unknown): value is string {
+  return typeof value === "string" && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value.trim());
+}
+
+function isValidDate(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "" && !Number.isNaN(Date.parse(value));
 }
 
 async function ensureTables(sql: any): Promise<void> {
@@ -54,6 +83,12 @@ async function ensureTables(sql: any): Promise<void> {
       seen_at TIMESTAMPTZ DEFAULT NOW(),
       PRIMARY KEY (user_id, version)
     );
+  `;
+
+  // Kolom tambahan untuk changelog per mini-app (migrasi aman untuk tabel lama).
+  await sql`
+    ALTER TABLE changelog_entries
+    ADD COLUMN IF NOT EXISTS mini_app_id TEXT
   `;
 }
 
@@ -144,9 +179,9 @@ export async function POST(request: NextRequest) {
       entries,
     } = body;
 
-    if (!version || !release_date) {
+    if (!isSemver(version) || !isValidDate(release_date)) {
       return NextResponse.json(
-        { error: "Versi dan tanggal rilis wajib diisi" },
+        { error: "Versi harus semver (mis. 1.2.0) dan tanggal rilis harus valid" },
         { status: 400 }
       );
     }
@@ -162,18 +197,21 @@ export async function POST(request: NextRequest) {
         created_by = EXCLUDED.created_by
     `;
 
-    // Insert entries
+    // Insert entries (hapus dulu supaya update versi tidak menggandakan entri)
     if (entries && Array.isArray(entries)) {
+      await sql`DELETE FROM changelog_entries WHERE version = ${version}`;
       for (const entry of entries) {
+        if (!entry || typeof entry.title !== "string" || entry.title.trim() === "") continue;
         await sql`
-          INSERT INTO changelog_entries (id, version, category, title, description, order_index, created_at)
+          INSERT INTO changelog_entries (id, version, category, title, description, order_index, mini_app_id, created_at)
           VALUES (
             ${entry.id || crypto.randomUUID()},
             ${version},
-            ${entry.category || "improvement"},
-            ${entry.title},
+            ${normalizeCategory(entry.category)},
+            ${entry.title.trim()},
             ${entry.description || null},
-            ${entry.order_index || 0},
+            ${Number(entry.order_index) || 0},
+            ${entry.miniAppId || entry.mini_app_id || null},
             NOW()
           )
         `;
@@ -200,6 +238,7 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const sql = getNeonSql();
+    await ensureTables(sql);
     const { searchParams } = new URL(request.url);
     const version = searchParams.get("version");
 
@@ -226,6 +265,30 @@ export async function PATCH(request: NextRequest) {
       await Promise.all(updatePromises);
     }
 
+    if (Array.isArray(body.entries)) {
+      await sql`DELETE FROM changelog_entries WHERE version = ${version}`;
+      for (const raw of body.entries as Record<string, unknown>[]) {
+        if (!raw || typeof raw.title !== "string" || raw.title.trim() === "") continue;
+        await sql`
+          INSERT INTO changelog_entries (id, version, category, title, description, order_index, mini_app_id, created_at)
+          VALUES (
+            ${crypto.randomUUID()},
+            ${version},
+            ${normalizeCategory(raw.category)},
+            ${raw.title.trim()},
+            ${typeof raw.description === "string" && raw.description.trim() ? raw.description.trim() : null},
+            ${Number(raw.order_index) || 0},
+            ${typeof raw.miniAppId === "string" && raw.miniAppId.trim()
+              ? raw.miniAppId.trim()
+              : typeof raw.mini_app_id === "string" && raw.mini_app_id.trim()
+                ? raw.mini_app_id.trim()
+                : null},
+            NOW()
+          )
+        `;
+      }
+    }
+
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: "Gagal update changelog" }, { status: 500 });
@@ -246,6 +309,7 @@ export async function DELETE(request: NextRequest) {
 
   try {
     const sql = getNeonSql();
+    await ensureTables(sql);
     const { searchParams } = new URL(request.url);
     const version = searchParams.get("version");
 

@@ -1,37 +1,94 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Megaphone } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 interface Announcement {
   id: string;
   title: string;
-  body: string;
-  level: "info" | "warning" | "critical";
-  starts_at: string;
+  content: string;
+  severity: "info" | "warning" | "success" | "critical";
+  category?: string;
+  is_pinned?: boolean;
+  starts_at: string | null;
   ends_at: string | null;
 }
 
-export default function PengumumanPage() {
+const PAGE_SIZE = 10;
+
+const SEVERITY_CLASS: Record<string, string> = {
+  info: "bg-sky-500/15 text-sky-400",
+  warning: "bg-amber-500/15 text-amber-400",
+  success: "bg-emerald-500/15 text-emerald-400",
+  critical: "bg-red-500/15 text-red-400",
+};
+
+const SEVERITY_LABEL: Record<string, string> = {
+  info: "Info",
+  warning: "Peringatan",
+  success: "Sukses",
+  critical: "Penting",
+};
+
+function formatDate(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(date);
+}
+
+function PengumumanContent() {
   const [items, setItems] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const rawPage = Number(searchParams.get("page") ?? "1");
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+  const highlightId = searchParams.get("id");
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      void (async () => {
-        try {
-          const res = await fetch("/api/announcements", { cache: "no-store" });
-          if (res.ok) {
-            const payload = (await res.json()) as { data?: Announcement[] };
-            setItems(payload.data ?? []);
-          }
-        } finally {
-          setLoading(false);
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/announcements", { cache: "no-store" });
+        if (res.ok) {
+          const payload = (await res.json()) as { data?: Announcement[] };
+          if (active) setItems(payload.data ?? []);
         }
-      })();
-    }, 0);
-    return () => window.clearTimeout(t);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const current = Math.min(page, totalPages);
+  const pageItems = useMemo(
+    () => items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE),
+    [items, current],
+  );
+
+  const setParams = (updates: Record<string, string | null>) => {
+    const next = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(updates)) {
+      if (value === null || value === "") next.delete(key);
+      else next.set(key, value);
+    }
+    const query = next.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
+  useEffect(() => {
+    if (!highlightId || loading) return;
+    const target = document.getElementById(`announcement-${highlightId}`);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [highlightId, loading]);
 
   return (
     <section className="min-h-screen pb-24 pt-8 md:pb-32 lg:pt-10">
@@ -45,24 +102,89 @@ export default function PengumumanPage() {
             Informasi terbaru untuk pengguna Yas-Hub.
           </p>
         </header>
+
         {loading ? (
           <p className="text-sm text-[var(--yh-text-secondary)]">Memuat pengumuman...</p>
         ) : items.length === 0 ? (
           <p className="text-sm text-[var(--yh-text-secondary)]">Belum ada pengumuman aktif.</p>
         ) : (
           <div className="space-y-3">
-            {items.map((item) => (
+            {pageItems.map((item) => (
               <article
                 key={item.id}
-                className="rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4"
+                id={`announcement-${item.id}`}
+                className={`rounded-[var(--yh-radius-card)] border bg-[var(--yh-bg-card)] p-4 ${
+                  highlightId === item.id
+                    ? "border-[var(--yh-accent)] ring-2 ring-[var(--yh-accent-soft)]"
+                    : "border-[var(--yh-border-surface)]"
+                }`}
               >
-                <h2 className="text-sm font-semibold text-[var(--yh-text-primary)]">{item.title}</h2>
-                <p className="mt-1 text-xs text-[var(--yh-text-secondary)]">{item.body}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      SEVERITY_CLASS[item.severity] ?? SEVERITY_CLASS.info
+                    }`}
+                  >
+                    {SEVERITY_LABEL[item.severity] ?? "Info"}
+                  </span>
+                  {item.is_pinned ? (
+                    <span className="rounded-full bg-[var(--yh-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--yh-accent-text)]">
+                      Disematkan
+                    </span>
+                  ) : null}
+                  <span className="text-[11px] text-[var(--yh-text-muted)]">
+                    {formatDate(item.starts_at)}
+                  </span>
+                </div>
+                <h2 className="mt-2 text-sm font-semibold text-[var(--yh-text-primary)]">
+                  {item.title}
+                </h2>
+                <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-[var(--yh-text-secondary)]">
+                  {item.content}
+                </p>
               </article>
             ))}
           </div>
         )}
+
+        {!loading && totalPages > 1 ? (
+          <nav className="flex items-center justify-between gap-2" aria-label="Navigasi halaman pengumuman">
+            <button
+              type="button"
+              onClick={() => setParams({ page: String(Math.max(1, current - 1)) })}
+              disabled={current <= 1}
+              className="rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] disabled:opacity-40"
+            >
+              Sebelumnya
+            </button>
+            <span className="text-xs text-[var(--yh-text-muted)]">
+              Halaman {current} dari {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setParams({ page: String(Math.min(totalPages, current + 1)) })}
+              disabled={current >= totalPages}
+              className="rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] disabled:opacity-40"
+            >
+              Berikutnya
+            </button>
+          </nav>
+        ) : null}
       </div>
     </section>
+  );
+}
+
+export default function PengumumanPage() {
+  return (
+    <Suspense
+      fallback={
+        <p className="px-4 pt-10 text-sm text-[var(--yh-text-secondary)]">
+          Memuat pengumuman...
+        </p>
+      }
+    >
+      <PengumumanContent />
+    </Suspense>
   );
 }
