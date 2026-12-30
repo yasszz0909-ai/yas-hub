@@ -10,7 +10,7 @@ import {
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const SORTS: CatalogSort[] = ["popular", "newest", "title"];
+const SORTS: CatalogSort[] = ["random", "newest", "title", "popular"];
 
 function parsePositiveInt(value: string | null): number | undefined {
   if (!value) return undefined;
@@ -27,6 +27,8 @@ export async function GET(request: NextRequest) {
     const pageParam = url.searchParams.get("page");
     const sortParam = url.searchParams.get("sort");
     const yearParam = url.searchParams.get("year");
+    const genreParam = url.searchParams.get("genre");
+    const typeParam = url.searchParams.get("type");
 
     if (!["PLAYABLE", "COMING_SOON"].includes(statusParam)) {
       return NextResponse.json(
@@ -37,17 +39,21 @@ export async function GET(request: NextRequest) {
 
     const sort = SORTS.includes(sortParam as CatalogSort)
       ? (sortParam as CatalogSort)
-      : "popular";
+      : "random";
     const pageSize = parsePositiveInt(pageSizeParam);
     const year = parsePositiveInt(yearParam);
+    const genre = genreParam?.trim() || null;
+    const type = typeParam?.trim() || null;
 
-    if (pageParam || url.searchParams.has("sort") || year) {
+    if (pageParam || url.searchParams.has("sort") || year || genre || type) {
       const fromSnapshot = await snapshotListPage({
         publicationStatus: statusParam as "PLAYABLE" | "COMING_SOON",
         page: parsePositiveInt(pageParam) ?? 1,
         pageSize,
         sort,
         year: year ?? null,
+        genre,
+        type,
       });
       if (fromSnapshot) {
         return NextResponse.json(fromSnapshot, {

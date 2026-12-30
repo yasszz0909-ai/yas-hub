@@ -40,14 +40,13 @@ const PAGE_SIZE = 50;
 const LIST_STATE_KEY = "animehub:list-state";
 
 const SORT_OPTIONS: { value: CatalogSort; label: string }[] = [
-  { value: "popular", label: "Populer" },
+  { value: "random", label: "Acak" },
   { value: "newest", label: "Terbaru" },
   { value: "title", label: "A–Z" },
 ];
 
 const SEARCH_SORT_OPTIONS: { value: CatalogSearchSort; label: string }[] = [
   { value: "relevance", label: "Paling Relevan" },
-  { value: "popular", label: "Populer" },
   { value: "newest", label: "Terbaru" },
   { value: "title", label: "A–Z" },
 ];
@@ -532,6 +531,8 @@ function CatalogPage({
   page,
   sort,
   year,
+  type,
+  genre,
   onPageChange,
   onSelect,
 }: {
@@ -539,6 +540,8 @@ function CatalogPage({
   page: number;
   sort: CatalogSort;
   year: number | null;
+  type: string | null;
+  genre: string | null;
   onPageChange: (page: number) => void;
   onSelect: (slug: string) => void;
 }) {
@@ -550,7 +553,7 @@ function CatalogPage({
     status,
     error,
     retry,
-  } = useCatalogPage({ tab, page, pageSize: PAGE_SIZE, sort, year });
+  } = useCatalogPage({ tab, page, pageSize: PAGE_SIZE, sort, year, type, genre });
 
   if (status === "loading-first") {
     return (
@@ -647,7 +650,6 @@ function Player({
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastSavedRef = useRef(0);
-  const viewedRef = useRef(false);
   const progressKey = `animehub:progress:${detail.anime.slug}`;
 
   useEffect(() => {
@@ -658,12 +660,6 @@ function Player({
     onSelectEpisode(episode);
     setSelectedStreamId(episode.streams[0]?.id ?? null);
     setVideoError(false);
-    if (!viewedRef.current) {
-      viewedRef.current = true;
-      void fetch(`/api/animehub/view/${detail.anime.slug}`, { method: "POST" }).catch(
-        () => undefined,
-      );
-    }
   };
 
   const selectStream = (stream: EpisodeStream) => {
@@ -1027,11 +1023,9 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
   const sortParam = searchParams.get("sort");
   const listSort: CatalogSort =
-    sortParam === "newest" || sortParam === "title" ? sortParam : "popular";
+    sortParam === "newest" || sortParam === "title" ? sortParam : "random";
   const searchSort: CatalogSearchSort =
-    sortParam === "popular" || sortParam === "newest" || sortParam === "title"
-      ? sortParam
-      : "relevance";
+    sortParam === "newest" || sortParam === "title" ? sortParam : "relevance";
   const year = parseYearParam(searchParams.get("year"));
   const typeFilter = searchParams.get("type");
   const genreFilter = searchParams.get("genre");
@@ -1265,7 +1259,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
             value={listSort}
             options={SORT_OPTIONS}
             onChange={(value) =>
-              setParams({ sort: value === "popular" ? null : value, page: null })
+              setParams({ sort: value === "random" ? null : value, page: null })
             }
           />
           <select
@@ -1273,10 +1267,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
             value={year ? String(year) : "all"}
             onChange={(event) =>
               setParams({
-                year:
-                  event.target.value === String(currentYear())
-                    ? null
-                    : event.target.value,
+                year: event.target.value === "all" ? null : event.target.value,
                 page: null,
               })
             }
@@ -1288,8 +1279,38 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
               </option>
             ))}
           </select>
+          <select
+            aria-label="Filter genre"
+            value={genreFilter ?? ""}
+            onChange={(event) =>
+              setParams({ genre: event.target.value || null, page: null })
+            }
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+          >
+            <option value="">Semua genre</option>
+            {GENRE_OPTIONS.map((genre) => (
+              <option key={genre} value={genre}>
+                {genre}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter tipe"
+            value={typeFilter ?? ""}
+            onChange={(event) =>
+              setParams({ type: event.target.value || null, page: null })
+            }
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+          >
+            <option value="">Semua tipe</option>
+            {TYPE_OPTIONS.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </select>
           <span className="text-xs text-[var(--yh-text-muted)]">
-            Populer = paling banyak ditonton
+            Acak: judul rilis tahun {currentYear()} tampil lebih dulu di halaman awal
           </span>
         </div>
       ) : null}
@@ -1330,6 +1351,8 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
           page={page}
           sort={listSort}
           year={year}
+          type={typeFilter}
+          genre={genreFilter}
           onPageChange={changePage}
           onSelect={openAnime}
         />

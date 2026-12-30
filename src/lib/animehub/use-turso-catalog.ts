@@ -41,7 +41,7 @@ export interface CatalogSearchResult extends CatalogPageResult {
   totalPages: number;
 }
 
-export type CatalogSort = "popular" | "newest" | "title";
+export type CatalogSort = "random" | "popular" | "newest" | "title";
 
 export type CatalogSearchSort = "relevance" | CatalogSort;
 
@@ -228,6 +228,8 @@ export function useCatalogPage(args: {
   pageSize?: number;
   sort?: CatalogSort;
   year?: number | null;
+  type?: string | null;
+  genre?: string | null;
   pollMs?: number;
 }) {
   const pageSize = args.pageSize ?? 50;
@@ -251,9 +253,11 @@ export function useCatalogPage(args: {
           status: args.tab,
           page: String(args.page),
           pageSize: String(pageSize),
-          sort: args.sort ?? "popular",
+          sort: args.sort ?? "random",
         });
         if (args.year) params.set("year", String(args.year));
+        if (args.type) params.set("type", args.type);
+        if (args.genre) params.set("genre", args.genre);
 
         const result = await fetchJson<CatalogPageResult>(
           `/api/animehub/catalog/list?${params.toString()}`,
@@ -281,7 +285,7 @@ export function useCatalogPage(args: {
       cancelled = true;
       if (timer) window.clearInterval(timer);
     };
-  }, [args.tab, args.page, args.sort, args.year, pageSize, pollMs, tick]);
+  }, [args.tab, args.page, args.sort, args.year, args.type, args.genre, pageSize, pollMs, tick]);
 
   return {
     items: data?.items ?? [],

@@ -29,7 +29,7 @@ export interface TursoCatalogAnime {
   lastViewedAt: number | null;
 }
 
-export type CatalogSort = "popular" | "newest" | "title";
+export type CatalogSort = "popular" | "newest" | "title" | "random";
 
 export interface TursoCatalogPage {
   items: TursoCatalogAnime[];
@@ -196,7 +196,8 @@ function prefixedPublicColumns(prefix: string): string {
 }
 
 function catalogOrderBy(sort: CatalogSort): string {
-  if (sort === "newest") return "updated_at DESC, id DESC";
+  // "random" hanya ditangani snapshot; fallback Turso memakai urutan terbaru.
+  if (sort === "newest" || sort === "random") return "updated_at DESC, id DESC";
   if (sort === "title") return "title COLLATE NOCASE ASC, id ASC";
   return "view_count DESC, updated_at DESC, id DESC";
 }

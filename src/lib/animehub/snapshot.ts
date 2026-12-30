@@ -145,6 +145,61 @@ function compareAnime(sort: CatalogSort | "relevance", tokens: string[]): (a: Tu
     b.viewCount - a.viewCount || b.updatedAt - a.updatedAt || a.id.localeCompare(b.id);
 }
 
+/**
+ * Tanggal & tahun menurut WIB (UTC+7). Seed harian membuat urutan "Acak"
+ * konsisten antarhalaman (tidak ada judul ganda/hilang saat pindah halaman),
+ * tapi berganti tiap hari.
+ */
+function wibNow(now = Date.now()): Date {
+  return new Date(now + 7 * 60 * 60 * 1000);
+}
+
+function wibDaySeed(now = Date.now()): string {
+  return wibNow(now).toISOString().slice(0, 10);
+}
+
+export function wibCurrentYear(now = Date.now()): number {
+  return wibNow(now).getUTCFullYear();
+}
+
+/** Shuffle deterministik (mulberry32) berbasis teks seed. */
+function seededShuffle(items: TursoCatalogAnime[], seedText: string): TursoCatalogAnime[] {
+  let seed = 0x811c9dc5;
+  for (let i = 0; i < seedText.length; i += 1) {
+    seed ^= seedText.charCodeAt(i);
+    seed = Math.imul(seed, 0x01000193) >>> 0;
+  }
+  const next = () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(next() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+/**
+ * Urutan default "Acak": judul yang rilis tahun berjalan (WIB) muncul lebih
+ * dulu di halaman awal, masing-masing kelompok diacak. Semua judul tetap ada
+ * dan bisa dijangkau lewat paginasi.
+ */
+function orderRandom(items: TursoCatalogAnime[], now = Date.now()): TursoCatalogAnime[] {
+  const year = wibCurrentYear(now);
+  const seed = wibDaySeed(now);
+  const fresh = items.filter((item) => item.year === year);
+  const rest = items.filter((item) => item.year !== year);
+  return [
+    ...seededShuffle(fresh, `${seed}:fresh`),
+    ...seededShuffle(rest, `${seed}:rest`),
+  ];
+}
+
 interface SnapshotQuery {
   publicationStatus?: "PLAYABLE" | "COMING_SOON";
   page?: number;
@@ -184,7 +239,11 @@ function querySnapshot(
 
   if (args.text && tokens.length === 0) filtered = [];
 
-  const sorted = [...filtered].sort(compareAnime(args.sort ?? "popular", tokens));
+  const sort = args.sort ?? "random";
+  const sorted =
+    sort === "random"
+      ? orderRandom(filtered)
+      : [...filtered].sort(compareAnime(sort, tokens));
   const total = sorted.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(Math.max(Math.floor(args.page ?? 1), 1), totalPages);
@@ -212,7 +271,7 @@ export async function snapshotListPage(args: {
 }): Promise<TursoCatalogPage | null> {
   try {
     const { items, version } = await loadSnapshotCatalog();
-    return querySnapshot(items, version, { ...args, sort: args.sort ?? "popular" });
+    return querySnapshot(items, version, { ...args, sort: args.sort ?? "random" });
   } catch {
     return null;
   }
@@ -230,7 +289,7 @@ export async function snapshotSearchPage(args: {
 }): Promise<TursoCatalogPage | null> {
   try {
     const { items, version } = await loadSnapshotCatalog();
-    return querySnapshot(items, version, args);
+    return querySnapshot(items, version, { ...args, sort: args.sort ?? "relevance" });
   } catch {
     return null;
   }
