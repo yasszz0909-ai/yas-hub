@@ -246,3 +246,87 @@ html.dark .yh-live-backdrop {
     display: none;
   }
 }
+
+/* ==========================================================================
+   TEKSTUR GAMBAR UNTUK PERMUKAAN
+   --------------------------------------------------------------------------
+   Semua gambar berasal dari arsip CC0 (lihat public/backgrounds/anime/CREDITS.md),
+   bukan hasil AI. Lapisan warna tema menutup sebagian besar gambar supaya teks
+   tetap terbaca; gambar hanya memberi tekstur.
+
+   Aturan atribut [class~="..."] memasang tekstur ke semua elemen Tailwind yang
+   memakai token permukaan, sehingga kartu, panel, sidebar, header, footer, dan
+   chip otomatis mendapat gambar tanpa mengubah tiap komponen.
+   ========================================================================== */
+
+:root {
+  --yh-tex-image: url("/backgrounds/anime/temple.webp");
+  --yh-tex-image-alt: url("/backgrounds/anime/kinkaku.webp");
+  --yh-tex-veil: color-mix(in srgb, var(--yh-bg-card) 84%, transparent);
+  --yh-tex-veil-strong: color-mix(in srgb, var(--yh-bg-card) 90%, transparent);
+}
+
+[data-app-theme="anime"] {
+  --yh-tex-image: url("/backgrounds/anime/hiroshige.webp");
+  --yh-tex-image-alt: url("/backgrounds/anime/temple.webp");
+}
+
+[data-app-theme="esloader"] {
+  --yh-tex-image: url("/backgrounds/anime/kinkaku.webp");
+  --yh-tex-image-alt: url("/backgrounds/anime/temple.webp");
+}
+
+[data-app-theme="converter"] {
+  --yh-tex-image: url("/backgrounds/anime/temple.webp");
+  --yh-tex-image-alt: url("/backgrounds/anime/hiroshige.webp");
+}
+
+[data-app-theme="pdf"] {
+  --yh-tex-image: url("/backgrounds/anime/hiroshige.webp");
+  --yh-tex-image-alt: url("/backgrounds/anime/kinkaku.webp");
+}
+
+[data-app-theme="qr"] {
+  --yh-tex-image: url("/backgrounds/anime/kinkaku.webp");
+  --yh-tex-image-alt: url("/backgrounds/anime/hiroshige.webp");
+}
+
+[data-app-theme="weather"] {
+  --yh-tex-image: url("/backgrounds/anime/temple.webp");
+  --yh-tex-image-alt: url("/backgrounds/anime/kinkaku.webp");
+}
+
+[data-app-theme="shell"] {
+  --yh-tex-image: url("/backgrounds/anime/hiroshige.webp");
+  --yh-tex-image-alt: url("/backgrounds/anime/temple.webp");
+}
+
+/* Kartu, panel, sidebar, header, footer, chip — semua yang memakai token kartu. */
+[class~="bg-[var(--yh-bg-card)]"],
+.yh-tex {
+  background-image:
+    linear-gradient(var(--yh-tex-veil), var(--yh-tex-veil)),
+    var(--yh-tex-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Permukaan sekunder (input, strip, item nav) memakai gambar pasangan. */
+[class~="bg-[var(--yh-bg-secondary)]"] {
+  background-image:
+    linear-gradient(var(--yh-tex-veil-strong), var(--yh-tex-veil-strong)),
+    var(--yh-tex-image-alt);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Panel hero boleh lebih "berani" memperlihatkan gambarnya. */
+.yh-tex-strong {
+  --yh-tex-veil: color-mix(in srgb, var(--yh-bg-card) 68%, transparent);
+}
+
+.yh-tex-faint {
+  --yh-tex-veil: color-mix(in srgb, var(--yh-bg-card) 93%, transparent);
+}
