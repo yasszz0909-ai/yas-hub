@@ -80,6 +80,21 @@ function ChangelogContent() {
         setVersions(list);
         const latest = list[0]?.version;
         if (latest) {
+          try {
+            const seenKey = `yh-changelog-viewed:${latest}`;
+            if (!window.sessionStorage.getItem(seenKey)) {
+              window.sessionStorage.setItem(seenKey, "1");
+              void fetch("/api/changelog/views", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ version: latest }),
+              }).catch(() => {});
+            }
+          } catch {
+            // sessionStorage tidak tersedia
+          }
+        }
+        if (latest) {
           let serverSeen: string | null = null;
           let authenticated = false;
           try {

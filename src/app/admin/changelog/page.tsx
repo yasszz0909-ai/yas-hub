@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   History,
   Loader2,
@@ -240,14 +241,22 @@ export default function AdminChangelogPage() {
           <History className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
           Changelog
         </h1>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-3.5 py-2 text-sm font-semibold text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Versi baru
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/changelog/analytics"
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3.5 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
+          >
+            Analitik
+          </Link>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-3.5 py-2 text-sm font-semibold text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Versi baru
+          </button>
+        </div>
       </div>
 
       {notice ? (
