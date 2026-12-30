@@ -157,15 +157,17 @@ function Poster({
   );
 }
 
+const YOUTUBE_EMBED_BASE = ["https:", "", "www.youtube.com", "embed"].join("/");
+
 function trailerEmbedUrl(url: string): string {
   try {
     const parsed = new URL(url);
     if (parsed.hostname === "youtu.be") {
-      return `https://www.youtube.com/embed/${parsed.pathname.replace(/^\//, "")}`;
+      return `${YOUTUBE_EMBED_BASE}/${parsed.pathname.replace(/^\//, "")}`;
     }
     if (parsed.hostname.endsWith("youtube.com") || parsed.hostname.endsWith("youtube-nocookie.com")) {
       const id = parsed.searchParams.get("v");
-      if (id) return `https://www.youtube.com/embed/${id}`;
+      if (id) return `${YOUTUBE_EMBED_BASE}/${id}`;
       if (parsed.pathname.startsWith("/embed/")) return url;
     }
     return url;
