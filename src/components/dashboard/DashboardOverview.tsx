@@ -1,5 +1,6 @@
 import Link from "next/link"
 import AnnouncementBanner from "@/components/announcements/AnnouncementBanner"
+import LiveBackdrop from "@/components/backgrounds/LiveBackdrop"
 import { AppIcon } from "@/components/icons/AppIcon"
 import InstalledStrip from "@/components/dashboard/InstalledStrip"
 import DashboardClientShell from "@/components/dashboard/DashboardClientShell"
@@ -14,7 +15,9 @@ export default async function DashboardOverview() {
   )
 
   return (
-    <section className="min-h-screen pb-24 pt-6 sm:pt-8 md:pb-32 lg:pt-10">
+    <>
+      <LiveBackdrop variant="hub" />
+      <section className="relative z-10 min-h-screen pb-24 pt-6 sm:pt-8 md:pb-32 lg:pt-10">
       <div className="mx-auto w-full max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
         <AnnouncementBanner />
 
@@ -103,6 +106,7 @@ export default async function DashboardOverview() {
           </Link>
         </section>
       </div>
-    </section>
+      </section>
+    </>
   )
 }

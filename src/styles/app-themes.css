@@ -5,10 +5,11 @@
    ========================================================================== */
 
 :root {
-  --yh-app-bg-image: none;
+  /* Tema dasar Hub memakai tekstur cetakan kayu tipis supaya tidak polos. */
+  --yh-app-bg-image: url("/backgrounds/anime/hiroshige.webp");
   --yh-app-bg-overlay: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
   --yh-app-bg-position: center;
-  --yh-app-bg-opacity: 0.12;
+  --yh-app-bg-opacity: 0.16;
 }
 
 /* ---------------------------------------------------------------- Anime */
@@ -21,7 +22,7 @@
   --yh-gradient-canvas: radial-gradient(circle at 12% 8%, rgba(249, 115, 22, 0.14), transparent 42%),
     radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.12), transparent 40%);
   --yh-app-bg-image: url("/backgrounds/anime/main.webp");
-  --yh-app-bg-overlay: linear-gradient(180deg, rgba(248, 250, 252, 0.72), rgba(248, 250, 252, 0.86));
+  --yh-app-bg-overlay: linear-gradient(180deg, rgba(248, 250, 252, 0.58), rgba(248, 250, 252, 0.78));
   --yh-app-bg-opacity: 0.9;
 }
 
@@ -33,7 +34,7 @@ html.dark[data-app-theme="anime"] {
   --yh-accent-text: #fdba74;
   --yh-gradient-canvas: radial-gradient(circle at 12% 8%, rgba(249, 115, 22, 0.18), transparent 42%),
     radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.14), transparent 40%);
-  --yh-app-bg-overlay: linear-gradient(180deg, rgba(11, 18, 32, 0.72), rgba(11, 18, 32, 0.88));
+  --yh-app-bg-overlay: linear-gradient(180deg, rgba(11, 18, 32, 0.58), rgba(11, 18, 32, 0.78));
 }
 
 /* -------------------------------------------------------------- ESLoader */
@@ -215,5 +216,33 @@ html.dark[data-app-theme="shell"] {
 @media (prefers-reduced-motion: reduce) {
   .yh-app-bg * {
     animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   LATAR HIDUP (kanvas) — lihat components/backgrounds/LiveBackdrop.tsx
+   ========================================================================== */
+
+.yh-live-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  contain: strict;
+}
+
+html.light .yh-live-backdrop {
+  opacity: 0.55;
+}
+
+html.dark .yh-live-backdrop {
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yh-live-backdrop {
+    display: none;
   }
 }

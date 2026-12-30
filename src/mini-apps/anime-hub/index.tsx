@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import LiveBackdrop from "@/components/backgrounds/LiveBackdrop";
 import { useInView } from "@/components/useInView";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1391,22 +1392,27 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
 
   if (watchSlug) {
     return (
-      <div className="mx-auto w-full max-w-6xl">
-        <AnimeDetail
-          slug={watchSlug}
-          episodeNumber={Number.isFinite(episodeNumber) ? episodeNumber : null}
-          onBack={backToList}
-          onEpisodeChange={(episode) => {
-            if (episode.number == null) return;
-            setParams({ episode: String(episode.number) });
-          }}
-        />
-      </div>
+      <>
+        <LiveBackdrop variant="anime" />
+        <div className="relative z-10 mx-auto w-full max-w-6xl">
+          <AnimeDetail
+            slug={watchSlug}
+            episodeNumber={Number.isFinite(episodeNumber) ? episodeNumber : null}
+            onBack={backToList}
+            onEpisodeChange={(episode) => {
+              if (episode.number == null) return;
+              setParams({ episode: String(episode.number) });
+            }}
+          />
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <>
+      <LiveBackdrop variant="anime" />
+      <div className="relative z-10 mx-auto w-full max-w-6xl space-y-6">
       <section className="relative overflow-hidden rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[var(--yh-accent-soft)] blur-3xl" />
         <div className="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-fuchsia-500/10 blur-3xl" />
@@ -1434,6 +1440,27 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
             sizes="112px"
             className="object-cover opacity-85"
           />
+        </div>
+        {/* Tiga bidikan tema bergilir pelan — memberi tekstur tanpa mengganggu teks. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-5 right-6 hidden items-end gap-2 lg:flex"
+        >
+          {[
+            "/backgrounds/anime/kinkaku.webp",
+            "/backgrounds/anime/hiroshige.webp",
+            "/backgrounds/anime/temple.webp",
+          ].map((src, index) => (
+            <span
+              key={src}
+              className="relative block h-16 w-24 overflow-hidden rounded-xl border border-[var(--yh-border-surface)] shadow-[var(--yh-shadow-card)]"
+              style={{
+                transform: `rotate(${index === 0 ? -3 : index === 1 ? 1 : -1}deg) translateY(${index === 1 ? -6 : 0}px)`,
+              }}
+            >
+              <Image src={src} alt="" fill sizes="96px" className="object-cover opacity-80" />
+            </span>
+          ))}
         </div>
         <div className="relative">
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--yh-text-secondary)]">
@@ -1633,7 +1660,8 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
           onSelect={openAnime}
         />
       )}
-    </div>
+      </div>
+    </>
   );
 }
 
