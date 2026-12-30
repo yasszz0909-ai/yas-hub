@@ -24,6 +24,9 @@ export interface TursoCatalogAnime {
   sourceStatus: "ONGOING" | "COMPLETED" | "UPCOMING";
   firstAiredAt: number | null;
   lastEpisodeAt: number | null;
+  airingDay: number | null;
+  airingTime: string | null;
+  trailerUrl: string | null;
   updatedAt: number;
   viewCount: number;
   lastViewedAt: number | null;
@@ -122,7 +125,8 @@ async function readCatalogVersion(client: Client): Promise<number> {
 const PUBLIC_ANIME_COLUMNS = `
   id, slug, title, title_alt, synopsis, poster_url, year, type, genres,
   total_episodes, regular_episode_count, verified_episode_count,
-  publication_status, source_status, first_aired_at, last_episode_at, updated_at,
+  publication_status, source_status, first_aired_at, last_episode_at,
+  airing_day, airing_time, trailer_url, updated_at,
   view_count, last_viewed_at
 `;
 
@@ -181,6 +185,9 @@ function publicAnime(row: CatalogRow): TursoCatalogAnime {
     sourceStatus: String(row.source_status) as TursoCatalogAnime["sourceStatus"],
     firstAiredAt: asNullableNumber(row.first_aired_at),
     lastEpisodeAt: asNullableNumber(row.last_episode_at),
+    airingDay: asNullableNumber(row.airing_day),
+    airingTime: row.airing_time ? String(row.airing_time) : null,
+    trailerUrl: row.trailer_url ? String(row.trailer_url) : null,
     updatedAt: Number(row.updated_at),
     viewCount: Number(row.view_count ?? 0),
     lastViewedAt: asNullableNumber(row.last_viewed_at),

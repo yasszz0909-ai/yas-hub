@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  CalendarClock,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -153,6 +154,124 @@ function Poster({
       className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
       onError={() => setFailed(true)}
     />
+  );
+}
+
+function trailerEmbedUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === "youtu.be") {
+      return `https://www.youtube.com/embed/${parsed.pathname.replace(/^\//, "")}`;
+    }
+    if (parsed.hostname.endsWith("youtube.com") || parsed.hostname.endsWith("youtube-nocookie.com")) {
+      const id = parsed.searchParams.get("v");
+      if (id) return `https://www.youtube.com/embed/${id}`;
+      if (parsed.pathname.startsWith("/embed/")) return url;
+    }
+    return url;
+  } catch {
+    return url;
+  }
+}
+
+interface ScheduleApiDay {
+  day: number;
+  label: string;
+  items: CatalogItem[];
+}
+
+interface ScheduleApi {
+  today: number;
+  days: ScheduleApiDay[];
+}
+
+function ScheduleView({ onSelect }: { onSelect: (slug: string) => void }) {
+  const [data, setData] = useState<ScheduleApi | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/animehub/schedule")
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("gagal"))))
+      .then((payload: ScheduleApi) => {
+        if (!alive) return;
+        setData(payload);
+        setSelectedDay(payload.today);
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (failed) {
+    return <StatePanel title="Gagal memuat jadwal rilis" message="Coba muat ulang halaman." />;
+  }
+  if (!data) {
+    return (
+      <div className="flex min-h-[30vh] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-[var(--yh-text-muted)]" aria-label="Memuat jadwal" />
+      </div>
+    );
+  }
+
+  const day = data.days.find((item) => item.day === selectedDay) ?? data.days[0];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-1.5 overflow-x-auto rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-1">
+        {data.days.map((item) => (
+          <button
+            key={item.day}
+            type="button"
+            onClick={() => setSelectedDay(item.day)}
+            aria-pressed={selectedDay === item.day}
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+              selectedDay === item.day
+                ? "bg-[var(--yh-accent)] text-[var(--yh-accent-fg)]"
+                : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-bg-muted)] hover:text-[var(--yh-text-primary)]"
+            }`}
+          >
+            {item.label}
+            {item.day === data.today ? <span className="ml-1 text-[10px] opacity-80">hari ini</span> : null}
+            <span className="ml-1.5 text-[10px] opacity-70">{item.items.length}</span>
+          </button>
+        ))}
+      </div>
+      {day && day.items.length > 0 ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {day.items.map((anime) => (
+            <button
+              key={anime.id}
+              type="button"
+              onClick={() => onSelect(anime.slug)}
+              className="group flex items-center gap-3 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-2 text-left shadow-[var(--yh-shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[var(--yh-accent)]"
+            >
+              <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-[var(--yh-bg-muted)]">
+                <Poster src={anime.posterUrl} alt={`Poster ${anime.title}`} sizes="48px" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-[var(--yh-text-primary)]">
+                  {anime.title}
+                </span>
+                <span className="mt-1 block text-[11px] text-[var(--yh-text-muted)]">
+                  {anime.airingTime ? `${anime.airingTime} WIB · ` : ""}
+                  {anime.type ?? "Anime"}
+                  {anime.publicationStatus === "COMING_SOON" ? " · Segera Tayang" : ""}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 text-center text-sm text-[var(--yh-text-secondary)]">
+          Belum ada jadwal rilis untuk {day?.label ?? "hari ini"}.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -794,6 +913,7 @@ function AnimeDetail({
 }) {
   const { detail, loading, error, notFound } = useAnimeDetail(slug);
   const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(null);
+  const [trailerOpen, setTrailerOpen] = useState(false);
   const appliedEpisodeRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -917,6 +1037,16 @@ function AnimeDetail({
             <p className="mt-4 max-w-3xl text-sm leading-relaxed text-[var(--yh-text-secondary)]">
               {detail.anime.synopsis || "Sinopsis belum tersedia."}
             </p>
+            {detail.anime.trailerUrl ? (
+              <button
+                type="button"
+                onClick={() => setTrailerOpen(true)}
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--yh-accent)] px-4 py-2 text-xs font-semibold text-[var(--yh-accent-fg)] transition-opacity hover:opacity-90"
+              >
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                Trailer
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -937,6 +1067,42 @@ function AnimeDetail({
           pertama lolos verifikasi.
         </div>
       )}
+
+      {trailerOpen && detail.anime.trailerUrl ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Trailer ${detail.anime.title}`}
+          onClick={() => setTrailerOpen(false)}
+        >
+          <div
+            className="w-full max-w-3xl overflow-hidden rounded-2xl bg-black shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 px-4 py-2 text-xs text-white">
+              <span className="truncate">{detail.anime.title} — Trailer</span>
+              <button
+                type="button"
+                onClick={() => setTrailerOpen(false)}
+                aria-label="Tutup trailer"
+                className="rounded-full p-1 transition-colors hover:bg-white/10"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="aspect-video">
+              <iframe
+                className="h-full w-full"
+                src={trailerEmbedUrl(detail.anime.trailerUrl)}
+                title={`Trailer ${detail.anime.title}`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -949,6 +1115,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
   const tabParam = searchParams.get("tab");
   const tab: CatalogTab =
     tabParam === "COMING_SOON" ? "COMING_SOON" : tabParam === "PLAYABLE" ? "PLAYABLE" : "ALL";
+  const scheduleView = searchParams.get("view") === "jadwal";
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
   const year = parseYearParam(searchParams.get("year"));
   const typeFilter = searchParams.get("type");
@@ -984,7 +1151,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
     const text = query.trim();
     if (text === q) return;
     const timer = window.setTimeout(() => {
-      setParams({ q: text || null, page: null });
+      setParams(text ? { q: text, page: null, view: null } : { q: null, page: null });
     }, 300);
     return () => window.clearTimeout(timer);
   }, [query, q, setParams]);
@@ -1149,11 +1316,12 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
                 setParams({
                   tab: item.value === "ALL" ? null : item.value,
                   page: null,
+                  view: null,
                 })
               }
-              aria-pressed={tab === item.value}
+              aria-pressed={tab === item.value && !scheduleView}
               className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                tab === item.value
+                tab === item.value && !scheduleView
                   ? "bg-[var(--yh-accent)] text-[var(--yh-accent-fg)]"
                   : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-bg-muted)] hover:text-[var(--yh-text-primary)]"
               }`}
@@ -1161,10 +1329,29 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
               {item.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() =>
+              setParams(
+                scheduleView
+                  ? { view: null }
+                  : { view: "jadwal", tab: null, q: null, page: null, genre: null, type: null },
+              )
+            }
+            aria-pressed={scheduleView}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              scheduleView
+                ? "bg-[var(--yh-accent)] text-[var(--yh-accent-fg)]"
+                : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-bg-muted)] hover:text-[var(--yh-text-primary)]"
+            }`}
+          >
+            <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+            Jadwal Rilis
+          </button>
         </div>
       </div>
 
-      {!q ? (
+      {!scheduleView && !q ? (
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Filter genre"
@@ -1199,7 +1386,9 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
         </div>
       ) : null}
 
-      {q ? (
+      {scheduleView ? (
+        <ScheduleView onSelect={openAnime} />
+      ) : q ? (
         <SearchResults
           text={q}
           tab={tab}

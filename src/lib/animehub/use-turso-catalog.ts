@@ -17,6 +17,9 @@ export interface CatalogItem {
   sourceStatus: "ONGOING" | "COMPLETED" | "UPCOMING";
   firstAiredAt: number | null;
   lastEpisodeAt: number | null;
+  airingDay?: number | null;
+  airingTime?: string | null;
+  trailerUrl?: string | null;
   updatedAt: number;
 }
 

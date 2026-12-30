@@ -324,6 +324,44 @@ export async function snapshotDetail(slug: string): Promise<SnapshotDetail | nul
   }
 }
 
+const SCHEDULE_DAY_LABELS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+
+export interface SnapshotScheduleDay {
+  day: number;
+  label: string;
+  items: TursoCatalogAnime[];
+}
+
+export interface SnapshotSchedule {
+  today: number;
+  days: SnapshotScheduleDay[];
+}
+
+/** Jadwal rilis mingguan (WIB): anime publik yang punya airingDay dari AniList. */
+export async function snapshotSchedule(now = Date.now()): Promise<SnapshotSchedule> {
+  const { items } = await loadSnapshotCatalog();
+  const today = (wibNow(now).getUTCDay() + 6) % 7;
+  const grouped: TursoCatalogAnime[][] = SCHEDULE_DAY_LABELS.map(() => []);
+  for (const item of items) {
+    if (item.publicationStatus === "HIDDEN") continue;
+    if (item.airingDay === null || item.airingDay === undefined) continue;
+    if (item.airingDay < 0 || item.airingDay > 6) continue;
+    grouped[item.airingDay].push(item);
+  }
+  return {
+    today,
+    days: SCHEDULE_DAY_LABELS.map((label, day) => ({
+      day,
+      label,
+      items: [...grouped[day]].sort(
+        (a, b) =>
+          (a.airingTime ?? "99:99").localeCompare(b.airingTime ?? "99:99") ||
+          a.title.localeCompare(b.title, "id", { sensitivity: "base" }),
+      ),
+    })),
+  };
+}
+
 /** Daftar tahun yang tersedia di snapshot (untuk filter tahun). */
 export async function snapshotYears(publicationStatus: "PLAYABLE" | "COMING_SOON"): Promise<number[]> {
   try {
