@@ -45,20 +45,18 @@ test("background bergerak hanya pakai transform/opacity dan menghormati reduce m
   assert.match(css, /@keyframes yh-bg-pan/);
   assert.match(css, /animation-play-state:\s*paused/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.match(css, /var\(--yh-app-bg-image\)/);
+  assert.match(css, /var\(--yh-app-bg-overlay\)/);
+  assert.match(css, /var\(--yh-gradient-canvas\)/);
 
   const component = read("src/components/theme/AppBackground.tsx");
   assert.match(component, /visibilitychange/);
   assert.match(component, /aria-hidden="true"/);
 });
 
-test("aset background anime tersedia dan berlisensi bebas", () => {
-  for (const file of ["main.webp", "hero.webp", "corner.webp"]) {
-    const full = path.join(process.cwd(), "public/backgrounds/anime", file);
-    assert.ok(fs.existsSync(full), `aset ${file} tidak ada`);
-    assert.ok(fs.statSync(full).size > 5000, `aset ${file} terlalu kecil`);
-  }
-  const credits = read("public/backgrounds/anime/CREDITS.md");
-  assert.match(credits, /CC0 1\.0/);
-  assert.match(credits, /rawpixel\.com/);
+test("tema memakai tekstur prosedural, bukan berkas gambar", () => {
+  const css = read("src/styles/app-themes.css");
+  assert.match(css, /--yh-tex-grain:/);
+  assert.match(css, /feTurbulence/);
+  assert.doesNotMatch(css, /\/backgrounds\/anime\//);
+  assert.doesNotMatch(css, /--yh-app-bg-image/);
 });

@@ -1418,50 +1418,8 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
         <div className="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-fuchsia-500/10 blur-3xl" />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 sm:block"
-        >
-          <Image
-            src="/backgrounds/anime/hero.webp"
-            alt=""
-            fill
-            sizes="(min-width: 640px) 50vw, 0px"
-            className="object-cover object-center opacity-40"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[var(--yh-bg-card)] via-[var(--yh-bg-card)]/70 to-transparent" />
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-6 -top-6 hidden h-28 w-28 rotate-6 overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] shadow-lg sm:block"
-        >
-          <Image
-            src="/backgrounds/anime/corner.webp"
-            alt=""
-            fill
-            sizes="112px"
-            className="object-cover opacity-85"
-          />
-        </div>
-        {/* Tiga bidikan tema bergilir pelan — memberi tekstur tanpa mengganggu teks. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-5 right-6 hidden items-end gap-2 lg:flex"
-        >
-          {[
-            "/backgrounds/anime/kinkaku.webp",
-            "/backgrounds/anime/hiroshige.webp",
-            "/backgrounds/anime/temple.webp",
-          ].map((src, index) => (
-            <span
-              key={src}
-              className="relative block h-16 w-24 overflow-hidden rounded-xl border border-[var(--yh-border-surface)] shadow-[var(--yh-shadow-card)]"
-              style={{
-                transform: `rotate(${index === 0 ? -3 : index === 1 ? 1 : -1}deg) translateY(${index === 1 ? -6 : 0}px)`,
-              }}
-            >
-              <Image src={src} alt="" fill sizes="96px" className="object-cover opacity-80" />
-            </span>
-          ))}
-        </div>
+          className="pointer-events-none absolute -right-24 top-1/2 hidden h-96 w-96 -translate-y-1/2 rounded-full bg-gradient-to-br from-[var(--yh-accent)]/25 via-fuchsia-500/15 to-violet-500/10 blur-3xl sm:block"
+        />
         <div className="relative">
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--yh-text-secondary)]">
             <Sparkles className="h-3.5 w-3.5 text-[var(--yh-accent-text)]" aria-hidden="true" />

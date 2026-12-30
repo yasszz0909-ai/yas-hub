@@ -50,11 +50,6 @@ export const APP_THEMES: Record<ThemeId, AppTheme> = {
     name: "Tema Anime",
     description: "Nuansa anime untuk AnimeHub.",
     background: {
-      image: "/backgrounds/anime/main.webp",
-      decorations: [
-        "/backgrounds/anime/hero.webp",
-        "/backgrounds/anime/corner.webp",
-      ],
       fallback:
         "linear-gradient(160deg, rgba(249, 115, 22, 0.22), rgba(139, 92, 246, 0.16) 55%, rgba(15, 23, 42, 0.2))",
     },

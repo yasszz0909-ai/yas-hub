@@ -5,11 +5,9 @@
    ========================================================================== */
 
 :root {
-  /* Tema dasar Hub memakai tekstur cetakan kayu tipis supaya tidak polos. */
-  --yh-app-bg-image: url("/backgrounds/anime/hiroshige.webp");
+  /* Latar halaman murni gradien + tekstur prosedural (tanpa berkas gambar). */
   --yh-app-bg-overlay: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0));
-  --yh-app-bg-position: center;
-  --yh-app-bg-opacity: 0.16;
+  --yh-app-bg-opacity: 0.75;
 }
 
 /* ---------------------------------------------------------------- Anime */
@@ -21,7 +19,6 @@
   --yh-accent-text: #c2410c;
   --yh-gradient-canvas: radial-gradient(circle at 12% 8%, rgba(249, 115, 22, 0.14), transparent 42%),
     radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.12), transparent 40%);
-  --yh-app-bg-image: url("/backgrounds/anime/main.webp");
   --yh-app-bg-overlay: linear-gradient(180deg, rgba(248, 250, 252, 0.58), rgba(248, 250, 252, 0.78));
   --yh-app-bg-opacity: 0.9;
 }
@@ -165,13 +162,17 @@ html.dark[data-app-theme="shell"] {
   contain: strict;
 }
 
+/* Lapisan "warna gabungan": tiga gradien tumpang tindih dari palet tema. */
 .yh-app-bg__photo {
   position: absolute;
   inset: -6%;
-  background-image: var(--yh-app-bg-image);
-  background-size: cover;
-  background-position: var(--yh-app-bg-position);
+  background-image:
+    radial-gradient(45% 45% at 18% 20%, color-mix(in srgb, var(--yh-accent) 30%, transparent), transparent 72%),
+    radial-gradient(40% 40% at 82% 12%, color-mix(in srgb, var(--yh-tex-tint) 28%, transparent), transparent 72%),
+    radial-gradient(50% 50% at 60% 88%, color-mix(in srgb, var(--yh-tex-tint) 16%, transparent), transparent 72%);
+  background-size: cover, cover, cover;
   opacity: var(--yh-app-bg-opacity);
+  filter: blur(8px);
   animation: yh-bg-pan 48s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -248,85 +249,82 @@ html.dark .yh-live-backdrop {
 }
 
 /* ==========================================================================
-   TEKSTUR GAMBAR UNTUK PERMUKAAN
+   TEKSTUR PROSEDURAL UNTUK PERMUKAAN
    --------------------------------------------------------------------------
-   Semua gambar berasal dari arsip CC0 (lihat public/backgrounds/anime/CREDITS.md),
-   bukan hasil AI. Lapisan warna tema menutup sebagian besar gambar supaya teks
-   tetap terbaca; gambar hanya memberi tekstur.
+   Tanpa berkas gambar sama sekali: butiran halus dibuat dengan pola SVG dan
+   warna diambil dari gradien gabungan palet tema (accent + warna pendamping).
+   Ringan, tajam di semua kerapatan layar, dan ikut berubah saat mode terang/gelap.
 
    Aturan atribut [class~="..."] memasang tekstur ke semua elemen Tailwind yang
-   memakai token permukaan, sehingga kartu, panel, sidebar, header, footer, dan
-   chip otomatis mendapat gambar tanpa mengubah tiap komponen.
+   memakai token permukaan — kartu, panel, sidebar, header, footer, chip —
+   tanpa mengubah satu per satu komponen.
    ========================================================================== */
 
 :root {
-  --yh-tex-image: url("/backgrounds/anime/temple.webp");
-  --yh-tex-image-alt: url("/backgrounds/anime/kinkaku.webp");
-  --yh-tex-veil: color-mix(in srgb, var(--yh-bg-card) 84%, transparent);
-  --yh-tex-veil-strong: color-mix(in srgb, var(--yh-bg-card) 90%, transparent);
+  --yh-tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  /* Warna pendamping accent untuk gradien gabungan per tema. */
+  --yh-tex-tint: #8b5cf6;
+  --yh-tex-a: 9%;
+  --yh-tex-b: 14%;
 }
 
 [data-app-theme="anime"] {
-  --yh-tex-image: url("/backgrounds/anime/hiroshige.webp");
-  --yh-tex-image-alt: url("/backgrounds/anime/temple.webp");
+  --yh-tex-tint: #db2777;
 }
 
 [data-app-theme="esloader"] {
-  --yh-tex-image: url("/backgrounds/anime/kinkaku.webp");
-  --yh-tex-image-alt: url("/backgrounds/anime/temple.webp");
+  --yh-tex-tint: #a855f7;
 }
 
 [data-app-theme="converter"] {
-  --yh-tex-image: url("/backgrounds/anime/temple.webp");
-  --yh-tex-image-alt: url("/backgrounds/anime/hiroshige.webp");
+  --yh-tex-tint: #0ea5e9;
 }
 
 [data-app-theme="pdf"] {
-  --yh-tex-image: url("/backgrounds/anime/hiroshige.webp");
-  --yh-tex-image-alt: url("/backgrounds/anime/kinkaku.webp");
+  --yh-tex-tint: #f59e0b;
 }
 
 [data-app-theme="qr"] {
-  --yh-tex-image: url("/backgrounds/anime/kinkaku.webp");
-  --yh-tex-image-alt: url("/backgrounds/anime/hiroshige.webp");
+  --yh-tex-tint: #06b6d4;
 }
 
 [data-app-theme="weather"] {
-  --yh-tex-image: url("/backgrounds/anime/temple.webp");
-  --yh-tex-image-alt: url("/backgrounds/anime/kinkaku.webp");
+  --yh-tex-tint: #facc15;
 }
 
 [data-app-theme="shell"] {
-  --yh-tex-image: url("/backgrounds/anime/hiroshige.webp");
-  --yh-tex-image-alt: url("/backgrounds/anime/temple.webp");
+  --yh-tex-tint: #22c55e;
 }
 
 /* Kartu, panel, sidebar, header, footer, chip — semua yang memakai token kartu. */
 [class~="bg-[var(--yh-bg-card)]"],
 .yh-tex {
   background-image:
-    linear-gradient(var(--yh-tex-veil), var(--yh-tex-veil)),
-    var(--yh-tex-image);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+    var(--yh-tex-grain),
+    linear-gradient(135deg, color-mix(in srgb, var(--yh-accent) var(--yh-tex-a), transparent), transparent 62%),
+    radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--yh-tex-tint) var(--yh-tex-b), transparent), transparent 58%);
+  background-size: 140px 140px, cover, cover;
+  background-position: 0 0, center, center;
+  background-repeat: repeat, no-repeat, no-repeat;
 }
 
-/* Permukaan sekunder (input, strip, item nav) memakai gambar pasangan. */
+/* Permukaan sekunder (input, strip, item nav) memakai gradien yang lebih tipis. */
 [class~="bg-[var(--yh-bg-secondary)]"] {
   background-image:
-    linear-gradient(var(--yh-tex-veil-strong), var(--yh-tex-veil-strong)),
-    var(--yh-tex-image-alt);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+    var(--yh-tex-grain),
+    linear-gradient(120deg, color-mix(in srgb, var(--yh-tex-tint) 10%, transparent), transparent 65%);
+  background-size: 140px 140px, cover;
+  background-position: 0 0, center;
+  background-repeat: repeat, no-repeat;
 }
 
-/* Panel hero boleh lebih "berani" memperlihatkan gambarnya. */
+/* Panel hero boleh lebih "berani" memperlihatkan gradiennya. */
 .yh-tex-strong {
-  --yh-tex-veil: color-mix(in srgb, var(--yh-bg-card) 68%, transparent);
+  --yh-tex-a: 16%;
+  --yh-tex-b: 24%;
 }
 
 .yh-tex-faint {
-  --yh-tex-veil: color-mix(in srgb, var(--yh-bg-card) 93%, transparent);
+  --yh-tex-a: 5%;
+  --yh-tex-b: 8%;
 }

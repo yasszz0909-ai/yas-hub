@@ -6,7 +6,7 @@ import { APP_THEMES, themeIdForPathname } from "@/lib/theme/themes";
 
 /**
  * Lapisan background dekoratif di belakang konten.
- * - Satu lapisan gambar latar per tema (jika ada), bergerak pelan.
+ * - Gradien warna gabungan palet tema (tanpa berkas gambar), bergerak pelan.
  * - Berhenti total saat tab tidak terlihat dan saat prefers-reduced-motion.
  */
 export default function AppBackground() {
