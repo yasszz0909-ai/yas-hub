@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Megaphone, X } from "lucide-react";
 
@@ -9,6 +10,8 @@ interface Announcement {
   title: string;
   content: string;
   severity: "info" | "warning" | "success" | "critical";
+  cta_label?: string | null;
+  cta_url?: string | null;
 }
 
 const DISMISS_KEY = "yh-dismissed-announcements";
@@ -38,6 +41,8 @@ function saveDismissed(ids: Set<string>) {
 export default function AnnouncementBanner() {
   const [items, setItems] = useState<Announcement[]>([]);
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
+  const pathname = usePathname();
+  const appSlug = /^\/apps\/([^/]+)/.exec(pathname ?? "")?.[1] ?? "";
 
   useEffect(() => {
     const t = window.setTimeout(() => setDismissed(getDismissed()), 0);
@@ -48,7 +53,10 @@ export default function AnnouncementBanner() {
     let active = true;
     const load = async () => {
       try {
-        const res = await fetch("/api/announcements", { cache: "no-store" });
+        const endpoint = appSlug
+          ? `/api/announcements?app=${encodeURIComponent(appSlug)}`
+          : "/api/announcements";
+        const res = await fetch(endpoint, { cache: "no-store" });
         if (!res.ok) return;
         const payload = (await res.json()) as { data?: Announcement[] };
         if (active) setItems(payload.data ?? []);
@@ -68,7 +76,7 @@ export default function AnnouncementBanner() {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, []);
+  }, [appSlug]);
 
   const visible = items.filter((item) => !dismissed.has(item.id));
   if (visible.length === 0) return null;
@@ -100,6 +108,14 @@ export default function AnnouncementBanner() {
                 >
                   Lihat pengumuman
                 </Link>
+                {item.cta_url ? (
+                  <Link
+                    href={item.cta_url}
+                    className="ml-2 mt-1 inline-block rounded-full bg-[var(--yh-btn-primary-bg)] px-3 py-1 text-xs font-semibold text-[var(--yh-btn-primary-fg)]"
+                  >
+                    {item.cta_label || "Buka"}
+                  </Link>
+                ) : null}
               </div>
             </div>
             <button

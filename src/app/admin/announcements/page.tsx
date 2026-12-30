@@ -10,6 +10,9 @@ interface Announcement {
   content: string;
   severity: "info" | "warning" | "success" | "critical";
   target_role: "all" | "authenticated" | "admin";
+  target_app?: string | null;
+  cta_label?: string | null;
+  cta_url?: string | null;
   is_published: boolean;
   starts_at: string | null;
   ends_at: string | null;
@@ -30,6 +33,9 @@ interface FormState {
   content: string;
   severity: Announcement["severity"];
   targetRole: Announcement["target_role"];
+  targetApp: string;
+  ctaLabel: string;
+  ctaUrl: string;
   isPublished: boolean;
   startsAt: string;
   endsAt: string;
@@ -41,6 +47,9 @@ const EMPTY_FORM: FormState = {
   content: "",
   severity: "info",
   targetRole: "all",
+  targetApp: "",
+  ctaLabel: "",
+  ctaUrl: "",
   isPublished: false,
   startsAt: "",
   endsAt: "",
@@ -137,6 +146,9 @@ export default function AdminAnnouncementsPage() {
       content: item.content,
       severity: item.severity,
       targetRole: item.target_role,
+      targetApp: item.target_app ?? "",
+      ctaLabel: item.cta_label ?? "",
+      ctaUrl: item.cta_url ?? "",
       isPublished: item.is_published,
       startsAt: toDatetimeLocal(item.starts_at),
       endsAt: toDatetimeLocal(item.ends_at),
@@ -155,13 +167,16 @@ export default function AdminAnnouncementsPage() {
         content: form.content,
         severity: form.severity,
         targetRole: form.targetRole,
+        targetApp: form.targetApp || null,
+        ctaLabel: form.ctaLabel || null,
+        ctaUrl: form.ctaUrl || null,
         isPublished: form.isPublished,
         startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null,
         endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null,
       };
       const res = await fetch(
         form.id
-          ? `/api/admin/announcements/${encodeURIComponent(form.id)}`
+          ? `/api/admin/announcements?id=${encodeURIComponent(form.id)}`
           : "/api/admin/announcements",
         {
           method: form.id ? "PATCH" : "POST",
@@ -184,7 +199,7 @@ export default function AdminAnnouncementsPage() {
   };
 
   const handleTogglePublish = async (item: Announcement) => {
-    const res = await fetch(`/api/admin/announcements/${encodeURIComponent(item.id)}`, {
+    const res = await fetch(`/api/admin/announcements?id=${encodeURIComponent(item.id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isPublished: !item.is_published }),
@@ -198,7 +213,7 @@ export default function AdminAnnouncementsPage() {
   };
 
   const handleDelete = async (item: Announcement) => {
-    const res = await fetch(`/api/admin/announcements/${encodeURIComponent(item.id)}`, {
+    const res = await fetch(`/api/admin/announcements?id=${encodeURIComponent(item.id)}`, {
       method: "DELETE",
     });
     if (res.ok) {
@@ -504,6 +519,45 @@ export default function AdminAnnouncementsPage() {
                     <option value="admin">Hanya Admin</option>
                   </select>
                 </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--yh-text-secondary)]">
+                    Target MiniApp (opsional)
+                  </label>
+                  <input
+                    value={form.targetApp}
+                    onChange={(e) => setForm({ ...form, targetApp: e.target.value })}
+                    placeholder="anime-hub"
+                    className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-2 text-sm"
+                  />
+                  <p className="mt-1 text-[11px] text-[var(--yh-text-muted)]">
+                    Kosongkan agar tampil di semua halaman.
+                  </p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--yh-text-secondary)]">
+                    Label tombol CTA (opsional)
+                  </label>
+                  <input
+                    value={form.ctaLabel}
+                    onChange={(e) => setForm({ ...form, ctaLabel: e.target.value })}
+                    placeholder="Buka"
+                    maxLength={60}
+                    className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--yh-text-secondary)]">
+                  URL tombol CTA (opsional)
+                </label>
+                <input
+                  value={form.ctaUrl}
+                  onChange={(e) => setForm({ ...form, ctaUrl: e.target.value })}
+                  placeholder="/apps/anime-hub atau https://..."
+                  className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-2 text-sm"
+                />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>

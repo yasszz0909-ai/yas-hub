@@ -55,6 +55,32 @@ async function ensureTables(sql: any): Promise<void> {
       PRIMARY KEY (announcement_id, user_id)
     );
   `;
+
+  // Targeting per mini-app + tombol CTA (migrasi aman untuk tabel lama).
+  await sql`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS target_app TEXT`;
+  await sql`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS cta_label TEXT`;
+  await sql`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS cta_url TEXT`;
+}
+
+function sanitizeCtaUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const url = value.trim();
+  if (!url) return null;
+  if (url.startsWith("/") || /^https?:\/\//i.test(url)) return url.slice(0, 500);
+  return null;
+}
+
+function sanitizeCtaLabel(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const label = value.trim().slice(0, 60);
+  return label || null;
+}
+
+function sanitizeTargetApp(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const slug = value.trim().toLowerCase();
+  if (!slug) return null;
+  return /^[a-z0-9-]{1,64}$/.test(slug) ? slug : null;
 }
 
 export async function GET(request: NextRequest) {
@@ -151,6 +177,10 @@ export async function POST(request: NextRequest) {
       content,
       severity,
       category,
+      targetRole,
+      targetApp,
+      ctaLabel,
+      ctaUrl,
       isPinned,
       isPublished,
       startsAt,
@@ -166,15 +196,18 @@ export async function POST(request: NextRequest) {
 
     const severityVal = VALID_SEVERITIES.includes(severity as any) ? severity : "info";
     const categoryVal = VALID_CATEGORIES.includes(category as any) ? category : "system";
+    const roleVal = VALID_ROLES.includes(targetRole as any) ? targetRole : "all";
 
     await sql`
       INSERT INTO announcements (
         id, title, content, content_format, severity, category,
-        target_role, is_published, is_pinned, starts_at, ends_at,
+        target_role, target_app, cta_label, cta_url,
+        is_published, is_pinned, starts_at, ends_at,
         created_by, created_at, updated_at
       ) VALUES (
         ${id}, ${title}, ${content}, 'plain', ${severityVal}, ${categoryVal},
-        'all', ${Boolean(isPublished)}, ${Boolean(isPinned)},
+        ${roleVal}, ${sanitizeTargetApp(targetApp)}, ${sanitizeCtaLabel(ctaLabel)},
+        ${sanitizeCtaUrl(ctaUrl)}, ${Boolean(isPublished)}, ${Boolean(isPinned)},
         ${startsAt || null}, ${endsAt || null}, ${adminCheck.userId}, ${now}, ${now}
       )
     `;
@@ -243,6 +276,18 @@ export async function PATCH(request: NextRequest) {
     }
     if (body.endsAt !== undefined) {
       updatePromises.push(sql`UPDATE announcements SET ends_at = ${body.endsAt || null}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.targetRole !== undefined && VALID_ROLES.includes(body.targetRole as any)) {
+      updatePromises.push(sql`UPDATE announcements SET target_role = ${body.targetRole}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.targetApp !== undefined) {
+      updatePromises.push(sql`UPDATE announcements SET target_app = ${sanitizeTargetApp(body.targetApp)}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.ctaLabel !== undefined) {
+      updatePromises.push(sql`UPDATE announcements SET cta_label = ${sanitizeCtaLabel(body.ctaLabel)}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.ctaUrl !== undefined) {
+      updatePromises.push(sql`UPDATE announcements SET cta_url = ${sanitizeCtaUrl(body.ctaUrl)}, updated_at = NOW() WHERE id = ${id}`);
     }
 
     if (updatePromises.length === 0) {

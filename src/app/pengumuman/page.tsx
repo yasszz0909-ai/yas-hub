@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Megaphone } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -11,6 +12,8 @@ interface Announcement {
   severity: "info" | "warning" | "success" | "critical";
   category?: string;
   is_pinned?: boolean;
+  cta_label?: string | null;
+  cta_url?: string | null;
   starts_at: string | null;
   ends_at: string | null;
 }
@@ -142,6 +145,14 @@ function PengumumanContent() {
                 <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-[var(--yh-text-secondary)]">
                   {item.content}
                 </p>
+                {item.cta_url ? (
+                  <Link
+                    href={item.cta_url}
+                    className="mt-2 inline-flex items-center rounded-full bg-[var(--yh-btn-primary-bg)] px-3 py-1 text-xs font-semibold text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)]"
+                  >
+                    {item.cta_label || "Buka"}
+                  </Link>
+                ) : null}
               </article>
             ))}
           </div>

@@ -22,6 +22,9 @@ interface Announcement {
   starts_at: string | null;
   ends_at: string | null;
   archived_at: string | null;
+  target_app: string | null;
+  cta_label: string | null;
+  cta_url: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -70,6 +73,10 @@ async function ensureTables(sql: any): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_announcements_active
     ON announcements (is_published, starts_at, ends_at)
   `;
+
+  await sql`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS target_app TEXT`;
+  await sql`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS cta_label TEXT`;
+  await sql`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS cta_url TEXT`;
 }
 
 export async function GET(request: NextRequest) {
@@ -115,8 +122,15 @@ export async function GET(request: NextRequest) {
       dismissedIds = dismissed.map((r: any) => r.announcement_id);
     }
 
+    // Targeting: pengumuman dengan target_app hanya tampil di MiniApp tersebut.
+    const appScope = (searchParams.get("app") || "").trim().toLowerCase();
+    const scoped = (rows as Announcement[]).filter((item) => {
+      const targetApp = typeof item.target_app === "string" ? item.target_app : "";
+      return appScope ? !targetApp || targetApp === appScope : !targetApp;
+    });
+
     // Filter out dismissed
-    const active = rows.filter((item: Announcement) => !dismissedIds.includes(item.id));
+    const active = scoped.filter((item) => !dismissedIds.includes(item.id));
 
     return NextResponse.json({ data: active });
   } catch {
