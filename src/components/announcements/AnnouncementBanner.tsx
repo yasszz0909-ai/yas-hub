@@ -86,7 +86,7 @@ export default function AnnouncementBanner() {
   if (visible.length === 0) return null;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" role="status" aria-live="polite" aria-atomic="false">
       {visible.map((item) => {
         const tone =
           item.severity === "critical"
@@ -99,7 +99,7 @@ export default function AnnouncementBanner() {
         return (
           <div
             key={item.id}
-            className={`flex items-start justify-between gap-3 rounded-[var(--yh-radius-control)] border px-4 py-3 text-sm ${tone}`}
+            className={`flex items-start justify-between gap-3 rounded-[var(--yh-radius-control)] border px-4 py-3 text-sm yh-motion-rise ${tone}`}
           >
             <div className="flex min-w-0 items-start gap-2">
               <Megaphone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

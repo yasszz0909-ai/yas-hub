@@ -1,4 +1,5 @@
 import {
+  Bell,
   Grid2x2,
   History,
   Home,
@@ -6,6 +7,7 @@ import {
   Settings,
   Shield,
   Sparkles,
+  Star,
   User,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -30,6 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Utama",
     items: [
       { href: "/", label: "Beranda", icon: Home, exact: true, description: "Halaman utama Yas Hub" },
+      { href: "/favorit", label: "Favorit", icon: Star, description: "MiniApp dan konten yang Anda simpan" },
       { href: "/stories", label: "Stories", icon: Sparkles, description: "Cerita dan konten pilihan" },
       { href: "/pengumuman", label: "Pengumuman", icon: Megaphone, description: "Informasi terbaru untuk pengguna" },
       { href: "/changelog", label: "Changelog", icon: History, description: "Riwayat perubahan Yas Hub" },
@@ -47,6 +50,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Akun",
     items: [
       { href: "/akun", label: "Akun", icon: User, description: "Profil dan preferensi akun" },
+      { href: "/notifikasi", label: "Notifikasi", icon: Bell, description: "Pengumuman dan aktivitas terbaru" },
       { href: "/pengaturan", label: "Pengaturan", icon: Settings, description: "Tampilan, bahasa, dan aksesibilitas" },
     ],
   },

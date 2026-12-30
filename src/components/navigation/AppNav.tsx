@@ -126,7 +126,7 @@ export default function AppNav() {
                             : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-bg-secondary)] hover:text-[var(--yh-text-primary)]"
                         }`}
                       >
-                        <Icon className="h-4.5 w-4.5 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                        <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                         {!collapsed ? <span className="truncate">{item.label}</span> : null}
                       </Link>
                     </li>

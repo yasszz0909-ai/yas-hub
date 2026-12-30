@@ -11,6 +11,8 @@ const LABELS: Record<string, string> = {
   pengumuman: "Pengumuman",
   changelog: "Changelog",
   stories: "Stories",
+  favorit: "Favorit",
+  notifikasi: "Notifikasi",
   akun: "Akun",
   pengaturan: "Pengaturan",
   admin: "Admin",
