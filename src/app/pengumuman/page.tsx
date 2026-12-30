@@ -5,10 +5,13 @@ import { Megaphone } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
+import { MarkdownLite } from "@/lib/markdown-lite";
+
 interface Announcement {
   id: string;
   title: string;
   content: string;
+  content_format?: string | null;
   severity: "info" | "warning" | "success" | "critical";
   category?: string;
   is_pinned?: boolean;
@@ -142,9 +145,16 @@ function PengumumanContent() {
                 <h2 className="mt-2 text-sm font-semibold text-[var(--yh-text-primary)]">
                   {item.title}
                 </h2>
-                <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-[var(--yh-text-secondary)]">
-                  {item.content}
-                </p>
+                {item.content_format === "markdown" ? (
+                  <MarkdownLite
+                    text={item.content}
+                    className="mt-1 space-y-1.5 text-xs leading-relaxed text-[var(--yh-text-secondary)]"
+                  />
+                ) : (
+                  <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-[var(--yh-text-secondary)]">
+                    {item.content}
+                  </p>
+                )}
                 {item.cta_url ? (
                   <Link
                     href={item.cta_url}

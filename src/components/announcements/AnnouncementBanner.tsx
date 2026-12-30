@@ -5,10 +5,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Megaphone, X } from "lucide-react";
 
+import { MarkdownLite } from "@/lib/markdown-lite";
+
 interface Announcement {
   id: string;
   title: string;
   content: string;
+  content_format?: string | null;
   severity: "info" | "warning" | "success" | "critical";
   cta_label?: string | null;
   cta_url?: string | null;
@@ -101,7 +104,11 @@ export default function AnnouncementBanner() {
               <Megaphone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-semibold">{item.title}</p>
-                <p className="mt-0.5 text-xs opacity-90">{item.content}</p>
+                {item.content_format === "markdown" ? (
+                  <MarkdownLite text={item.content} className="mt-0.5 space-y-1 text-xs opacity-90" />
+                ) : (
+                  <p className="mt-0.5 text-xs opacity-90">{item.content}</p>
+                )}
                 <Link
                   href={`/pengumuman?id=${item.id}`}
                   className="mt-1 inline-block text-xs font-semibold underline underline-offset-2 opacity-80 hover:opacity-100"

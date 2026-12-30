@@ -179,6 +179,7 @@ export async function POST(request: NextRequest) {
       category,
       targetRole,
       targetApp,
+      contentFormat,
       ctaLabel,
       ctaUrl,
       isPinned,
@@ -197,6 +198,7 @@ export async function POST(request: NextRequest) {
     const severityVal = VALID_SEVERITIES.includes(severity as any) ? severity : "info";
     const categoryVal = VALID_CATEGORIES.includes(category as any) ? category : "system";
     const roleVal = VALID_ROLES.includes(targetRole as any) ? targetRole : "all";
+    const formatVal = contentFormat === "markdown" ? "markdown" : "plain";
 
     await sql`
       INSERT INTO announcements (
@@ -205,7 +207,7 @@ export async function POST(request: NextRequest) {
         is_published, is_pinned, starts_at, ends_at,
         created_by, created_at, updated_at
       ) VALUES (
-        ${id}, ${title}, ${content}, 'plain', ${severityVal}, ${categoryVal},
+        ${id}, ${title}, ${content}, ${formatVal}, ${severityVal}, ${categoryVal},
         ${roleVal}, ${sanitizeTargetApp(targetApp)}, ${sanitizeCtaLabel(ctaLabel)},
         ${sanitizeCtaUrl(ctaUrl)}, ${Boolean(isPublished)}, ${Boolean(isPinned)},
         ${startsAt || null}, ${endsAt || null}, ${adminCheck.userId}, ${now}, ${now}
@@ -288,6 +290,10 @@ export async function PATCH(request: NextRequest) {
     }
     if (body.ctaUrl !== undefined) {
       updatePromises.push(sql`UPDATE announcements SET cta_url = ${sanitizeCtaUrl(body.ctaUrl)}, updated_at = NOW() WHERE id = ${id}`);
+    }
+    if (body.contentFormat !== undefined) {
+      const formatVal = body.contentFormat === "markdown" ? "markdown" : "plain";
+      updatePromises.push(sql`UPDATE announcements SET content_format = ${formatVal}, updated_at = NOW() WHERE id = ${id}`);
     }
 
     if (updatePromises.length === 0) {

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Megaphone, Pencil, Plus, Trash2, Eye, X } from "lucide-react";
 
+import { MarkdownLite } from "@/lib/markdown-lite";
+
 interface Announcement {
   id: string;
   title: string;
@@ -11,6 +13,7 @@ interface Announcement {
   severity: "info" | "warning" | "success" | "critical";
   target_role: "all" | "authenticated" | "admin";
   target_app?: string | null;
+  content_format?: string | null;
   cta_label?: string | null;
   cta_url?: string | null;
   is_published: boolean;
@@ -34,6 +37,7 @@ interface FormState {
   severity: Announcement["severity"];
   targetRole: Announcement["target_role"];
   targetApp: string;
+  contentFormat: "plain" | "markdown";
   ctaLabel: string;
   ctaUrl: string;
   isPublished: boolean;
@@ -48,6 +52,7 @@ const EMPTY_FORM: FormState = {
   severity: "info",
   targetRole: "all",
   targetApp: "",
+  contentFormat: "plain",
   ctaLabel: "",
   ctaUrl: "",
   isPublished: false,
@@ -147,6 +152,7 @@ export default function AdminAnnouncementsPage() {
       severity: item.severity,
       targetRole: item.target_role,
       targetApp: item.target_app ?? "",
+      contentFormat: item.content_format === "markdown" ? "markdown" : "plain",
       ctaLabel: item.cta_label ?? "",
       ctaUrl: item.cta_url ?? "",
       isPublished: item.is_published,
@@ -168,6 +174,7 @@ export default function AdminAnnouncementsPage() {
         severity: form.severity,
         targetRole: form.targetRole,
         targetApp: form.targetApp || null,
+        contentFormat: form.contentFormat,
         ctaLabel: form.ctaLabel || null,
         ctaUrl: form.ctaUrl || null,
         isPublished: form.isPublished,
@@ -478,6 +485,32 @@ export default function AdminAnnouncementsPage() {
                   onChange={(e) => setForm({ ...form, content: e.target.value })}
                   className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-2 text-sm text-[var(--yh-text-primary)]"
                 />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--yh-text-secondary)]">
+                  Format Konten
+                </label>
+                <select
+                  value={form.contentFormat}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      contentFormat: e.target.value === "markdown" ? "markdown" : "plain",
+                    })
+                  }
+                  className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-2 text-sm"
+                >
+                  <option value="plain">Teks biasa</option>
+                  <option value="markdown">Markdown (tebal, miring, tautan, daftar)</option>
+                </select>
+                {form.contentFormat === "markdown" && form.content.trim() ? (
+                  <div className="mt-2 rounded-[var(--yh-radius-control)] border border-dashed border-[var(--yh-border-surface)] p-3 text-sm text-[var(--yh-text-primary)]">
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--yh-text-muted)]">
+                      Pratinjau
+                    </p>
+                    <MarkdownLite text={form.content} />
+                  </div>
+                ) : null}
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
