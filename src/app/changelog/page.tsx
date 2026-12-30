@@ -74,18 +74,37 @@ function ChangelogContent() {
     let active = true;
     fetch("/api/changelog", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : { versions: [] }))
-      .then((payload: { versions?: VersionRow[] }) => {
+      .then(async (payload: { versions?: VersionRow[] }) => {
         if (!active) return;
         const list = payload.versions ?? [];
         setVersions(list);
         const latest = list[0]?.version;
         if (latest) {
+          let serverSeen: string | null = null;
+          let authenticated = false;
           try {
-            const seen = window.localStorage.getItem(SEEN_KEY);
-            setIsNew(seen !== latest);
+            const seenRes = await fetch("/api/changelog/seen", { cache: "no-store" });
+            if (seenRes.ok) {
+              const seenPayload = (await seenRes.json()) as { seen?: string | null };
+              serverSeen = seenPayload.seen ?? null;
+              authenticated = true;
+            }
+          } catch {
+            // fallback ke penyimpanan lokal
+          }
+          try {
+            const localSeen = window.localStorage.getItem(SEEN_KEY);
+            if (active) setIsNew((serverSeen ?? localSeen) !== latest);
             window.localStorage.setItem(SEEN_KEY, latest);
           } catch {
-            setIsNew(false);
+            if (active) setIsNew(false);
+          }
+          if (authenticated) {
+            void fetch("/api/changelog/seen", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ version: latest }),
+            }).catch(() => {});
           }
         }
       })
