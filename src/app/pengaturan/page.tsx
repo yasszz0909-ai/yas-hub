@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import LanguageSwitcher from "@/components/Common/LanguageSwitcher"
 import ThemePreference from "@/components/settings/ThemePreference"
+import TourReplayButton from "@/components/tutorial/TourReplayButton"
 
 export const metadata: Metadata = {
   title: "Pengaturan",
@@ -31,6 +32,13 @@ export default function PengaturanPage() {
             Mode Tampilan
           </h2>
           <ThemePreference />
+        </section>
+
+        <section className="mb-8" aria-labelledby="tutorial">
+          <h2 id="tutorial" className="ui-heading mb-3 text-lg font-semibold">
+            Tutorial
+          </h2>
+          <TourReplayButton />
         </section>
 
         <div className="mb-6">

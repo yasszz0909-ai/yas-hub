@@ -6,6 +6,7 @@ import { getMiniAppElement } from "@/mini-apps/entry-points"
 import { getDynamicMiniAppBySlug } from "@/mini-apps/dynamic-registry"
 import { MiniAppShell } from "@/mini-apps/shell"
 import MiniAppControls from "@/components/mini-apps/MiniAppControls"
+import MiniAppHelpButton from "@/components/tutorial/MiniAppHelpButton"
 
 export async function generateMetadata({
   params,
@@ -106,6 +107,7 @@ export default async function MiniAppPage({
         />
       )}
       {miniAppElement}
+      <MiniAppHelpButton slug={app.slug} />
     </MiniAppShell>
   )
 }

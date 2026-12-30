@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { getDynamicMiniAppBySlug } from "@/mini-apps/dynamic-registry"
 import { MiniAppShell } from "@/mini-apps/shell"
 import AnimeHubApp from "@/mini-apps/anime-hub"
+import MiniAppHelpButton from "@/components/tutorial/MiniAppHelpButton"
 
 export async function generateMetadata({
   params,
@@ -53,6 +54,7 @@ export default async function AnimeHubWatchPage({
       hideFooter
     >
       <AnimeHubApp watchSlug={slug} />
+      <MiniAppHelpButton slug={app.slug} />
     </MiniAppShell>
   )
 }

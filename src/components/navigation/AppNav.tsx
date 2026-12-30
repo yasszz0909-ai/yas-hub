@@ -17,6 +17,12 @@ import CommandPalette, { openCommandPalette } from "./CommandPalette";
 import { isNavActive, MOBILE_NAV_ITEMS, NAV_GROUPS } from "./nav-config";
 
 const STORAGE_KEY = "yas-hub:sidebar-collapsed";
+
+const TOUR_TARGETS: Record<string, string> = {
+  "/apps": "nav-apps",
+  "/favorit": "nav-favorit",
+  "/pengaturan": "nav-pengaturan",
+};
 const SIDEBAR_EXPANDED = "15rem";
 const SIDEBAR_COLLAPSED = "4.5rem";
 
@@ -123,6 +129,7 @@ export default function AppNav() {
                       }
                       active={isNavActive(pathname, item)}
                       collapsed={collapsed}
+                      tourId={TOUR_TARGETS[item.href]}
                     />
                   </li>
                 ))}
@@ -213,6 +220,7 @@ function SideLink({
   active,
   collapsed,
   sub = false,
+  tourId,
 }: {
   href: string;
   label: string;
@@ -220,11 +228,13 @@ function SideLink({
   active: boolean;
   collapsed: boolean;
   sub?: boolean;
+  tourId?: string;
 }) {
   return (
     <Link
       href={href}
       prefetch={false}
+      data-tour={tourId}
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? label : undefined}
       title={collapsed ? label : undefined}

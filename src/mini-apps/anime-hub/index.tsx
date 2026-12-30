@@ -1247,6 +1247,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
             onSubmit={(event) => event.preventDefault()}
             className="mt-5 flex max-w-xl items-center gap-2"
             role="search"
+            data-tour="anime-search"
           >
             <div className="relative min-w-0 flex-1">
               <Search
@@ -1309,7 +1310,10 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
       </section>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-1 overflow-x-auto rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-1">
+        <div
+          className="flex gap-1 overflow-x-auto rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-1"
+          data-tour="anime-tabs"
+        >
           {TABS.map((item) => (
             <button
               key={item.value}
@@ -1341,6 +1345,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
               )
             }
             aria-pressed={scheduleView}
+            data-tour="anime-schedule"
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               scheduleView
                 ? "bg-[var(--yh-accent)] text-[var(--yh-accent-fg)]"
@@ -1354,7 +1359,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
       </div>
 
       {!scheduleView && !q ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" data-tour="anime-filters">
           <select
             aria-label="Filter genre"
             value={genreFilter ?? ""}
