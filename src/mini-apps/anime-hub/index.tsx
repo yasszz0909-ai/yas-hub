@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Clock3,
   Film,
+  Heart,
   Loader2,
   Play,
   Search,
@@ -19,6 +20,11 @@ import {
   Tv2,
   X,
 } from "lucide-react";
+
+import {
+  isAnimeFavorite,
+  toggleAnimeFavorite,
+} from "@/lib/animehub/favorites";
 
 import {
   useAnimeDetail,
@@ -663,6 +669,126 @@ function CatalogPage({
   );
 }
 
+const PROGRESS_PREFIX = "animehub:progress:";
+
+type ProgressEntry = {
+  slug: string;
+  title: string;
+  posterUrl: string | null;
+  episodeId: string;
+  episodeLabel: string;
+  episodeNumber: number | null;
+  time: number;
+  duration: number | null;
+  updatedAt: number;
+};
+
+function readProgressEntries(): ProgressEntry[] {
+  if (typeof window === "undefined") return [];
+  const entries: ProgressEntry[] = [];
+  try {
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      if (!key || !key.startsWith(PROGRESS_PREFIX)) continue;
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as Partial<ProgressEntry>;
+      if (typeof parsed.episodeId !== "string" || typeof parsed.updatedAt !== "number") {
+        continue;
+      }
+      entries.push({
+        slug: typeof parsed.slug === "string" ? parsed.slug : key.slice(PROGRESS_PREFIX.length),
+        title: typeof parsed.title === "string" ? parsed.title : "Anime",
+        posterUrl: typeof parsed.posterUrl === "string" ? parsed.posterUrl : null,
+        episodeId: parsed.episodeId,
+        episodeLabel: typeof parsed.episodeLabel === "string" ? parsed.episodeLabel : "Episode",
+        episodeNumber:
+          typeof parsed.episodeNumber === "number" ? parsed.episodeNumber : null,
+        time: typeof parsed.time === "number" ? parsed.time : 0,
+        duration: typeof parsed.duration === "number" ? parsed.duration : null,
+        updatedAt: parsed.updatedAt,
+      });
+    }
+  } catch {
+    // data progres rusak: abaikan
+  }
+  return entries.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 8);
+}
+
+function ContinueWatching({
+  onOpen,
+}: {
+  onOpen: (slug: string, episodeNumber: number | null) => void;
+}) {
+  const [entries, setEntries] = useState<ProgressEntry[]>([]);
+
+  useEffect(() => {
+    const load = () => setEntries(readProgressEntries());
+    load();
+    window.addEventListener("focus", load);
+    window.addEventListener("storage", load);
+    return () => {
+      window.removeEventListener("focus", load);
+      window.removeEventListener("storage", load);
+    };
+  }, []);
+
+  if (entries.length === 0) return null;
+
+  return (
+    <section
+      aria-label="Lanjut tonton"
+      className="rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] sm:p-5"
+    >
+      <div className="mb-3 flex items-center gap-2">
+        <Clock3 className="h-4 w-4 text-[var(--yh-accent-text)]" aria-hidden="true" />
+        <h2 className="text-sm font-semibold text-[var(--yh-text-primary)]">Lanjut tonton</h2>
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {entries.map((entry) => {
+          const percent =
+            entry.duration && entry.duration > 0
+              ? Math.min(100, Math.round((entry.time / entry.duration) * 100))
+              : null;
+          return (
+            <li key={entry.slug}>
+              <button
+                type="button"
+                onClick={() => onOpen(entry.slug, entry.episodeNumber)}
+                className="flex w-full items-center gap-3 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] p-2.5 text-left transition-colors hover:border-[var(--yh-accent)]"
+              >
+                <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-[var(--yh-bg-card)]">
+                  <Poster src={entry.posterUrl} alt="" sizes="48px" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-[var(--yh-text-primary)]">
+                    {entry.title}
+                  </span>
+                  <span className="block truncate text-xs text-[var(--yh-text-secondary)]">
+                    {entry.episodeLabel}
+                  </span>
+                  {percent !== null ? (
+                    <span
+                      className="mt-1 block h-1 w-full overflow-hidden rounded-full bg-[var(--yh-border-surface)]"
+                      aria-hidden="true"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-[var(--yh-accent)]"
+                        style={{ width: `${percent}%` }}
+                      />
+                    </span>
+                  ) : null}
+                </span>
+                <Play className="h-4 w-4 shrink-0 text-[var(--yh-accent-text)]" aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function Player({
   detail,
   selectedEpisodeId,
@@ -749,8 +875,14 @@ function Player({
       window.localStorage.setItem(
         progressKey,
         JSON.stringify({
+          slug: detail.anime.slug,
+          title: detail.anime.title,
+          posterUrl: detail.anime.posterUrl ?? null,
           episodeId: selectedEpisode.id,
+          episodeLabel: episodeLabel(selectedEpisode),
+          episodeNumber: selectedEpisode.number ?? null,
           time: video.currentTime,
+          duration: Number.isFinite(video.duration) ? video.duration : null,
           updatedAt: now,
         }),
       );
@@ -920,7 +1052,12 @@ function AnimeDetail({
   const { detail, loading, error, notFound } = useAnimeDetail(slug);
   const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(null);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [favorite, setFavorite] = useState(false);
   const appliedEpisodeRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setFavorite(isAnimeFavorite(slug));
+  }, [slug]);
 
   useEffect(() => {
     setSelectedEpisodeId(null);
@@ -1011,6 +1148,30 @@ function AnimeDetail({
             {detail.anime.titleAlt ? (
               <p className="mt-1 text-sm text-[var(--yh-text-muted)]">{detail.anime.titleAlt}</p>
             ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                setFavorite(
+                  toggleAnimeFavorite({
+                    slug: detail.anime.slug,
+                    title: detail.anime.title,
+                    posterUrl: detail.anime.posterUrl ?? null,
+                  }),
+                );
+              }}
+              aria-pressed={favorite}
+              className={`mt-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                favorite
+                  ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                  : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
+              }`}
+            >
+              <Heart
+                className={`h-4 w-4 ${favorite ? "fill-current" : ""}`}
+                aria-hidden="true"
+              />
+              {favorite ? "Tersimpan di Favorit" : "Tambah ke Favorit"}
+            </button>
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--yh-text-secondary)]">
               {detail.anime.type ? <span>{detail.anime.type}</span> : null}
               {detail.anime.year ? (
@@ -1214,6 +1375,20 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
     window.scrollTo({ top: 0 });
   };
 
+  const openEpisode = (slug: string, episodeNumber: number | null) => {
+    try {
+      window.sessionStorage.setItem(LIST_STATE_KEY, searchParams.toString());
+    } catch {
+      // sessionStorage tidak tersedia
+    }
+    const target =
+      episodeNumber != null
+        ? `/apps/anime-hub/watch/${slug}?episode=${episodeNumber}`
+        : `/apps/anime-hub/watch/${slug}`;
+    router.push(target);
+    window.scrollTo({ top: 0 });
+  };
+
   if (watchSlug) {
     return (
       <div className="mx-auto w-full max-w-6xl">
@@ -1337,6 +1512,8 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
           </form>
         </div>
       </section>
+
+      <ContinueWatching onOpen={openEpisode} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div

@@ -44,7 +44,7 @@ export default async function DashboardOverview() {
           </div>
 
           {apps.length > 0 ? (
-            <div className="grid gap-[var(--yh-gap-grid)] sm:grid-cols-2 xl:grid-cols-3">
+            <div className="yh-stagger grid gap-[var(--yh-gap-grid)] sm:grid-cols-2 xl:grid-cols-3">
               {apps.map((app) => (
                 <Link
                   key={app.id}

@@ -24,11 +24,20 @@ interface HiddenReason {
   n: number
 }
 
+interface SourceHealthRow {
+  source_key: string
+  done: number
+  failed: number
+  retrying: number
+}
+
 interface StatusReport {
   generatedAt: string
   publication: Record<string, number>
   perSource: PerSourceRow[]
   hiddenReasons: HiddenReason[]
+  windowHours?: number
+  sourceHealth?: SourceHealthRow[]
 }
 
 async function loadReport(): Promise<StatusReport | null> {
@@ -54,6 +63,17 @@ function formatDate(value: string): string {
   }).format(date)
 }
 
+function formatAgo(value: string): string {
+  const time = new Date(value).getTime()
+  if (!Number.isFinite(time)) return ""
+  const minutes = Math.max(0, Math.round((Date.now() - time) / 60_000))
+  if (minutes < 1) return "baru saja"
+  if (minutes < 60) return `${minutes} menit lalu`
+  const hours = Math.round(minutes / 60)
+  if (hours < 48) return `${hours} jam lalu`
+  return `${Math.round(hours / 24)} hari lalu`
+}
+
 export default async function StatusPage() {
   const report = await loadReport()
 
@@ -74,6 +94,7 @@ export default async function StatusPage() {
           <>
             <p className="ui-muted mb-6 text-xs">
               Terakhir diperbarui: {formatDate(report.generatedAt)}
+              {formatAgo(report.generatedAt) ? ` (${formatAgo(report.generatedAt)})` : ""}
             </p>
 
             <div className="mb-8 grid gap-3 sm:grid-cols-3">
@@ -138,6 +159,56 @@ export default async function StatusPage() {
                 </tbody>
               </table>
             </div>
+
+            {report.sourceHealth && report.sourceHealth.length > 0 ? (
+              <>
+                <h2 className="ui-heading mb-3 text-lg font-semibold">
+                  Kesehatan sumber ({report.windowHours ?? 3} jam terakhir)
+                </h2>
+                <div className="mb-8 overflow-x-auto rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]">
+                  <table className="w-full text-left text-sm">
+                    <thead className="ui-muted text-xs uppercase">
+                      <tr>
+                        <th className="px-4 py-3">Sumber</th>
+                        <th className="px-4 py-3 text-right">Selesai</th>
+                        <th className="px-4 py-3 text-right">Gagal</th>
+                        <th className="px-4 py-3 text-right">Coba lagi</th>
+                        <th className="px-4 py-3 text-right">Sukses</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.sourceHealth.map((row) => {
+                        const total = row.done + row.failed
+                        const rate =
+                          total > 0 ? Math.round((row.done / total) * 100) : null
+                        return (
+                          <tr
+                            key={row.source_key}
+                            className="border-t border-[var(--yh-border-surface)]"
+                          >
+                            <td className="px-4 py-3 font-semibold capitalize">
+                              {row.source_key}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              {formatNumber(row.done)}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              {formatNumber(row.failed)}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              {formatNumber(row.retrying)}
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              {rate === null ? "–" : `${rate}%`}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : null}
 
             <h2 className="ui-heading mb-3 text-lg font-semibold">
               Alasan belum tampil

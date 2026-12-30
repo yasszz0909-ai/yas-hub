@@ -1,4 +1,4 @@
-﻿@import 'tailwindcss';
+@import 'tailwindcss';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -886,4 +886,10 @@ html {
   .yh-motion-hover-lift:hover {
     transform: none;
   }
+}
+
+/* Fokus terlihat untuk semua kontrol interaktif (aksesibilitas keyboard). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--yh-accent, #3b82f6);
+  outline-offset: 2px;
 }

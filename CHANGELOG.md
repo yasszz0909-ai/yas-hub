@@ -5,6 +5,9 @@ Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [K
 ## [Unreleased]
 
 ### Added
+- **Lanjut Tonton & Favorit AnimeHub**: progres tiap judul kini menyimpan judul, episode, poster, dan durasi sehingga beranda AnimeHub menampilkan bagian "Lanjut tonton"; tombol "Tambah ke Favorit" di halaman tonton menyimpan judul ke `localStorage` dan daftarnya tampil di `/favorit` (komponen `AnimeFavorites`, modul `src/lib/animehub/favorites.ts`).
+- **Status katalog lebih informatif**: `/status` menampilkan umur laporan ("x jam lalu"), tabel kesehatan tiap sumber (selesai/gagal/coba lagi/rasio sukses) dari field `sourceHealth` di laporan AnimeData.
+- **Animasi menyeluruh**: kartu MiniApp dan grid beranda memakai reveal + stagger; panel drawer memakai durasi/easing dari gaya animasi terpilih (`yh-drawer-panel`).
 - **Gaya Animasi Yas-Hub**: 12 preset gerak (Halus, Cepat, Pegas, Lumer, Meluncur, Zoom, Angkat, Kilau, Tirai, Balik, Bara, Kalem) yang bisa dipilih di `/pengaturan`, tersimpan di `localStorage`, diterapkan sebelum hidrasi, dan otomatis nonaktif saat `prefers-reduced-motion`. Modul: `src/lib/theme/motion.ts`, `src/styles/motion.css`, `MotionProvider`, hook `useInView`, `MotionPreference`; kartu katalog AnimeHub memakai reveal + stagger.
 - **3 Core MiniApps baru** (in-house, pemrosesan 100% lokal di browser):
   - **JSON Formatter** (`/apps/json-formatter`): pretty print (2/4/tab), minify, validasi dengan baris/kolom error, sort keys, contoh JSON, salin, dan unduh `.json` (batas 500 KB).

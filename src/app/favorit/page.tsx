@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import SectionTitle from "@/components/Common/SectionTitle"
 import FavoritesView from "@/components/dashboard/FavoritesView"
+import AnimeFavorites from "@/components/animehub/AnimeFavorites"
 import { getDynamicAvailableMiniApps } from "@/mini-apps/dynamic-registry"
 
 export const metadata: Metadata = {
@@ -24,6 +25,17 @@ export default async function FavoritPage() {
           />
         </div>
         <FavoritesView allApps={apps} />
+
+        <div className="mt-10">
+          <SectionTitle
+            title="Anime Favorit"
+            paragraph="Judul AnimeHub yang Anda simpan dari halaman tonton."
+            width="680px"
+            mb="16px"
+            as="h2"
+          />
+          <AnimeFavorites />
+        </div>
       </div>
     </section>
   )

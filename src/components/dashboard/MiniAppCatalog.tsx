@@ -158,7 +158,7 @@ export default async function MiniAppCatalog({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-[var(--yh-gap-grid)] sm:grid-cols-2 xl:grid-cols-3">
+        <div className="yh-stagger grid grid-cols-1 gap-[var(--yh-gap-grid)] sm:grid-cols-2 xl:grid-cols-3">
           {sortedApps.length > 0 ? (
             sortedApps.map((app) => (
               <MiniAppCard key={app.id} app={app} route={getRoute(app.slug)} />

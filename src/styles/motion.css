@@ -220,12 +220,20 @@
   clip-path: inset(0 0 0 0);
 }
 
+/* --------------------------------------------------------------- drawer */
+
+.yh-drawer-panel {
+  transition-duration: var(--motion-duration);
+  transition-timing-function: var(--motion-ease);
+}
+
 /* ------------------------------------------------------------ reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
   .yh-reveal,
   .yh-hover-lift,
   .yh-press,
+  .yh-drawer-panel,
   .yh-sheen::after {
     transition: none !important;
   }

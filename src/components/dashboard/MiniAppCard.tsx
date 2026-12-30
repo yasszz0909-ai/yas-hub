@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useState } from "react"
 import { Heart } from "lucide-react"
 import { AppIcon } from "@/components/icons/AppIcon"
+import { useInView } from "@/components/useInView"
 import { useAuth } from "@/app/providers"
 import { useToast } from "@/components/Common/Toast"
 import { getMiniAppReleaseTag } from "@/lib/miniapp-release"
@@ -28,6 +29,7 @@ export default function MiniAppCard({
   const toast = useToast()
   const releaseTag = getMiniAppReleaseTag(app)
   const [favorited, setFavorited] = useState(initialFavorited)
+  const { ref: revealRef, inView } = useInView<HTMLElement>()
   const [prevInitialFavorited, setPrevInitialFavorited] = useState(initialFavorited)
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState("")
@@ -106,7 +108,11 @@ export default function MiniAppCard({
   }
 
   return (
-    <article className="group flex flex-col justify-between overflow-hidden rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-[var(--yh-space-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] transition-all duration-[var(--yh-duration)] hover:[transform:var(--yh-hover-transform)] hover:border-[var(--yh-border-strong)] hover:shadow-[var(--yh-shadow-card-hover)]">
+    <article
+      ref={revealRef}
+      data-revealed={inView}
+      className="yh-reveal group flex flex-col justify-between overflow-hidden rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-[var(--yh-space-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] transition-all duration-[var(--yh-duration)] hover:[transform:var(--yh-hover-transform)] hover:border-[var(--yh-border-strong)] hover:shadow-[var(--yh-shadow-card-hover)]"
+    >
       <div>
         <div className="mb-4 flex items-start justify-between gap-3">
           <Link

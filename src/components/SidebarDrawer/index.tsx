@@ -358,7 +358,7 @@ export default function SidebarDrawer({
         id="sidebar-drawer"
         inert={!isOpen}
         tabIndex={-1}
-        className={`fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] transition-transform duration-[var(--yh-duration)] ease-in-out lg:hidden ${
+        className={`yh-drawer-panel fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col border-r border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] transition-transform duration-[var(--yh-duration)] ease-in-out lg:hidden ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
         aria-label="Sidebar navigasi"
