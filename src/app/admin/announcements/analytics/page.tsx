@@ -137,8 +137,12 @@ export default function AdminAnnouncementAnalyticsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--yh-border-surface)]">
-                  {items.map((item) => (
-                    <tr key={item.id}>
+                  {items.map((item, index) => (
+                    <tr
+                      key={item.id}
+                      className="yh-enter-item"
+                      style={{ animationDelay: `${Math.min(index, 8) * 24}ms` }}
+                    >
                       <td className="max-w-[280px] truncate px-4 py-3 font-medium text-[var(--yh-text-primary)]">
                         {item.title}
                       </td>

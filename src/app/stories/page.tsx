@@ -267,11 +267,16 @@ export default function StoriesPage() {
                 </p>
               ) : (
                 groups.map((group, idx) => (
-                  <StoryAvatarCircle
+                  <span
                     key={group.userId}
-                    group={group}
-                    onClick={() => setViewerTarget({ groupIndex: idx, storyIndex: 0 })}
-                  />
+                    className="yh-enter-item inline-flex"
+                    style={{ animationDelay: `${Math.min(idx, 8) * 28}ms` }}
+                  >
+                    <StoryAvatarCircle
+                      group={group}
+                      onClick={() => setViewerTarget({ groupIndex: idx, storyIndex: 0 })}
+                    />
+                  </span>
                 ))
               )}
             </div>

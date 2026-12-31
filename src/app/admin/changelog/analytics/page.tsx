@@ -112,8 +112,12 @@ export default function AdminChangelogAnalyticsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--yh-border-surface)]">
-                  {items.map((item) => (
-                    <tr key={item.version}>
+                  {items.map((item, index) => (
+                    <tr
+                      key={item.version}
+                      className="yh-enter-item"
+                      style={{ animationDelay: `${Math.min(index, 8) * 24}ms` }}
+                    >
                       <td className="px-4 py-3 font-mono text-[var(--yh-text-primary)]">
                         v{item.version}
                       </td>
