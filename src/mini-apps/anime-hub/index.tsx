@@ -614,7 +614,7 @@ function CatalogCard({
       data-revealed={inView}
       type="button"
       onClick={onSelect}
-      className="yh-reveal group flex flex-col overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left shadow-[var(--yh-shadow-card)] transition-all hover:-translate-y-1 hover:border-[var(--yh-accent)]"
+      className="yh-reveal yh-card-sheen yh-card-lift group flex flex-col overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left shadow-[var(--yh-shadow-card)] hover:border-[var(--yh-accent)]"
     >
       <div className="relative aspect-[2/3] overflow-hidden bg-[var(--yh-bg-muted)]">
         <Poster

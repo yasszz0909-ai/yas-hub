@@ -111,7 +111,7 @@ export default function MiniAppCard({
     <article
       ref={revealRef}
       data-revealed={inView}
-      className="yh-reveal group flex flex-col justify-between overflow-hidden rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-[var(--yh-space-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] transition-all duration-[var(--yh-duration)] hover:[transform:var(--yh-hover-transform)] hover:border-[var(--yh-border-strong)] hover:shadow-[var(--yh-shadow-card-hover)]"
+      className="yh-reveal yh-card-sheen group flex flex-col justify-between overflow-hidden rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-[var(--yh-space-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] transition-all duration-[var(--yh-duration)] hover:[transform:var(--yh-hover-transform)] hover:border-[var(--yh-border-strong)] hover:shadow-[var(--yh-shadow-card-hover)]"
     >
       <div>
         <div className="mb-4 flex items-start justify-between gap-3">

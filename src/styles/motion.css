@@ -413,6 +413,66 @@
   animation: none !important;
 }
 
+/* -------------------------------------------------------- Kilau kaca v3 */
+
+/* Sapuan cahaya melintas saat kartu kaca disorot — ciri khas glassmorphism. */
+.yh-card-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.yh-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.2) 46%,
+    rgba(255, 255, 255, 0.06) 54%,
+    transparent 66%
+  );
+  transform: translate3d(-130%, 0, 0);
+  transition: transform 720ms var(--motion-ease);
+}
+
+.yh-card-sheen:hover::after,
+.yh-card-sheen:focus-visible::after {
+  transform: translate3d(130%, 0, 0);
+}
+
+/* Kartu kaca terangkat dan bercahaya saat disorot. */
+.yh-card-lift {
+  transition:
+    transform var(--motion-duration) var(--motion-ease),
+    box-shadow var(--motion-duration) var(--motion-ease),
+    border-color var(--motion-duration) var(--motion-ease);
+}
+
+.yh-card-lift:hover {
+  transform: translateY(-6px) scale(1.012);
+  box-shadow: var(--yh-shadow-card-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yh-card-sheen::after {
+    display: none;
+  }
+  .yh-card-lift:hover {
+    transform: none;
+  }
+}
+
+[data-motion="reduced"] .yh-card-sheen::after {
+  display: none;
+}
+[data-motion="reduced"] .yh-card-lift:hover {
+  transform: none;
+}
+
 /* ------------------------------------------------------- Aurora ambient v3 */
 
 /* Dua blob cahaya besar bergerak sangat lambat di belakang kaca. Gerak ini
