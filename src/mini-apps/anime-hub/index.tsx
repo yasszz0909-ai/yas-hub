@@ -1222,7 +1222,7 @@ function Player({
           <span className="text-xs text-[var(--yh-text-muted)]">{episodes.length} episode</span>
         </div>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-          {episodes.map((episode) => {
+          {episodes.map((episode, index) => {
             const active = episode.id === selectedEpisode?.id;
             return (
               <button
@@ -1230,7 +1230,8 @@ function Player({
                 type="button"
                 onClick={() => playEpisode(episode)}
                 aria-pressed={active}
-                className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
+                style={{ animationDelay: `${Math.min(index, 8) * 24}ms` }}
+                className={`yh-enter-item flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-[color,background-color,border-color,transform] hover:translate-x-0.5 ${
                   active
                     ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
                     : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"

@@ -232,12 +232,13 @@ export default function DataTable<T>({
                 </td>
               </tr>
             ) : (
-              visible.map((row) => {
+              visible.map((row, rowIndex) => {
                 const key = rowKey(row);
                 return (
                   <tr
                     key={key}
-                    className="border-b border-[var(--yh-border-surface)] last:border-0 hover:bg-[var(--yh-bg-secondary)]/60"
+                    className="yh-enter-item border-b border-[var(--yh-border-surface)] last:border-0 transition-colors hover:bg-[var(--yh-bg-secondary)]/60"
+                    style={{ animationDelay: `${Math.min(rowIndex, 8) * 24}ms` }}
                   >
                     {selectable && (
                       <td className="px-3 py-2.5">

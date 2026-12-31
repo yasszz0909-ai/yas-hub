@@ -238,7 +238,7 @@ function SideLink({
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? label : undefined}
       title={collapsed ? label : undefined}
-      className={`relative flex items-center gap-2.5 rounded-[var(--yh-radius-control)] font-medium transition-colors ${
+      className={`relative flex items-center gap-2.5 rounded-[var(--yh-radius-control)] font-medium transition-[color,background-color,transform] duration-200 hover:translate-x-0.5 ${
         sub ? "py-1.5 pl-4 pr-2.5 text-[13px]" : "px-2.5 py-2 text-sm"
       } ${
         active

@@ -115,11 +115,12 @@ function PengumumanContent() {
           <p className="text-sm text-[var(--yh-text-secondary)]">Belum ada pengumuman aktif.</p>
         ) : (
           <div className="space-y-3">
-            {pageItems.map((item) => (
+            {pageItems.map((item, index) => (
               <article
                 key={item.id}
                 id={`announcement-${item.id}`}
-                className={`rounded-[var(--yh-radius-card)] border bg-[var(--yh-bg-card)] p-4 ${
+                style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}
+                className={`yh-enter-item rounded-[var(--yh-radius-card)] border bg-[var(--yh-bg-card)] p-4 ${
                   highlightId === item.id
                     ? "border-[var(--yh-accent)] ring-2 ring-[var(--yh-accent-soft)]"
                     : "border-[var(--yh-border-surface)]"
