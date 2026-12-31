@@ -71,19 +71,24 @@ export function snapshotBucketOf(slug: string, chunkCount: number): number {
 
 const memoryCache = new Map<string, { at: number; value: unknown }>();
 
-async function fetchSnapshotFile<T>(name: string): Promise<T> {
-  const cached = memoryCache.get(name);
+async function fetchSnapshotFile<T>(
+  name: string,
+  tag?: string,
+  revalidateSeconds: number = SNAPSHOT_REVALIDATE_SECONDS
+): Promise<T> {
+  const cacheKey = tag === undefined ? name : `${name}?v=${encodeURIComponent(tag)}`;
+  const cached = memoryCache.get(cacheKey);
   if (cached && Date.now() - cached.at < MEMORY_TTL_MS) {
     return cached.value as T;
   }
-  const response = await fetch(`${baseUrl()}/${name}`, {
-    next: { revalidate: SNAPSHOT_REVALIDATE_SECONDS },
+  const response = await fetch(`${baseUrl()}/${cacheKey}`, {
+    next: { revalidate: revalidateSeconds },
   });
   if (!response.ok) {
     throw new Error(`Snapshot ${name} gagal dimuat (${response.status})`);
   }
   const value = (await response.json()) as T;
-  memoryCache.set(name, { at: Date.now(), value });
+  memoryCache.set(cacheKey, { at: Date.now(), value });
   return value;
 }
 
@@ -93,7 +98,7 @@ export function loadSnapshotManifest(): Promise<SnapshotManifest> {
   if (manifestPromise && Date.now() - manifestPromise.at < MEMORY_TTL_MS) {
     return manifestPromise.value;
   }
-  const value = fetchSnapshotFile<SnapshotManifest>("manifest.json").catch((error) => {
+  const value = fetchSnapshotFile<SnapshotManifest>("manifest.json", undefined, 60).catch((error) => {
     manifestPromise = null;
     throw error;
   });
@@ -114,7 +119,9 @@ export async function loadSnapshotCatalog(): Promise<{
   const value = (async () => {
     const manifest = await loadSnapshotManifest();
     const chunks = await Promise.all(
-      manifest.catalogFiles.map((file) => fetchSnapshotFile<TursoCatalogAnime[]>(file)),
+      manifest.catalogFiles.map((file) =>
+        fetchSnapshotFile<TursoCatalogAnime[]>(file, manifest.generatedAt)
+      ),
     );
     return { items: chunks.flat(), version: manifest.version };
   })().catch((error) => {
@@ -130,7 +137,10 @@ export async function loadSnapshotEpisodes(slug: string): Promise<SnapshotEpisod
   const bucket = snapshotBucketOf(slug, manifest.episodeFiles.length || 8);
   const file = manifest.episodeFiles[bucket];
   if (!file) return [];
-  const map = await fetchSnapshotFile<Record<string, SnapshotEpisode[]>>(file);
+  const map = await fetchSnapshotFile<Record<string, SnapshotEpisode[]>>(
+    file,
+    manifest.generatedAt
+  );
   return map[slug] ?? [];
 }
 
@@ -363,7 +373,7 @@ export async function snapshotGetPlaybackStream(
     const manifest = await loadSnapshotManifest();
     const maps = await Promise.all(
       manifest.episodeFiles.map((file) =>
-        fetchSnapshotFile<Record<string, SnapshotEpisode[]>>(file)
+        fetchSnapshotFile<Record<string, SnapshotEpisode[]>>(file, manifest.generatedAt)
       )
     );
     for (const map of maps) {
