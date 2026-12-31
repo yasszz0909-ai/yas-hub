@@ -511,6 +511,11 @@ function ScheduleView({
                           Segera Tayang
                         </span>
                       ) : null}
+                      {anime.airingEpisode ? (
+                        <span className="rounded-full border border-[var(--yh-border-surface)] px-2 py-0.5 text-[10px] font-semibold tabular-nums">
+                          Episode {anime.airingEpisode}
+                        </span>
+                      ) : null}
                       <span>{anime.type ?? "Anime"}</span>
                     </span>
                   </span>

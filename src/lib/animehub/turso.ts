@@ -27,6 +27,8 @@ export interface TursoCatalogAnime {
   airingDay: number | null;
   airingTime: string | null;
   airingStatus?: string | null;
+  airingEpisode?: number | null;
+  airingAt?: number | null;
   trailerUrl: string | null;
   updatedAt: number;
   viewCount: number;

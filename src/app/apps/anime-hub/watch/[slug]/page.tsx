@@ -14,6 +14,13 @@ function plainText(value: string | null | undefined): string {
     .trim()
 }
 
+function siteUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL
+  if (configured) return configured.replace(/\/+$/, "")
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`
+  return "https://yas-hub-two.vercel.app"
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -60,6 +67,23 @@ export default async function AnimeHubWatchPage({
   const allowedDirectAccess = ["active", "hidden"]
   if (!allowedDirectAccess.includes(app.availabilityStatus)) notFound()
 
+  const detail = await snapshotDetail(slug).catch(() => null)
+  const description = plainText(detail?.anime.synopsis)
+  const jsonLd = detail
+    ? {
+        "@context": "https://schema.org",
+        "@type": "TVSeries",
+        name: detail.anime.title,
+        url: `${siteUrl()}/apps/anime-hub/watch/${slug}`,
+        ...(detail.anime.posterUrl ? { image: detail.anime.posterUrl } : {}),
+        ...(description ? { description } : {}),
+        ...(detail.anime.year ? { datePublished: String(detail.anime.year) } : {}),
+        ...(detail.anime.genres?.length ? { genre: detail.anime.genres } : {}),
+        ...(detail.anime.totalEpisodes ? { numberOfEpisodes: detail.anime.totalEpisodes } : {}),
+        inLanguage: "id",
+      }
+    : null
+
   return (
     <MiniAppShell
       title={app.name}
@@ -71,6 +95,16 @@ export default async function AnimeHubWatchPage({
       hideHeader
       hideFooter
     >
+      {jsonLd ? (
+        <script
+          type="application/ld+json"
+          // JSON-LD dirender server-side; `<` di-escape agar tidak bisa menutup
+          // tag script lebih awal.
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+      ) : null}
       <AnimeHubApp watchSlug={slug} />
       <MiniAppHelpButton slug={app.slug} />
     </MiniAppShell>

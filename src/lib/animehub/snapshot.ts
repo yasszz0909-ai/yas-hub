@@ -418,6 +418,8 @@ interface ScheduleFileEntry {
   id: string;
   day: number;
   time: string;
+  episode?: number | null;
+  airingAt?: number | null;
 }
 
 let scheduleMapPromise: { at: number; value: Promise<Record<string, ScheduleFileEntry> | null> } | null = null;
@@ -462,6 +464,8 @@ export async function snapshotSchedule(now = Date.now()): Promise<SnapshotSchedu
       airingDay: entry ? entry.day : null,
       airingTime: entry ? entry.time : null,
       airingStatus: entry ? "RELEASING" : null,
+      airingEpisode: entry?.episode ?? item.airingEpisode ?? null,
+      airingAt: entry?.airingAt ?? item.airingAt ?? null,
     };
   });
   return buildSchedule(merged, now);

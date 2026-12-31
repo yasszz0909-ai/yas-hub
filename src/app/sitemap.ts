@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { loadSnapshotCatalog } from "@/lib/animehub/snapshot";
 import { getRoute, miniApps } from "@/mini-apps/registry";
 
 function baseUrl(): string {
@@ -9,7 +10,34 @@ function baseUrl(): string {
   return "https://yas-hub-two.vercel.app";
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
+function animeHubRoutes(base: string): MetadataRoute.Sitemap {
+  return [{ path: "/apps/anime-hub", priority: 0.9 }].map((route) => ({
+    url: `${base}${route.path}`,
+    lastModified: new Date(),
+    changeFrequency: "daily" as const,
+    priority: route.priority,
+  }));
+}
+
+async function animeWatchRoutes(base: string): Promise<MetadataRoute.Sitemap> {
+  // Hanya judul PLAYABLE yang diindeks: halaman HIDDEN/COMING_SOON kosong
+  // dan bisa dinilai Google sebagai konten tipis.
+  try {
+    const { items } = await loadSnapshotCatalog();
+    return items
+      .filter((anime) => anime.publicationStatus === "PLAYABLE")
+      .map((anime) => ({
+        url: `${base}/apps/anime-hub/watch/${anime.slug}`,
+        lastModified: anime.updatedAt ? new Date(anime.updatedAt) : new Date(),
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = baseUrl();
   const now = new Date();
 
@@ -34,5 +62,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: 0.6,
     })),
+    ...animeHubRoutes(base),
+    ...(await animeWatchRoutes(base)),
   ];
 }

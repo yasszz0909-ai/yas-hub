@@ -12,6 +12,8 @@ export interface AnimePublicationInput {
   synopsis?: string | null;
   type?: string | null;
   totalEpisodes?: number | null;
+  year?: number | null;
+  airingAt?: number | null;
   episodes: PublicationEpisodeFacts[];
 }
 
@@ -37,7 +39,18 @@ export function decidePublication(input: AnimePublicationInput): PublicationDeci
   }
 
   if (sourceStatus === "UPCOMING") {
-    return { status: "COMING_SOON", reason: "sumber menyatakan belum tayang" };
+    // "COMING_SOON" hanya boleh untuk judul yang benar-benar belum tayang:
+    // ada jadwal tayang di masa depan, atau tahun rilisnya tahun ini/nanti.
+    // Sumber sering salah menandai judul lama sebagai UPCOMING; kalau
+    // dibiarkan, katalog menampilkan anime 2008 sebagai "segera tayang".
+    const airingAt = input.airingAt ?? null;
+    const year = input.year ?? null;
+    const futureAiring = airingAt !== null && airingAt > Date.now();
+    const currentYear = new Date().getFullYear();
+    const recentYear = year !== null && year >= currentYear;
+    if (futureAiring || recentYear) {
+      return { status: "COMING_SOON", reason: "sumber menyatakan belum tayang" };
+    }
   }
 
   if (!hasText(input.type)) {

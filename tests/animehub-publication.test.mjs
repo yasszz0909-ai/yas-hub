@@ -24,6 +24,36 @@ test("coming soon hanya butuh judul dan poster", () => {
     synopsis: null,
     type: null,
     totalEpisodes: null,
+    year: new Date().getFullYear(),
+    episodes: [],
+  });
+  assert.equal(result.status, "COMING_SOON");
+});
+
+test("judul lama yang salah ditandai UPCOMING tidak tampil sebagai coming soon", () => {
+  const result = decidePublication({
+    sourceStatus: "UPCOMING",
+    title: "Anime Lama",
+    posterUrl: "https://example.test/poster.jpg",
+    synopsis: null,
+    type: null,
+    totalEpisodes: 12,
+    year: new Date().getFullYear() - 3,
+    episodes: [],
+  });
+  assert.equal(result.status, "HIDDEN");
+});
+
+test("upcoming dengan jadwal tayang di masa depan tetap coming soon", () => {
+  const result = decidePublication({
+    sourceStatus: "UPCOMING",
+    title: "Belum Tayang",
+    posterUrl: "https://example.test/poster.jpg",
+    synopsis: null,
+    type: null,
+    totalEpisodes: null,
+    year: null,
+    airingAt: Date.now() + 7 * 24 * 3600 * 1000,
     episodes: [],
   });
   assert.equal(result.status, "COMING_SOON");
