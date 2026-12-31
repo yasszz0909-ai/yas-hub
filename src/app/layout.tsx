@@ -75,6 +75,11 @@ export const metadata: Metadata = {
   description:
     "Platform MultiApp & MiniApp modern, ringan, dan terpusat. Satu Hub, Banyak Dunia.",
   applicationName: "Yas-Hub",
+  verification: {
+    // Isi lewat env GOOGLE_SITE_VERIFICATION (kode dari Google Search Console),
+    // atau tempel kodenya langsung di sini setelah verifikasi dimulai.
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
