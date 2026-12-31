@@ -337,16 +337,30 @@ export interface SnapshotSchedule {
   days: SnapshotScheduleDay[];
 }
 
-/** Jadwal rilis mingguan (WIB): anime publik yang punya airingDay dari AniList. */
+function normalizeAiringTime(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return null;
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/** Jadwal rilis mingguan (WIB): anime publik yang masih tayang dan punya airingDay dari AniList. */
 export async function snapshotSchedule(now = Date.now()): Promise<SnapshotSchedule> {
   const { items } = await loadSnapshotCatalog();
   const today = (wibNow(now).getUTCDay() + 6) % 7;
   const grouped: TursoCatalogAnime[][] = SCHEDULE_DAY_LABELS.map(() => []);
   for (const item of items) {
     if (item.publicationStatus === "HIDDEN") continue;
+    // Anime yang sudah tamat tidak boleh muncul di jadwal mingguan.
+    if (item.sourceStatus === "COMPLETED") continue;
     if (item.airingDay === null || item.airingDay === undefined) continue;
     if (item.airingDay < 0 || item.airingDay > 6) continue;
-    grouped[item.airingDay].push(item);
+    const airingTime = normalizeAiringTime(item.airingTime);
+    if (item.airingTime && !airingTime) continue;
+    grouped[item.airingDay].push({ ...item, airingTime });
   }
   return {
     today,

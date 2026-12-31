@@ -197,6 +197,13 @@ interface ScheduleApi {
 
 const DAY_SHORT = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
+/** Tanggal (angka) untuk hari ke-`day` pada minggu berjalan, menurut WIB. */
+function wibDateNumber(day: number, today: number): number {
+  const offset = (day - today + 7) % 7;
+  const wib = new Date(Date.now() + 7 * 3600 * 1000 + offset * 86400 * 1000);
+  return wib.getUTCDate();
+}
+
 /** Detik sejak 00:00 menurut WIB (UTC+7), apa pun zona waktu pengguna. */
 function wibNowSeconds(): number {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -367,7 +374,8 @@ function ScheduleView({
               }`}
             >
               <span className="text-[10px] uppercase tracking-wide opacity-80">{DAY_SHORT[item.day]}</span>
-              <span className="flex items-center gap-1 text-xs tabular-nums">
+              <span className="text-sm font-bold tabular-nums">{wibDateNumber(item.day, data.today)}</span>
+              <span className="flex items-center gap-1 text-[10px] font-medium opacity-70 tabular-nums">
                 {item.items.length}
                 {item.day === data.today ? (
                   <span aria-label="hari ini" className="yh-dot-live inline-block h-1.5 w-1.5 rounded-full bg-[var(--yh-accent)]" />
@@ -409,7 +417,9 @@ function ScheduleView({
             return (
               <li
                 key={anime.id}
-                className="yh-enter-item flex items-stretch gap-2 sm:gap-3"
+                className={`yh-enter-item flex items-stretch gap-2 transition-opacity sm:gap-3 ${
+                  state === "done" ? "opacity-60" : ""
+                }`}
                 style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}
               >
                 <div className="w-12 shrink-0 pt-3 text-right">
@@ -455,6 +465,11 @@ function ScheduleView({
                         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--yh-accent)] px-2 py-0.5 text-[10px] font-semibold text-[var(--yh-accent-text)] tabular-nums">
                           <Clock3 className="h-3 w-3" aria-hidden="true" />
                           {mm}:{ss}
+                        </span>
+                      ) : null}
+                      {state === "done" ? (
+                        <span className="rounded-full border border-[var(--yh-border-surface)] px-2 py-0.5 text-[10px] font-medium">
+                          Sudah tayang
                         </span>
                       ) : null}
                       {state === "coming" ? (
