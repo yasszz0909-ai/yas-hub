@@ -1188,7 +1188,13 @@ function Player({
   const playerRef = useRef<HTMLElement | null>(null);
   const lastSavedRef = useRef(0);
   const [fullscreen, setFullscreen] = useState(false);
+  const [nativeHls, setNativeHls] = useState(false);
   const progressKey = `animehub:progress:${detail.anime.slug}`;
+
+  useEffect(() => {
+    const probe = document.createElement("video");
+    setNativeHls(Boolean(probe.canPlayType("application/vnd.apple.mpegurl")));
+  }, []);
 
   useEffect(() => {
     const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -1268,6 +1274,13 @@ function Player({
       .then(({ default: Hls }) => {
         if (destroyed || !Hls.isSupported()) return;
         const hls = new Hls();
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (!data.fatal) return;
+          hls.destroy();
+          if (tryNextStream()) return;
+          if (selectedStream.embedUrl) setEmbedFallback(true);
+          else setVideoError(true);
+        });
         hls.loadSource(`/api/animehub/stream/${selectedStream.id}`);
         hls.attachMedia(video);
         instance = hls;
@@ -1419,7 +1432,7 @@ function Player({
               key={selectedStream.id}
               ref={videoRef}
               src={
-                selectedStream.mediaType === "hls"
+                selectedStream.mediaType === "hls" && !nativeHls
                   ? undefined
                   : `/api/animehub/stream/${selectedStream.id}`
               }

@@ -39,6 +39,27 @@ function responseHeaders(upstream: Response, mediaType: string): Headers {
   return headers;
 }
 
+function rewritePlaylist(text: string, baseUrl: string): string {
+  const absolute = (value: string) => {
+    try {
+      return new URL(value, baseUrl).toString();
+    } catch {
+      return value;
+    }
+  };
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return line;
+      if (trimmed.startsWith("#")) {
+        return line.replace(/URI="([^"]+)"/g, (_match, uri: string) => `URI="${absolute(uri)}"`);
+      }
+      return absolute(trimmed);
+    })
+    .join("\n");
+}
+
 export async function GET(request: NextRequest, { params }: RouteParams) {
   const debug = request.nextUrl.searchParams.get("debug") === "1";
 
@@ -129,6 +150,19 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         { error: "Sumber stream mengembalikan halaman, bukan video." },
         { status: 502, headers: { "Cache-Control": "no-store" } }
       );
+    }
+
+    const looksLikePlaylist = mediaType === "hls" || /mpegurl/i.test(contentType);
+    if (looksLikePlaylist) {
+      const text = await upstream.text();
+      const playlistHeaders = responseHeaders(upstream, mediaType);
+      playlistHeaders.delete("content-length");
+      playlistHeaders.delete("content-range");
+      playlistHeaders.set("Content-Type", "application/vnd.apple.mpegurl");
+      return new Response(rewritePlaylist(text, mediaUrl), {
+        status: 200,
+        headers: playlistHeaders,
+      });
     }
 
     return new Response(upstream.body, {
