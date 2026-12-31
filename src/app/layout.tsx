@@ -78,7 +78,7 @@ export const metadata: Metadata = {
   verification: {
     // Isi lewat env GOOGLE_SITE_VERIFICATION (kode dari Google Search Console),
     // atau tempel kodenya langsung di sini setelah verifikasi dimulai.
-    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    google: process.env.GOOGLE_SITE_VERIFICATION || "2c4ff92b035ae899",
   },
   appleWebApp: {
     capable: true,
