@@ -135,14 +135,13 @@ test("ongoing tanpa sinopsis tetap bisa tampil tanpa sinopsis karangan", () => {
   assert.equal(result.status, "PLAYABLE");
 });
 
-test("completed tanpa sinopsis tetap ditahan", () => {
+test("completed tanpa sinopsis tetap bisa tampil", () => {
   const result = decidePublication({
     ...base,
     synopsis: "",
     episodes: [episode(1), episode(2)],
   });
-  assert.equal(result.status, "HIDDEN");
-  assert.match(result.reason, /sinopsis/);
+  assert.equal(result.status, "PLAYABLE");
 });
 
 test("nomor episode duplikat ditolak", () => {

@@ -44,12 +44,9 @@ export function decidePublication(input: AnimePublicationInput): PublicationDeci
     return { status: "HIDDEN", reason: "tipe belum lengkap" };
   }
 
-  // Otakudesu currently ships an empty synopsis for many ongoing titles.
-  // A completed title must have one; for ongoing we never invent a synopsis.
-  if (sourceStatus === "COMPLETED" && !hasText(input.synopsis)) {
-    return { status: "HIDDEN", reason: "sinopsis judul selesai belum lengkap" };
-  }
-
+  // Sinopsis tidak lagi memblokir publikasi (sama seperti aturan di
+  // AnimeData/backend.ts). Judul tanpa sinopsis tetap tampil; sinopsis
+  // dilengkapi belakangan oleh job enrichment, bukan dijadikan gerbang.
   if (episodes.length === 0) {
     return { status: "HIDDEN", reason: "belum ada episode" };
   }
