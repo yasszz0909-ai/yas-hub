@@ -197,24 +197,32 @@ interface ScheduleApi {
 
 const DAY_SHORT = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
+const WIB_OFFSET_MS = 7 * 3600 * 1000;
+
 /** Tanggal (angka) untuk hari ke-`day` pada minggu berjalan, menurut WIB. */
-function wibDateNumber(day: number, today: number): number {
+function wibDateNumber(day: number, today: number, nowMs: number): number {
   const offset = (day - today + 7) % 7;
-  const wib = new Date(Date.now() + 7 * 3600 * 1000 + offset * 86400 * 1000);
+  const wib = new Date(nowMs + WIB_OFFSET_MS + offset * 86400 * 1000);
   return wib.getUTCDate();
 }
 
+/** Indeks hari WIB: 0=Senin .. 6=Minggu. */
+function wibDayIndex(nowMs: number): number {
+  return (new Date(nowMs + WIB_OFFSET_MS).getUTCDay() + 6) % 7;
+}
+
 /** Detik sejak 00:00 menurut WIB (UTC+7), apa pun zona waktu pengguna. */
-function wibNowSeconds(): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Jakarta",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).formatToParts(new Date());
-  const pick = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
-  return pick("hour") * 3600 + pick("minute") * 60 + pick("second");
+function wibNowSeconds(nowMs: number): number {
+  const wib = new Date(nowMs + WIB_OFFSET_MS);
+  return wib.getUTCHours() * 3600 + wib.getUTCMinutes() * 60 + wib.getUTCSeconds();
+}
+
+/** Jam WIB "HH:MM:SS". */
+function wibClock(nowMs: number): string {
+  const wib = new Date(nowMs + WIB_OFFSET_MS);
+  return [wib.getUTCHours(), wib.getUTCMinutes(), wib.getUTCSeconds()]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
 }
 
 function airingSeconds(time: string | null | undefined): number | null {
@@ -251,17 +259,27 @@ function ScheduleView({
     initialDay != null && initialDay >= 0 && initialDay <= 6 ? initialDay : null,
   );
   const [tick, setTick] = useState(() => Date.now());
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
 
   useEffect(() => {
     let alive = true;
+    let serverOffsetMs = 0;
     fetch("/api/animehub/schedule")
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("gagal"))))
+      .then((response) => {
+        // Header Date dikirim server/CDN saat respons dilayani → jadikan acuan jam WIB.
+        const serverNow = Date.parse(response.headers.get("date") ?? "");
+        if (Number.isFinite(serverNow)) {
+          serverOffsetMs = serverNow - Date.now();
+          if (alive) setClockOffsetMs(serverOffsetMs);
+        }
+        return response.ok ? response.json() : Promise.reject(new Error("gagal"));
+      })
       .then((payload: ScheduleApi) => {
         if (!alive) return;
         setData(payload);
-        setSelectedDay((prev) => (prev == null ? payload.today : prev));
+        setSelectedDay((prev) => (prev == null ? wibDayIndex(Date.now() + serverOffsetMs) : prev));
       })
       .catch(() => {
         if (alive) setFailed(true);
@@ -271,15 +289,16 @@ function ScheduleView({
     };
   }, []);
 
-  const day = data?.days.find((item) => item.day === selectedDay) ?? data?.days[0];
-  const isToday = Boolean(data && day && day.day === data.today);
-
-  // Satu timer saja: detak 1 detik hanya saat menampilkan hari ini.
+  // Detak 1 detik selama halaman terbuka supaya pergantian hari WIB ikut terbaca.
   useEffect(() => {
-    if (!isToday) return;
     const id = window.setInterval(() => setTick(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [isToday, day?.day]);
+  }, []);
+
+  const nowMs = tick + clockOffsetMs;
+  const todayIdx = wibDayIndex(nowMs);
+  const day = data?.days.find((item) => item.day === selectedDay) ?? data?.days[0];
+  const isToday = Boolean(day && day.day === todayIdx);
 
   // Indikator hari aktif meluncur mengikuti tombol yang dipilih.
   useEffect(() => {
@@ -312,13 +331,13 @@ function ScheduleView({
     (event: ReactKeyboardEvent<HTMLDivElement>) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
-      const current = selectedDay ?? data?.today ?? 0;
+      const current = selectedDay ?? todayIdx;
       const next = (current + (event.key === "ArrowRight" ? 1 : 6)) % 7;
       chooseDay(next);
       const buttons = stripRef.current?.querySelectorAll<HTMLButtonElement>("[role=tab]");
       buttons?.[next]?.focus();
     },
-    [chooseDay, data?.today, selectedDay],
+    [chooseDay, selectedDay, todayIdx],
   );
 
   if (failed) {
@@ -338,8 +357,7 @@ function ScheduleView({
     );
   }
 
-  const nowOfDay = wibNowSeconds();
-  void tick;
+  const nowOfDay = wibNowSeconds(nowMs);
 
   return (
     <div className="space-y-4">
@@ -374,10 +392,10 @@ function ScheduleView({
               }`}
             >
               <span className="text-[10px] uppercase tracking-wide opacity-80">{DAY_SHORT[item.day]}</span>
-              <span className="text-sm font-bold tabular-nums">{wibDateNumber(item.day, data.today)}</span>
+              <span className="text-sm font-bold tabular-nums">{wibDateNumber(item.day, todayIdx, nowMs)}</span>
               <span className="flex items-center gap-1 text-[10px] font-medium opacity-70 tabular-nums">
                 {item.items.length}
-                {item.day === data.today ? (
+                {item.day === todayIdx ? (
                   <span aria-label="hari ini" className="yh-dot-live inline-block h-1.5 w-1.5 rounded-full bg-[var(--yh-accent)]" />
                 ) : null}
               </span>
@@ -395,14 +413,23 @@ function ScheduleView({
           </span>
         </h2>
         {!isToday && data ? (
-          <button
-            type="button"
-            onClick={() => chooseDay(data.today)}
-            className="yh-press rounded-full border border-[var(--yh-border-surface)] px-3 py-1 text-xs font-semibold text-[var(--yh-accent-text)] transition-colors hover:border-[var(--yh-accent)]"
-          >
-            Hari ini
-          </button>
-        ) : null}
+          <div className="flex items-center gap-2">
+            <span className="rounded-full border border-[var(--yh-border-surface)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--yh-text-muted)]">
+              {wibClock(nowMs)} WIB
+            </span>
+            <button
+              type="button"
+              onClick={() => chooseDay(todayIdx)}
+              className="yh-press rounded-full border border-[var(--yh-border-surface)] px-3 py-1 text-xs font-semibold text-[var(--yh-accent-text)] transition-colors hover:border-[var(--yh-accent)]"
+            >
+              Hari ini
+            </button>
+          </div>
+        ) : (
+          <span className="rounded-full border border-[var(--yh-border-surface)] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[var(--yh-text-muted)]">
+            {wibClock(nowMs)} WIB
+          </span>
+        )}
       </div>
 
       {day && day.items.length > 0 ? (
@@ -498,7 +525,7 @@ function ScheduleView({
           {!isToday && data ? (
             <button
               type="button"
-              onClick={() => chooseDay(data.today)}
+              onClick={() => chooseDay(todayIdx)}
               className="yh-press mt-1 rounded-full border border-[var(--yh-border-surface)] px-3 py-1 text-xs font-semibold text-[var(--yh-accent-text)] transition-colors hover:border-[var(--yh-accent)]"
             >
               Kembali ke hari ini
