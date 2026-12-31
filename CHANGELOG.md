@@ -5,6 +5,10 @@ Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [K
 ## [Unreleased]
 
 ### Added
+- **Fondasi gerak v2 (semua halaman)**: `src/app/template.tsx` memberi transisi masuk pada setiap navigasi rute; komponen `Reveal` (`src/components/Common/Reveal.tsx`) membungkus pola reveal; utilitas baru di `src/styles/motion.css` — `.yh-shimmer` (skeleton), `.yh-pop`, `.yh-enter-item`, `.yh-route-enter`, `.yh-ambient-float`, `.yh-dot-live` (titik "sedang tayang"), `.yh-overlay-in`/`.yh-modal-panel` (modal). Semua ikut mati pada `prefers-reduced-motion` dan gaya `reduced`.
+- **Jadwal Rilis v2 (AnimeHub)**: strip minggu dengan indikator meluncur, navigasi keyboard panah, deep link `?day=`, garis waktu bertitik status (sedang tayang / hitung mundur / segera tayang), hitung mundur WIB per detik, jumlah judul ber-pop, skeleton shimmer saat memuat, dan tombol kembali ke hari ini.
+- **Umpan balik tekan universal**: semua tombol, tautan, dan `role="button"` mengecil 1,5% saat ditekan (`src/styles/index.css`), otomatis nonaktif pada mode gerak dikurangi.
+- **Skrip audit gerak** `scripts/motion-audit.mjs` (`npm run` manual: `node scripts/motion-audit.mjs --list`) melaporkan halaman/komponen yang belum memakai kelas gerak.
 - **Lanjut Tonton & Favorit AnimeHub**: progres tiap judul kini menyimpan judul, episode, poster, dan durasi sehingga beranda AnimeHub menampilkan bagian "Lanjut tonton"; tombol "Tambah ke Favorit" di halaman tonton menyimpan judul ke `localStorage` dan daftarnya tampil di `/favorit` (komponen `AnimeFavorites`, modul `src/lib/animehub/favorites.ts`).
 - **Status katalog lebih informatif**: `/status` menampilkan umur laporan ("x jam lalu"), tabel kesehatan tiap sumber (selesai/gagal/coba lagi/rasio sukses) dari field `sourceHealth` di laporan AnimeData.
 - **Animasi menyeluruh**: kartu MiniApp dan grid beranda memakai reveal + stagger; panel drawer memakai durasi/easing dari gaya animasi terpilih (`yh-drawer-panel`).
