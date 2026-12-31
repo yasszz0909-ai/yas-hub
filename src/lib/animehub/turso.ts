@@ -26,6 +26,7 @@ export interface TursoCatalogAnime {
   lastEpisodeAt: number | null;
   airingDay: number | null;
   airingTime: string | null;
+  airingStatus?: string | null;
   trailerUrl: string | null;
   updatedAt: number;
   viewCount: number;
@@ -187,6 +188,7 @@ function publicAnime(row: CatalogRow): TursoCatalogAnime {
     lastEpisodeAt: asNullableNumber(row.last_episode_at),
     airingDay: asNullableNumber(row.airing_day),
     airingTime: row.airing_time ? String(row.airing_time) : null,
+    airingStatus: row.airing_status ? String(row.airing_status) : null,
     trailerUrl: row.trailer_url ? String(row.trailer_url) : null,
     updatedAt: Number(row.updated_at),
     viewCount: Number(row.view_count ?? 0),

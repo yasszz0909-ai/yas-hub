@@ -12,6 +12,7 @@ function anime(overrides) {
     sourceStatus: "ONGOING",
     airingDay: 0,
     airingTime: "19:00",
+    airingStatus: "RELEASING",
     ...overrides,
   };
 }
@@ -40,6 +41,9 @@ test("buildSchedule membuang anime tamat, tersembunyi, dan waktu tidak valid", (
     anime({ id: "hidden", title: "Sembunyi", publicationStatus: "HIDDEN" }),
     anime({ id: "bad-time", title: "Jam Rusak", airingDay: 3, airingTime: "99:99" }),
     anime({ id: "no-day", title: "Tanpa Hari", airingDay: null }),
+    anime({ id: "old-status", title: "Sisa Lama", airingStatus: null }),
+    anime({ id: "finished", title: "Sudah Tamat", airingStatus: "FINISHED" }),
+    anime({ id: "upcoming", title: "Belum Tayang", airingStatus: "NOT_YET_RELEASED" }),
   ];
   const schedule = buildSchedule(items, Date.parse("2026-12-31T04:24:41Z"));
   const ids = schedule.days.flatMap((day) => day.items.map((item) => item.id));

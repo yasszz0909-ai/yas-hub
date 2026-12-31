@@ -19,6 +19,7 @@ export interface CatalogItem {
   lastEpisodeAt: number | null;
   airingDay?: number | null;
   airingTime?: string | null;
+  airingStatus?: string | null;
   trailerUrl?: string | null;
   updatedAt: number;
 }

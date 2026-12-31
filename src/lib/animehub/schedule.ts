@@ -41,6 +41,8 @@ function statusOf(item: TursoCatalogAnime): string | null {
  * Aturan:
  *  - HIDDEN dibuang.
  *  - sourceStatus COMPLETED dibuang (jadwal basi).
+ *  - airingStatus wajib "RELEASING" (sumber kebenaran AniList). Tanpa ini, data
+ *    jadwal lama milik anime yang sudah tamat tidak boleh tampil.
  *  - airingDay harus 0..6, airingTime harus valid bila ada.
  *  - dikelompokkan per hari lalu diurutkan menurut jam (tanpa jam di akhir).
  */
@@ -49,6 +51,7 @@ export function buildSchedule(items: TursoCatalogAnime[], now: number = Date.now
   for (const item of items) {
     if (statusOf(item) === "HIDDEN") continue;
     if (item.sourceStatus === "COMPLETED") continue;
+    if (item.airingStatus !== "RELEASING") continue;
     if (item.airingDay === null || item.airingDay === undefined) continue;
     if (item.airingDay < 0 || item.airingDay > 6) continue;
     const airingTime = normalizeAiringTime(item.airingTime);
