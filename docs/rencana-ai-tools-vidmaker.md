@@ -5,16 +5,17 @@ tidak ada GPU sewaan, tidak ada database berbayar.
 
 ## 1. AI Tools (v1.0.0) — online
 
-**Tujuan:** pustaka prompt AI siap pakai + penyusun prompt, dengan API key
-milik pengguna sendiri.
+**Tujuan:** pustaka prompt AI siap pakai dan alur kerja (skill), sepenuhnya
+offline di sisi klien — tanpa API key dan tanpa pemanggilan penyedia AI.
 
 | Bagian | Isi |
 |---|---|
-| **Pustaka Prompt** | 32 prompt siap pakai dalam 7 kategori (Menulis, Belajar, Coding, Bisnis & Marketing, Video & Animasi, Produktivitas, Data & Analisis). Tiap prompt punya **kegunaan**, teks lengkap, pencarian, filter kategori, favorit, dan tombol salin. |
-| **Prompt Builder** | Isi Peran AI, Tugas, Konteks, Format keluaran, Nada, Batasan → prompt tersusun otomatis. Tombol **Sempurnakan dengan AI** memanggil penyedia pilihan pengguna. |
-| **Setelan API** | Preset OpenAI, Groq, OpenRouter, Google Gemini (OpenAI-compatible), atau custom base URL. API key disimpan di `localStorage` browser dan dikirim langsung ke penyedia — tidak lewat server yas-hub. Tanpa key, pustaka tetap bisa dipakai. |
+| **Pustaka Prompt** | 71 prompt siap pakai dalam 7 kategori (Menulis, Belajar, Coding, Bisnis & Marketing, Video & Animasi, Produktivitas, Data & Analisis). Tiap prompt punya **kegunaan**, teks lengkap, pencarian, filter kategori, favorit, dan tombol salin. |
+| **Skills Library** | 23 alur kerja bertahap (debug sistematis, riset & verifikasi, pipeline artikel, storyboard, EDA, dsb.) dalam 8 kategori. Tiap skill menampilkan kegunaan, langkah bernomor, dan prompt siap salin. |
 
-Kode: `src/mini-apps/ai-tools/` (`index.tsx`, `prompts.ts`, `manifest.json`, `MiniAppWrapper.tsx`).
+Prompt Builder dan pengaturan API key sudah dihapus pada v1.1.0.
+
+Kode: `src/mini-apps/ai-tools/` (`index.tsx`, `prompts.ts`, `skills.ts`, `manifest.json`, `MiniAppWrapper.tsx`).
 
 ## 2. VidMaker (v1.0.0) — generasi video
 

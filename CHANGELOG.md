@@ -5,7 +5,7 @@ Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [K
 ## [Unreleased]
 
 ### Added
-- **MiniApp AI Tools**: pustaka 32 prompt AI dalam 7 kategori (dengan kegunaan, pencarian, filter, favorit, salin) plus Prompt Builder yang bisa menyempurnakan prompt lewat API key milik pengguna (OpenAI, Groq, OpenRouter, Gemini, atau custom base URL; kunci hanya disimpan di browser).
+- **MiniApp AI Tools**: pustaka 71 prompt AI dalam 7 kategori (dengan kegunaan, pencarian, filter, favorit, salin) dan **Skills Library** berisi 23 alur kerja bertahap dalam 8 kategori. Prompt Builder dihapus; MiniApp kini murni lokal tanpa API key.
 - **MiniApp VidMaker**: naskah (satu baris = satu adegan) dibangkitkan jadi gambar AI gratis lalu dirangkai jadi video animasi di browser, lengkap dengan takarir, rasio 9:16/16:9/1:1, gaya visual, durasi per adegan, dan unduhan WebM/MP4. Proxy `/api/vid-maker/image` melayani gambar Pollinations.
 - **Pemutar AnimeHub v2**: video diputar langsung lewat proxy media (URL hasil resolve server) alih-alih iframe lebih dulu, sehingga pemblokir pop-up situs embed tidak lagi menggagalkan pemutaran; iframe hanya jadi cadangan dan sandbox-nya kini mengizinkan `allow-popups`. Bila satu stream gagal, pemutar otomatis mencoba stream berikutnya, dan HLS didukung (`hls.js` di Chromium, native di Safari) dengan playlist m3u8 ditulis ulang ke URL absolut.
 - **Layar penuh & pintasan episode**: tombol layar penuh di pemutar (Fullscreen API) dan tombol panah kiri/kanan untuk pindah episode tanpa meninggalkan halaman.

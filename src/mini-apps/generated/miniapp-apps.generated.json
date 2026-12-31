@@ -4,11 +4,11 @@
     "id": "ai-tools",
     "slug": "ai-tools",
     "name": "AI Tools",
-    "description": "Pustaka prompt AI siap pakai beserta kegunaannya, plus Prompt Builder yang bisa menyempurnakan prompt dengan API key milikmu sendiri.",
+    "description": "Pustaka 71 prompt AI siap pakai beserta kegunaannya dan Skills Library berisi 23 alur kerja bertahap, dengan pencarian, filter kategori, dan favorit.",
     "category": "Productivity",
     "implementationStatus": "implemented",
     "defaultAvailabilityStatus": "active",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "ai-tools",
     "authRequired": false,
     "entryPoint": "ai-tools",
@@ -17,8 +17,8 @@
       "ai",
       "prompt",
       "prompt-library",
-      "prompt-builder",
-      "byok"
+      "skills",
+      "workflow"
     ],
     "permissions": [
       "storage:local"
@@ -28,19 +28,27 @@
     },
     "changelog": [
       {
+        "version": "1.1.0",
+        "date": "2026-12-31",
+        "summary": "Prompt Builder dihapus; pustaka prompt diperbanyak dan Skills Library ditambahkan.",
+        "changes": [
+          "Prompt Builder dan pengaturan API key dihapus.",
+          "Pustaka prompt diperluas dari 32 menjadi 71 prompt dalam 7 kategori.",
+          "Skills Library baru: 23 alur kerja bertahap lengkap dengan langkah dan prompt siap salin."
+        ]
+      },
+      {
         "version": "1.0.0",
         "date": "2026-12-31",
         "summary": "Rilis perdana AI Tools: pustaka prompt dan Prompt Builder dengan API key pengguna.",
         "changes": [
-          "Pustaka prompt dikelompokkan per kategori, dilengkapi kegunaan tiap prompt, pencarian, favorit, dan salin.",
-          "Prompt Builder menyusun prompt dari peran, tugas, konteks, format, nada, dan batasan.",
-          "Tombol Sempurnakan dengan AI memakai API key pengguna (OpenAI-compatible, Groq, OpenRouter, Gemini) yang disimpan lokal di browser."
+          "Pustaka prompt dikelompokkan per kategori, dilengkapi kegunaan tiap prompt, pencarian, favorit, dan salin."
         ]
       }
     ],
     "author": "Yas-Hub Team",
     "createdAt": "2026-12-31T00:00:00Z",
-    "updatedAt": "2026-12-31T13:00:00Z",
+    "updatedAt": "2026-12-31T13:40:00Z",
     "sourceFolder": "ai-tools"
   },
   {
