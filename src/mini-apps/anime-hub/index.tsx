@@ -1236,6 +1236,12 @@ function Player({
   useEffect(() => {
     setVideoError(false);
     setEmbedFallback(false);
+    // Jangan biarkan pemutar mewarisi status bisu dari stream sebelumnya.
+    const video = videoRef.current;
+    if (video) {
+      video.muted = false;
+      if (video.volume === 0) video.volume = 1;
+    }
   }, [selectedStreamId, selectedEpisodeId]);
 
   const playEpisode = (episode: Episode) => {

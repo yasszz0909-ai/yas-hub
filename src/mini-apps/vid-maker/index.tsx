@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Clapperboard, Download, Loader2, Play, TriangleAlert } from "lucide-react";
+import { Check, Clapperboard, Code2, Copy, Download, Loader2, Play, TriangleAlert } from "lucide-react";
+
+import { renderCodeToVideo } from "./code-render";
 
 const RATIOS = [
   { id: "9:16", label: "9:16 Vertikal", width: 720, height: 1280 },
@@ -19,6 +21,52 @@ const STYLES = [
 ] as const;
 
 const MAX_SCENES = 8;
+
+const SAMPLE_CODE = `var DURATION = 6;
+
+function render(ctx, t, w, h) {
+  // Latar gradasi
+  var g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, "#050510");
+  g.addColorStop(1, "#1b1035");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  // Bintang berkedip
+  for (var i = 0; i < 80; i += 1) {
+    var x = (i * 97) % w;
+    var y = (i * 61) % Math.floor(h * 0.75);
+    ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i));
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+
+  // Judul naik perlahan
+  var p = t / DURATION;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold " + Math.round(w * 0.07) + "px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("VidMaker", w / 2, h * 0.5 + p * h * 0.05);
+
+  // Bar progres
+  ctx.fillStyle = "rgba(255,255,255,0.25)";
+  ctx.fillRect(w * 0.15, h * 0.8, w * 0.7, 6);
+  ctx.fillStyle = "#7c5cff";
+  ctx.fillRect(w * 0.15, h * 0.8, w * 0.7 * p, 6);
+}`;
+
+const CLAUDE_PROMPT = `Tolong buatkan animasi video dalam satu file HTML+JavaScript (tanpa library, tanpa gambar eksternal) untuk dirender oleh VidMaker.
+
+Aturan wajib:
+- Kanvas 2D sudah disediakan dengan id "c". Jangan membuat elemen lain.
+- Definisikan \`var DURATION = <detik>;\` (5-20 detik).
+- Definisikan \`function render(ctx, t, w, h)\` yang menggambar satu frame. t = waktu (detik) dari 0 sampai DURATION. Harus deterministik (tanpa Math.random atau waktu nyata).
+- Semua warna, bentuk, teks, dan animasi digambar lewat ctx.
+- Jangan memakai requestAnimationFrame atau setInterval.
+
+Tema video: <TULIS TEMA DI SINI>
+Kembalikan hanya kode di dalam satu blok kode.`;
 
 function splitScenes(input: string): string[] {
   return input
@@ -107,6 +155,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 }
 
 export default function VidMaker() {
+  const [mode, setMode] = useState<"story" | "code">("story");
   const [scenesText, setScenesText] = useState("");
   const [style, setStyle] = useState<string>(STYLES[0]);
   const [ratioId, setRatioId] = useState<string>(RATIOS[0].id);
@@ -118,6 +167,14 @@ export default function VidMaker() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [videoType, setVideoType] = useState<string>("video/webm");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const [code, setCode] = useState(SAMPLE_CODE);
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [codeStatus, setCodeStatus] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [codeVideoUrl, setCodeVideoUrl] = useState<string | null>(null);
+  const [codeVideoType, setCodeVideoType] = useState<string>("video/webm");
+  const [copied, setCopied] = useState(false);
 
   const sceneCount = useMemo(() => splitScenes(scenesText).length, [scenesText]);
   const ratio = RATIOS.find((item) => item.id === ratioId) ?? RATIOS[0];
@@ -198,174 +255,375 @@ export default function VidMaker() {
     }
   };
 
+  const generateFromCode = async () => {
+    if (!code.trim()) {
+      setCodeError("Tempel kode animasi terlebih dahulu.");
+      return;
+    }
+    setCodeError(null);
+    setCodeVideoUrl(null);
+    setCodeBusy(true);
+    setCodeStatus("Menjalankan kode…");
+    try {
+      const blob = await renderCodeToVideo({
+        code,
+        width: ratio.width,
+        height: ratio.height,
+        fps,
+        onStatus: setCodeStatus,
+      });
+      setCodeVideoType(blob.type || "video/webm");
+      setCodeVideoUrl(URL.createObjectURL(blob));
+      setCodeStatus("Video dari kode selesai direkam.");
+    } catch (caught) {
+      setCodeError(caught instanceof Error ? caught.message : "Gagal merender kode.");
+      setCodeStatus("");
+    } finally {
+      setCodeBusy(false);
+    }
+  };
+
+  const copyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(CLAUDE_PROMPT);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCodeError("Clipboard tidak tersedia. Salin prompt secara manual.");
+    }
+  };
+
   const fieldClass =
     "w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3.5 py-2.5 text-sm text-[var(--yh-text-primary)] placeholder:text-[var(--yh-text-muted)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]";
   const labelClass = "mb-1.5 block text-sm font-medium text-[var(--yh-text-primary)]";
-  const extension = videoType.includes("mp4") ? "mp4" : "webm";
+  const extension = mode === "code"
+    ? (codeVideoType.includes("mp4") ? "mp4" : "webm")
+    : (videoType.includes("mp4") ? "mp4" : "webm");
+  const activeVideoUrl = mode === "code" ? codeVideoUrl : videoUrl;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-lg font-semibold text-[var(--yh-text-primary)]">VidMaker</h1>
         <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-          Tulis naskah (satu baris = satu adegan). Setiap adegan dibuat menjadi gambar lalu
-          dianimasikan menjadi video pendek langsung di browser — tanpa server render berbayar.
+          Buat video langsung di browser: dari naskah adegan (gambar AI + animasi) atau dari kode
+          animasi HTML/Canvas (gaya artifact Claude). Gratis, tanpa server render berbayar.
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="space-y-4">
-          <div>
-            <label htmlFor="vid-scenes" className={labelClass}>
-              Naskah / adegan *
-            </label>
-            <textarea
-              id="vid-scenes"
-              value={scenesText}
-              onChange={(event) => setScenesText(event.target.value)}
-              placeholder={
-                "Kereta melaju di tengah hujan malam\nSeorang gadis membuka payung di stasiun\nLampu kota memantul di genangan air"
-              }
-              rows={7}
-              className={fieldClass}
-            />
-            <p className="mt-1.5 text-xs text-[var(--yh-text-muted)]">
-              {sceneCount} adegan terdeteksi (maksimal {MAX_SCENES}).
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="vid-style" className={labelClass}>
-                Gaya visual
-              </label>
-              <select
-                id="vid-style"
-                value={style}
-                onChange={(event) => setStyle(event.target.value)}
-                className={fieldClass}
-              >
-                {STYLES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="vid-ratio" className={labelClass}>
-                Rasio
-              </label>
-              <select
-                id="vid-ratio"
-                value={ratioId}
-                onChange={(event) => setRatioId(event.target.value)}
-                className={fieldClass}
-              >
-                {RATIOS.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="vid-seconds" className={labelClass}>
-                Detik per adegan
-              </label>
-              <input
-                id="vid-seconds"
-                type="number"
-                min={1}
-                max={10}
-                step={0.5}
-                value={seconds}
-                onChange={(event) =>
-                  setSeconds(Math.min(10, Math.max(1, Number(event.target.value) || 1)))
-                }
-                className={fieldClass}
-              />
-            </div>
-            <div>
-              <label htmlFor="vid-fps" className={labelClass}>
-                FPS
-              </label>
-              <select
-                id="vid-fps"
-                value={fps}
-                onChange={(event) => setFps(Number(event.target.value))}
-                className={fieldClass}
-              >
-                {[24, 30, 60].map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={generate}
-            disabled={busy}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Clapperboard className="h-4 w-4" aria-hidden="true" />
-            )}
-            {busy ? "Membuat video…" : "Buat video"}
-          </button>
-
-          {status ? (
-            <p className="text-xs text-[var(--yh-text-secondary)]">{status}</p>
-          ) : null}
-          {error ? (
-            <p className="flex items-start gap-2 rounded-[var(--yh-radius-control)] border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-red-300">
-              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {error}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="space-y-4">
-          <div className="overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-black">
-            <canvas
-              ref={canvasRef}
-              width={ratio.width}
-              height={ratio.height}
-              className="h-auto w-full"
-              aria-label="Pratinjau video"
-            />
-          </div>
-
-          {videoUrl ? (
-            <div className="space-y-3">
-              <video
-                src={videoUrl}
-                controls
-                playsInline
-                className="w-full rounded-2xl border border-[var(--yh-border-surface)] bg-black"
-              />
-              <a
-                href={videoUrl}
-                download={`yashub-vidmaker-${Date.now()}.${extension}`}
-                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] px-4 py-2 text-sm font-medium text-[var(--yh-accent-text)] transition-colors hover:bg-[var(--yh-accent-soft)]"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                Unduh video
-              </a>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 rounded-2xl border border-dashed border-[var(--yh-border-surface)] p-4 text-xs text-[var(--yh-text-muted)]">
-              <Play className="h-4 w-4" aria-hidden="true" />
-              Hasil video akan tampil di sini setelah proses selesai.
-            </div>
-          )}
-        </div>
+      <div className="inline-flex rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] p-1">
+        <button
+          type="button"
+          onClick={() => setMode("story")}
+          className={
+            mode === "story"
+              ? "rounded-full bg-[var(--yh-bg-card)] px-4 py-1.5 text-xs font-semibold text-[var(--yh-text-primary)] shadow-sm"
+              : "rounded-full px-4 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)]"
+          }
+        >
+          Naskah → Video
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("code")}
+          className={
+            mode === "code"
+              ? "rounded-full bg-[var(--yh-bg-card)] px-4 py-1.5 text-xs font-semibold text-[var(--yh-text-primary)] shadow-sm"
+              : "rounded-full px-4 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)]"
+          }
+        >
+          Kode → Video
+        </button>
       </div>
+
+      {mode === "story" ? (
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="vid-scenes" className={labelClass}>
+                Naskah / adegan *
+              </label>
+              <textarea
+                id="vid-scenes"
+                value={scenesText}
+                onChange={(event) => setScenesText(event.target.value)}
+                placeholder={
+                  "Kereta melaju di tengah hujan malam\nSeorang gadis membuka payung di stasiun\nLampu kota memantul di genangan air"
+                }
+                rows={7}
+                className={fieldClass}
+              />
+              <p className="mt-1.5 text-xs text-[var(--yh-text-muted)]">
+                {sceneCount} adegan terdeteksi (maksimal {MAX_SCENES}).
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="vid-style" className={labelClass}>
+                  Gaya visual
+                </label>
+                <select
+                  id="vid-style"
+                  value={style}
+                  onChange={(event) => setStyle(event.target.value)}
+                  className={fieldClass}
+                >
+                  {STYLES.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="vid-ratio" className={labelClass}>
+                  Rasio
+                </label>
+                <select
+                  id="vid-ratio"
+                  value={ratioId}
+                  onChange={(event) => setRatioId(event.target.value)}
+                  className={fieldClass}
+                >
+                  {RATIOS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="vid-seconds" className={labelClass}>
+                  Detik per adegan
+                </label>
+                <input
+                  id="vid-seconds"
+                  type="number"
+                  min={1}
+                  max={10}
+                  step={0.5}
+                  value={seconds}
+                  onChange={(event) =>
+                    setSeconds(Math.min(10, Math.max(1, Number(event.target.value) || 1)))
+                  }
+                  className={fieldClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="vid-fps" className={labelClass}>
+                  FPS
+                </label>
+                <select
+                  id="vid-fps"
+                  value={fps}
+                  onChange={(event) => setFps(Number(event.target.value))}
+                  className={fieldClass}
+                >
+                  {[24, 30, 60].map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={generate}
+              disabled={busy}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Clapperboard className="h-4 w-4" aria-hidden="true" />
+              )}
+              {busy ? "Membuat video…" : "Buat video"}
+            </button>
+
+            {status ? (
+              <p className="text-xs text-[var(--yh-text-secondary)]">{status}</p>
+            ) : null}
+            {error ? (
+              <p className="flex items-start gap-2 rounded-[var(--yh-radius-control)] border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-red-300">
+                <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {error}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-4">
+            <div className="overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-black">
+              <canvas
+                ref={canvasRef}
+                width={ratio.width}
+                height={ratio.height}
+                className="h-auto w-full"
+                aria-label="Pratinjau video"
+              />
+            </div>
+
+            {videoUrl ? (
+              <div className="space-y-3">
+                <video
+                  src={videoUrl}
+                  controls
+                  playsInline
+                  className="w-full rounded-2xl border border-[var(--yh-border-surface)] bg-black"
+                />
+                <a
+                  href={videoUrl}
+                  download={`yashub-vidmaker-${Date.now()}.${extension}`}
+                  className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] px-4 py-2 text-sm font-medium text-[var(--yh-accent-text)] transition-colors hover:bg-[var(--yh-accent-soft)]"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Unduh video
+                </a>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 rounded-2xl border border-dashed border-[var(--yh-border-surface)] p-4 text-xs text-[var(--yh-text-muted)]">
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Hasil video akan tampil di sini setelah proses selesai.
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="vid-code" className={labelClass}>
+                Kode animasi (HTML/Canvas) *
+              </label>
+              <textarea
+                id="vid-code"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                rows={12}
+                spellCheck={false}
+                className={`${fieldClass} font-mono text-xs`}
+              />
+              <p className="mt-1.5 text-xs text-[var(--yh-text-muted)]">
+                Wajib: <code>var DURATION = detik;</code> dan{" "}
+                <code>function render(ctx, t, w, h)</code>. Kanvas 2D tersedia di variabel
+                <code> ctx</code>, tanpa library eksternal.
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="vid-code-ratio" className={labelClass}>
+                  Rasio
+                </label>
+                <select
+                  id="vid-code-ratio"
+                  value={ratioId}
+                  onChange={(event) => setRatioId(event.target.value)}
+                  className={fieldClass}
+                >
+                  {RATIOS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="vid-code-fps" className={labelClass}>
+                  FPS
+                </label>
+                <select
+                  id="vid-code-fps"
+                  value={fps}
+                  onChange={(event) => setFps(Number(event.target.value))}
+                  className={fieldClass}
+                >
+                  {[24, 30, 60].map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={generateFromCode}
+              disabled={codeBusy}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {codeBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Code2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              {codeBusy ? "Merender video…" : "Render jadi video"}
+            </button>
+
+            {codeStatus ? (
+              <p className="text-xs text-[var(--yh-text-secondary)]">{codeStatus}</p>
+            ) : null}
+            {codeError ? (
+              <p className="flex items-start gap-2 rounded-[var(--yh-radius-control)] border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-red-300">
+                <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {codeError}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[var(--yh-text-primary)]">
+                  Prompt untuk Claude / AI lain
+                </p>
+                <button
+                  type="button"
+                  onClick={copyPrompt}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+                >
+                  {copied ? (
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  {copied ? "Tersalin" : "Salin prompt"}
+                </button>
+              </div>
+              <pre className="max-h-52 overflow-auto whitespace-pre-wrap text-[11px] leading-relaxed text-[var(--yh-text-secondary)]">
+                {CLAUDE_PROMPT}
+              </pre>
+            </div>
+
+            {codeVideoUrl ? (
+              <div className="space-y-3">
+                <video
+                  src={codeVideoUrl}
+                  controls
+                  playsInline
+                  className="w-full rounded-2xl border border-[var(--yh-border-surface)] bg-black"
+                />
+                <a
+                  href={codeVideoUrl}
+                  download={`yashub-vidmaker-kode-${Date.now()}.${extension}`}
+                  className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] px-4 py-2 text-sm font-medium text-[var(--yh-accent-text)] transition-colors hover:bg-[var(--yh-accent-soft)]"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Unduh video
+                </a>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 rounded-2xl border border-dashed border-[var(--yh-border-surface)] p-4 text-xs text-[var(--yh-text-muted)]">
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Tempel kode hasil Claude lalu tekan Render jadi video.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

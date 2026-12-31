@@ -302,11 +302,11 @@
     "id": "vid-maker",
     "slug": "vid-maker",
     "name": "VidMaker",
-    "description": "Buat video pendek dari teks atau prompt: setiap adegan dibangkitkan menjadi gambar lalu dirangkai jadi animasi yang bisa diunduh.",
+    "description": "Buat video langsung di browser: dari naskah adegan (gambar AI + animasi) atau dari kode animasi HTML/Canvas gaya artifact Claude, lalu unduh hasilnya.",
     "category": "Media",
     "implementationStatus": "implemented",
     "defaultAvailabilityStatus": "active",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "vid-maker",
     "authRequired": false,
     "entryPoint": "vid-maker",
@@ -316,7 +316,9 @@
       "ai",
       "generate",
       "animation",
-      "shorts"
+      "shorts",
+      "canvas",
+      "claude"
     ],
     "permissions": [
       "file:write"
@@ -325,6 +327,16 @@
       "minPlatformVersion": "1.0.0"
     },
     "changelog": [
+      {
+        "version": "1.1.0",
+        "date": "2026-12-31",
+        "summary": "Mode Kode → Video: tempel kode animasi HTML/Canvas (hasil Claude) lalu dirender jadi video.",
+        "changes": [
+          "Tab baru Kode → Video: kode dijalankan di iframe terisolasi lalu kanvasnya direkam menjadi video.",
+          "Prompt siap salin untuk Claude/AI lain dengan kontrak var DURATION dan function render(ctx, t, w, h).",
+          "Contoh kode bawaan yang bisa langsung dirender tanpa menulis apa pun."
+        ]
+      },
       {
         "version": "1.0.0",
         "date": "2026-12-31",

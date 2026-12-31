@@ -93,7 +93,16 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         sourceHeaders = fresh.headers;
       } catch (error) {
         resolutionError = error instanceof Error ? error.message : String(error);
-        // Keep the collector's URL as a best-effort fallback.
+        // URL simpanan bisa berupa video tanpa audio (mis. itag 1080p Blogger).
+        // Lebih baik gagal agar pemutar mencoba server lain / embed daripada
+        // memutar video bisu.
+        return NextResponse.json(
+          {
+            error: "Stream perlu diselesaikan ulang. Coba muat ulang episode.",
+            ...(debug ? { detail: resolutionError, embedUrl: stream.embedUrl } : {}),
+          },
+          { status: 502, headers: { "Cache-Control": "no-store" } }
+        );
       }
     }
 
