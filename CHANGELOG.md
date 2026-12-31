@@ -5,6 +5,8 @@ Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [K
 ## [Unreleased]
 
 ### Added
+- **Stream AnimeHub kembali tampil**: snapshot AnimeData kini mengekspor metadata stream (`embedUrl`, `mediaUrl`, `playbackMode`, server, kualitas) dan yas-hub membacanya dari snapshot — tidak lagi bergantung pada Turso yang sudah tidak dipakai. Pemutar me-resolve ulang URL media dari embed saat diputar.
+- **Cache snapshot anti-basi**: file snapshot diambil dengan kunci `generatedAt`, sehingga snapshot baru (mis. setelah stream masuk) langsung terpakai tanpa menunggu cache 5 menit.
 - **Kaca v4 — benar-benar tembus pandang**: permukaan kaca sekarang jauh lebih transparan (kartu gelap `rgba(13,20,38,0.44)`, terang `rgba(255,255,255,0.52)`) dengan blur 26px/saturasi 180% di mode gelap dan blob latar lebih jenuh (teal–ungu–biru–magenta) supaya efek kabut terlihat; isian formulir ikut berkaca tipis; tint kaca AnimeHub dinetralkan (tidak lagi cokelat) dan glow oranye di kartu dikurangi.
 - **Sidebar kaca mengambang**: sidebar desktop (AppNav) menjadi panel kaca terpisah dari tepi layar dengan sudut membulat dan bayangan; tombol "Cari cepat" menyala saat hover/fokus.
 - **CTA & hero**: tombol Cari di beranda memakai gradien teal→cyan dengan glow; input pencarian ber-cincin fokus; skeleton `MiniAppLoading` memakai kartu kaca + shimmer.
