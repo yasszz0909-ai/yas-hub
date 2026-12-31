@@ -3,7 +3,7 @@
 Dua MiniApp baru Yas-Hub. Keduanya **tanpa biaya**: tidak ada server berbayar,
 tidak ada GPU sewaan, tidak ada database berbayar.
 
-## 1. AI Tools (v1.0.0) — online
+## 1. AI Tools (v1.1.0) — online
 
 **Tujuan:** pustaka prompt AI siap pakai dan alur kerja (skill), sepenuhnya
 offline di sisi klien — tanpa API key dan tanpa pemanggilan penyedia AI.
@@ -17,30 +17,26 @@ Prompt Builder dan pengaturan API key sudah dihapus pada v1.1.0.
 
 Kode: `src/mini-apps/ai-tools/` (`index.tsx`, `prompts.ts`, `skills.ts`, `manifest.json`, `MiniAppWrapper.tsx`).
 
-## 2. VidMaker (v1.0.0) — generasi video
+## 2. VidMaker (v1.3.0) — Kode → Video
 
-**Tujuan:** membuat video pendek dari naskah/prompt (satu baris = satu adegan),
-bukan mengedit video.
+**Tujuan:** mengubah kode animasi (HTML/Canvas, gaya artifact Claude) menjadi
+video yang bisa diunduh — bukan mengedit video.
 
 Cara kerja:
-1. Tiap adegan dibangkitkan menjadi gambar oleh **Pollinations** (gratis, tanpa API key) lewat proxy `/api/vid-maker/image`.
-2. Gambar dirangkai di `<canvas>`: zoom Ken Burns, transisi pudar, takarir.
-3. `canvas.captureStream()` + `MediaRecorder` merekam → WebM (atau MP4 bila didukung browser).
-4. Hasil bisa diputar dan diunduh langsung dari browser.
+1. Pengguna menempel kode animasi. Kontrak: `var DURATION = detik;` dan
+   `function render(ctx, t, w, h)` (atau artifact HTML lengkap yang punya `<canvas>` sendiri).
+2. Kode dijalankan di iframe tersembunyi; `canvas.captureStream()` + `MediaRecorder`
+   merekam kanvasnya menjadi WebM (atau MP4 bila didukung browser).
+3. Hasil bisa diputar dan diunduh langsung dari browser.
 
-Pilihan: rasio 9:16 / 16:9 / 1:1, gaya visual (cinematic, anime, 3d render, realistic, watercolor, cyberpunk), durasi per adegan 1–10 detik, FPS 24/30/60, maksimal 8 adegan.
+Pilihan: rasio 9:16 / 16:9 / 1:1 dan FPS 24/30/60. Tersedia tombol **Salin prompt
+untuk Claude/AI lain** agar kode yang dihasilkan langsung cocok.
 
-Acuan repo (sudah diverifikasi): `LingyiChen-AI/AIComicBuilder` (alur cerita → adegan),
-`nexu-io/openmotion` (UX studio), `gyoridavid/short-video-maker` (TTS/subtitle untuk tahap berikut).
+Mode Naskah → Video (gambar Pollinations + TTS) dihapus pada v1.3.0 beserta route
+`/api/vid-maker/image` dan `/api/vid-maker/tts`.
 
-### Tahap berikutnya (belum dibuat)
-- Narasi suara (Web Speech API / Kokoro) dan subtitle.
-- Pilihan model gambar & seed.
-- Mode "JS to Video" (skrip `draw(frame)`).
-- Integrasi BYOK untuk memecah prompt panjang menjadi adegan.
-
-Kode: `src/mini-apps/vid-maker/` + `src/app/api/vid-maker/image/route.ts`.
+Kode: `src/mini-apps/vid-maker/` (`index.tsx`, `code-render.ts`, `manifest.json`, `MiniAppWrapper.tsx`).
 
 ## Batasan yang dipatuhi
-- Tanpa biaya: gambar gratis dari Pollinations; render di browser; API key hanya milik pengguna.
+- Tanpa biaya: render 100% di browser; tidak ada API berbayar.
 - Tanpa gambar AI statis untuk aset UI; ikon hanya dari `lucide-react`/glyph SVG.

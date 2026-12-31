@@ -3,21 +3,30 @@
   "id": "vid-maker",
   "slug": "vid-maker",
   "name": "VidMaker",
-  "description": "Buat video langsung di browser: dari naskah adegan (gambar AI + animasi) atau dari kode animasi HTML/Canvas gaya artifact Claude, lalu unduh hasilnya.",
+  "description": "Tempel kode animasi HTML/Canvas (hasil Claude atau AI lain), lalu VidMaker merendernya menjadi video yang bisa diunduh langsung di browser.",
   "category": "Media",
   "implementationStatus": "implemented",
   "defaultAvailabilityStatus": "active",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "icon": "vid-maker",
   "authRequired": false,
   "entryPoint": "vid-maker",
   "wrapper": "./MiniAppWrapper",
-  "tags": ["video", "ai", "generate", "animation", "shorts", "canvas", "claude"],
+  "tags": ["video", "generate", "animation", "shorts", "canvas", "claude"],
   "permissions": ["file:write"],
   "compatibility": {
     "minPlatformVersion": "1.0.0"
   },
   "changelog": [
+    {
+      "version": "1.3.0",
+      "date": "2026-12-31",
+      "summary": "Mode Naskah → Video dihapus; VidMaker kini fokus pada Kode → Video.",
+      "changes": [
+        "Tab dan seluruh alur Naskah → Video dihapus beserta route gambar/TTS yang tidak dipakai.",
+        "Antarmuka satu layar: tempel kode animasi, pilih rasio dan FPS, render, unduh."
+      ]
+    },
     {
       "version": "1.2.0",
       "date": "2026-12-31",
@@ -51,11 +60,11 @@
   ],
   "sourceAttribution": {
     "type": "open-source",
-    "name": "Pollinations (image generation) — gaya acuan: AIComicBuilder, openmotion",
+    "name": "Render Canvas + MediaRecorder (gaya artifact Claude)",
     "license": "open source",
-    "url": "https://github.com/pollinations/pollinations"
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder"
   },
   "author": "Yas-Hub Team",
   "createdAt": "2026-12-31T00:00:00Z",
-  "updatedAt": "2026-12-31T13:30:00Z"
+  "updatedAt": "2026-12-31T14:40:00Z"
 }
