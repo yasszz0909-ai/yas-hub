@@ -1272,12 +1272,12 @@ function Player({
     };
   }, [selectedStream, embedFallback]);
 
-  const playEpisode = (episode: Episode) => {
+  function playEpisode(episode: Episode) {
     onSelectEpisode(episode);
     setSelectedStreamId(episode.streams[0]?.id ?? null);
     setVideoError(false);
     setEmbedFallback(false);
-  };
+  }
 
   const selectStream = (stream: EpisodeStream) => {
     setSelectedStreamId(stream.id);
@@ -1285,7 +1285,7 @@ function Player({
     setEmbedFallback(false);
   };
 
-  const tryNextStream = (): boolean => {
+  function tryNextStream(): boolean {
     const list = selectedEpisode?.streams ?? [];
     const index = list.findIndex((stream) => stream.id === selectedStream?.id);
     const next = index >= 0 ? list[index + 1] : undefined;
@@ -1294,7 +1294,7 @@ function Player({
     setEmbedFallback(false);
     setVideoError(false);
     return true;
-  };
+  }
 
   // HLS: Safari memutar .m3u8 secara native, Chromium butuh hls.js.
   useEffect(() => {
@@ -1348,6 +1348,7 @@ function Player({
   const saveProgress = () => {
     const video = videoRef.current;
     if (!video || !selectedEpisode) return;
+    // eslint-disable-next-line react-hooks/purity -- dipanggil dari handler onTimeUpdate, bukan saat render.
     const now = Date.now();
     if (now - lastSavedRef.current < 5000) return;
     lastSavedRef.current = now;

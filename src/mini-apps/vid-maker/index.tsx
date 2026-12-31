@@ -165,7 +165,7 @@ export default function VidMaker() {
   const [status, setStatus] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const [videoType, setVideoType] = useState<string>("video/webm");
+  const [videoName, setVideoName] = useState("yashub-vidmaker.webm");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [code, setCode] = useState(SAMPLE_CODE);
@@ -175,7 +175,7 @@ export default function VidMaker() {
   const [codeStatus, setCodeStatus] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [codeVideoUrl, setCodeVideoUrl] = useState<string | null>(null);
-  const [codeVideoType, setCodeVideoType] = useState<string>("video/webm");
+  const [codeVideoName, setCodeVideoName] = useState("yashub-vidmaker-kode.webm");
   const [copied, setCopied] = useState(false);
 
   const sceneCount = useMemo(() => splitScenes(scenesText).length, [scenesText]);
@@ -315,7 +315,9 @@ export default function VidMaker() {
       recorder.stop();
       const blob = await finished;
       audioCtx?.close();
-      setVideoType(blob.type || "video/webm");
+      setVideoName(
+        `yashub-vidmaker-${Date.now()}.${(blob.type || "").includes("mp4") ? "mp4" : "webm"}`
+      );
       setVideoUrl(URL.createObjectURL(blob));
       const narrated = clips.filter(Boolean).length;
       setStatus(
@@ -347,7 +349,9 @@ export default function VidMaker() {
         fps,
         onStatus: setCodeStatus,
       });
-      setCodeVideoType(blob.type || "video/webm");
+      setCodeVideoName(
+        `yashub-vidmaker-kode-${Date.now()}.${(blob.type || "").includes("mp4") ? "mp4" : "webm"}`
+      );
       setCodeVideoUrl(URL.createObjectURL(blob));
       setCodeStatus("Video dari kode selesai direkam.");
     } catch (caught) {
@@ -371,11 +375,6 @@ export default function VidMaker() {
   const fieldClass =
     "w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3.5 py-2.5 text-sm text-[var(--yh-text-primary)] placeholder:text-[var(--yh-text-muted)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]";
   const labelClass = "mb-1.5 block text-sm font-medium text-[var(--yh-text-primary)]";
-  const extension = mode === "code"
-    ? (codeVideoType.includes("mp4") ? "mp4" : "webm")
-    : (videoType.includes("mp4") ? "mp4" : "webm");
-  const activeVideoUrl = mode === "code" ? codeVideoUrl : videoUrl;
-
   return (
     <div className="space-y-6">
       <div>
@@ -574,7 +573,7 @@ export default function VidMaker() {
                 />
                 <a
                   href={videoUrl}
-                  download={`yashub-vidmaker-${Date.now()}.${extension}`}
+                  download={videoName}
                   className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] px-4 py-2 text-sm font-medium text-[var(--yh-accent-text)] transition-colors hover:bg-[var(--yh-accent-soft)]"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
@@ -709,7 +708,7 @@ export default function VidMaker() {
                 />
                 <a
                   href={codeVideoUrl}
-                  download={`yashub-vidmaker-kode-${Date.now()}.${extension}`}
+                  download={codeVideoName}
                   className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] px-4 py-2 text-sm font-medium text-[var(--yh-accent-text)] transition-colors hover:bg-[var(--yh-accent-soft)]"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
