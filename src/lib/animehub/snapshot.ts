@@ -424,12 +424,28 @@ interface ScheduleFileEntry {
 
 let scheduleMapPromise: { at: number; value: Promise<Record<string, ScheduleFileEntry> | null> } | null = null;
 
+/**
+ * URL schedule.json. Sumber snapshot bisa memakai URL raw GitHub
+ * (`.../AnimeData/snapshot`) atau CDN (`.../repo@snapshot`); keduanya
+ * dipetakan ke branch `schedule`. Format lain jatuh ke raw GitHub.
+ */
+function scheduleJsonUrl(): string {
+  const base = baseUrl();
+  if (/\/snapshot\/?$/.test(base)) {
+    return `${base.replace(/\/snapshot\/?$/, "")}/schedule/schedule.json`;
+  }
+  if (/@snapshot\/?$/.test(base)) {
+    return `${base.replace(/@snapshot\/?$/, "@schedule")}/schedule.json`;
+  }
+  return "https://raw.githubusercontent.com/yasszz0909-ai/AnimeData/schedule/schedule.json";
+}
+
 /** Jadwal ringkas yang disusun AnimeData di branch `schedule` (tanpa database). */
 export function loadScheduleMap(): Promise<Record<string, ScheduleFileEntry> | null> {
   if (scheduleMapPromise && Date.now() - scheduleMapPromise.at < MEMORY_TTL_MS) {
     return scheduleMapPromise.value;
   }
-  const url = `${baseUrl().replace(/\/snapshot$/, "/schedule")}/schedule.json`;
+  const url = scheduleJsonUrl();
   const value = (async () => {
     try {
       const response = await fetch(url, { next: { revalidate: SNAPSHOT_REVALIDATE_SECONDS } });
