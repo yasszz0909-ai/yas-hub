@@ -271,9 +271,9 @@ export default function EsLoaderApp() {
 
       {loading ? (
         <div className="rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6">
-          <div className="h-4 w-1/3 animate-pulse rounded-full bg-[var(--yh-bg-muted)]" />
-          <div className="mt-3 h-3 w-2/3 animate-pulse rounded-full bg-[var(--yh-bg-muted)]" />
-          <div className="mt-6 h-32 w-full animate-pulse rounded-2xl bg-[var(--yh-bg-muted)]" />
+          <div className="h-4 w-1/3 yh-shimmer rounded-full bg-[var(--yh-bg-muted)]" />
+          <div className="mt-3 h-3 w-2/3 yh-shimmer rounded-full bg-[var(--yh-bg-muted)]" />
+          <div className="mt-6 h-32 w-full yh-shimmer rounded-2xl bg-[var(--yh-bg-muted)]" />
         </div>
       ) : null}
 

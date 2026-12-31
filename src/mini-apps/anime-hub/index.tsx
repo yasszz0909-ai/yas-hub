@@ -721,7 +721,7 @@ function SearchResults({
         {Array.from({ length: 12 }).map((_, index) => (
           <div
             key={index}
-            className="aspect-[2/3] animate-pulse rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
+            className="aspect-[2/3] yh-shimmer rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
           />
         ))}
       </div>
@@ -836,7 +836,7 @@ function CatalogPage({
         {Array.from({ length: 12 }).map((_, index) => (
           <div
             key={index}
-            className="aspect-[2/3] animate-pulse rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
+            className="aspect-[2/3] yh-shimmer rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
           />
         ))}
       </div>

@@ -126,10 +126,11 @@ export default async function AdminOverview() {
       />
 
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {statCards.map((stat) => (
+        {statCards.map((stat, index) => (
           <div
             key={stat.label}
-            className={`rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] ${stat.color}`}
+            style={{ animationDelay: `${Math.min(index, 8) * 32}ms` }}
+            className={`yh-enter-item rounded-[var(--yh-radius-card)] border-[length:var(--yh-border-width,1px)] border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] ${stat.color}`}
           >
             <p className="text-sm font-medium">{stat.label}</p>
             <p className="mt-2 text-3xl font-bold">{stat.value}</p>

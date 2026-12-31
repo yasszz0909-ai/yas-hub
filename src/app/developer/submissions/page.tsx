@@ -250,10 +250,11 @@ export default function DeveloperSubmissionsPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {items.map((item) => (
+            {items.map((item, index) => (
               <div
                 key={item.id}
-                className="space-y-3 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-5 shadow-[var(--yh-shadow-card)]"
+                style={{ animationDelay: `${Math.min(index, 8) * 32}ms` }}
+                className="yh-enter-item space-y-3 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-5 shadow-[var(--yh-shadow-card)]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>

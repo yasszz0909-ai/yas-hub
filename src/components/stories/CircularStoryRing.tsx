@@ -134,9 +134,9 @@ export function StoryCircleSkeleton({ compact = false }: { compact?: boolean }) 
   return (
     <div className="flex shrink-0 flex-col items-center gap-1.5">
       <div
-        className={`${sizeClass} animate-pulse rounded-full bg-[var(--yh-bg-secondary)]`}
+        className={`${sizeClass} yh-shimmer rounded-full bg-[var(--yh-bg-secondary)]`}
       />
-      <div className="h-2.5 w-12 animate-pulse rounded-full bg-[var(--yh-bg-secondary)]" />
+      <div className="h-2.5 w-12 yh-shimmer rounded-full bg-[var(--yh-bg-secondary)]" />
     </div>
   );
 }

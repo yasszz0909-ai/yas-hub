@@ -328,10 +328,11 @@ function ChangelogContent() {
           </div>
         ) : (
           <div className="yh-motion-stagger space-y-4">
-            {pageItems.map((version) => (
+            {pageItems.map((version, index) => (
               <article
                 key={version.version}
-                className="relative rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)]"
+                style={{ animationDelay: `${Math.min(index, 8) * 32}ms` }}
+                className="yh-enter-item relative rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)]"
               >
                 <span
                   aria-hidden="true"

@@ -199,10 +199,11 @@ export default function NotifikasiPage() {
               </div>
             ) : (
               <div className="space-y-3">
-                {items.map((n) => (
+                {items.map((n, index) => (
                   <div
                     key={n.id}
-                    className={`flex items-start justify-between gap-4 rounded-[var(--yh-radius-card)] border p-4 ${
+                    style={{ animationDelay: `${Math.min(index, 8) * 28}ms` }}
+                    className={`yh-enter-item flex items-start justify-between gap-4 rounded-[var(--yh-radius-card)] border p-4 transition-colors ${
                       n.is_read
                         ? "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
                         : "border-[var(--yh-accent)]/40 bg-[var(--yh-accent-soft)]/50"

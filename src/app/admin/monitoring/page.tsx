@@ -159,7 +159,7 @@ export default function AdminMonitoringPage() {
             ].map((item) => (
               <div
                 key={item.label}
-                className="rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/40 p-4"
+                className="yh-enter-item rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/40 p-4"
               >
                 <p className="text-xs text-[var(--yh-text-muted)]">{item.label}</p>
                 <p className="mt-1 text-base font-semibold text-[var(--yh-text-primary)]">

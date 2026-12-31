@@ -81,7 +81,7 @@ export default function FavoritesView({ allApps }: { allApps: MiniApp[] }) {
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="h-52 animate-pulse rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6"
+            className="h-52 yh-shimmer rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6"
           />
         ))}
       </div>

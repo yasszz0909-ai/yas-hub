@@ -107,7 +107,7 @@ export default async function StatusPage() {
               ).map(([key, label]) => (
                 <div
                   key={key}
-                  className="rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-5"
+                  className="yh-enter-item rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-5"
                 >
                   <p className="ui-muted text-xs font-semibold uppercase tracking-wide">
                     {label}
