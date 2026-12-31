@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check, X } from "lucide-react";
+import PageHeader from "@/components/Common/PageHeader";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -118,6 +119,12 @@ export default async function AdminOverview() {
 
   return (
     <>
+      <PageHeader
+        eyebrow="Pantau"
+        title="Admin Center"
+        description="Kelola MiniApp, pantau platform, dan lihat audit log dari satu tempat."
+      />
+
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {statCards.map((stat) => (
           <div

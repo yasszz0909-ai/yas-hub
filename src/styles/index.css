@@ -208,6 +208,12 @@
     overflow-wrap: break-word;
   }
 
+  /* Judul memakai Space Grotesk supaya hierarki terasa lebih editorial. */
+  h1, h2, h3 {
+    font-family: var(--font-space-grotesk), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
   code, pre, .font-mono {
     font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }

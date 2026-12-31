@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import PageHeader from "@/components/Common/PageHeader"
 
 export const metadata: Metadata = {
   title: "Status Katalog AnimeHub",
@@ -81,17 +82,13 @@ export default async function StatusPage() {
   const report = await loadReport()
 
   return (
-    <section className="min-h-screen pb-24 pt-8 md:pb-32 lg:pt-10">
-      <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8">
-        <header className="mb-8">
-          <p className="ui-muted mb-2 text-xs font-semibold">Yas-Hub</p>
-          <h1 className="ui-heading mb-2 text-3xl font-bold sm:text-4xl">
-            Status Katalog AnimeHub
-          </h1>
-          <p className="ui-muted max-w-2xl">
-            Diperbarui otomatis oleh kolektor AnimeData di GitHub.
-          </p>
-        </header>
+    <section className="space-y-5">
+      <PageHeader
+        eyebrow="Pantau"
+        title="Status Katalog AnimeHub"
+        description="Diperbarui otomatis oleh kolektor AnimeData di GitHub."
+      />
+      <>
 
         {report ? (
           <>
@@ -238,7 +235,7 @@ export default async function StatusPage() {
         >
           Buka AnimeHub
         </Link>
-      </div>
+      </>
     </section>
   )
 }
