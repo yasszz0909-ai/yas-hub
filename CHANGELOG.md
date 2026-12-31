@@ -5,6 +5,11 @@ Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [K
 ## [Unreleased]
 
 ### Added
+- **Pemutar AnimeHub v2**: video diputar langsung lewat proxy media (URL hasil resolve server) alih-alih iframe lebih dulu, sehingga pemblokir pop-up situs embed tidak lagi menggagalkan pemutaran; iframe hanya jadi cadangan dan sandbox-nya kini mengizinkan `allow-popups`. Bila satu stream gagal, pemutar otomatis mencoba stream berikutnya, dan HLS didukung (`hls.js` di Chromium, native di Safari) dengan playlist m3u8 ditulis ulang ke URL absolut.
+- **Layar penuh & pintasan episode**: tombol layar penuh di pemutar (Fullscreen API) dan tombol panah kiri/kanan untuk pindah episode tanpa meninggalkan halaman.
+- **Tab Favorit di AnimeHub**: judul favorit kini tampil langsung di dalam aplikasi (`?view=favorit`) dengan tombol hapus, melengkapi halaman `/favorit`.
+- **SEO halaman tonton**: metadata memakai judul, sinopsis, dan poster asli dari snapshot AnimeData (termasuk `og:image`).
+- **AnimeData snapshot & status**: stream di snapshot diurutkan dari kualitas tertinggi; laporan status memuat statistik stream (aktif/stale, embed/direct, cakupan episode, campuran server); auto-repair punya kategori baru `verified_without_stream` yang mengantrekan ulang verifikasi episode tanpa stream aktif.
 - **Stream AnimeHub kembali tampil**: snapshot AnimeData kini mengekspor metadata stream (`embedUrl`, `mediaUrl`, `playbackMode`, server, kualitas) dan yas-hub membacanya dari snapshot — tidak lagi bergantung pada Turso yang sudah tidak dipakai. Pemutar me-resolve ulang URL media dari embed saat diputar.
 - **Cache snapshot anti-basi**: file snapshot diambil dengan kunci `generatedAt`, sehingga snapshot baru (mis. setelah stream masuk) langsung terpakai tanpa menunggu cache 5 menit.
 - **Kaca v4 — benar-benar tembus pandang**: permukaan kaca sekarang jauh lebih transparan (kartu gelap `rgba(13,20,38,0.44)`, terang `rgba(255,255,255,0.52)`) dengan blur 26px/saturasi 180% di mode gelap dan blob latar lebih jenuh (teal–ungu–biru–magenta) supaya efek kabut terlihat; isian formulir ikut berkaca tipis; tint kaca AnimeHub dinetralkan (tidak lagi cokelat) dan glow oranye di kartu dikurangi.
