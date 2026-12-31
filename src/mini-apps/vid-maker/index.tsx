@@ -169,6 +169,8 @@ export default function VidMaker() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const [code, setCode] = useState(SAMPLE_CODE);
+  const [narration, setNarration] = useState(true);
+  const [ttsLang, setTtsLang] = useState("id");
   const [codeBusy, setCodeBusy] = useState(false);
   const [codeStatus, setCodeStatus] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -207,16 +209,76 @@ export default function VidMaker() {
         images.push(await loadImage(url));
       }
 
+      // Narasi TTS per adegan (gratis, lewat route /api/vid-maker/tts).
+      const clips: (AudioBuffer | null)[] = [];
+      let audioCtx: AudioContext | null = null;
+      if (narration) {
+        try {
+          const AudioCtor: typeof AudioContext =
+            window.AudioContext ??
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+          audioCtx = new AudioCtor();
+          await audioCtx.resume();
+          for (let index = 0; index < scenes.length; index += 1) {
+            setStatus(`Menyiapkan narasi ${index + 1}/${scenes.length}…`);
+            try {
+              const response = await fetch(
+                `/api/vid-maker/tts?text=${encodeURIComponent(scenes[index])}&lang=${ttsLang}`
+              );
+              if (!response.ok) throw new Error("TTS gagal");
+              const data = await response.arrayBuffer();
+              clips.push(await audioCtx.decodeAudioData(data));
+            } catch {
+              clips.push(null);
+            }
+          }
+        } catch {
+          audioCtx = null;
+        }
+      }
+
+      const durations = scenes.map((_scene, index) => {
+        const clip = clips[index];
+        return clip ? Math.max(seconds, clip.duration + 0.4) : seconds;
+      });
+      const totalMs = durations.reduce((sum, value) => sum + value, 0) * 1000;
+      const cumulative: number[] = [];
+      let running = 0;
+      for (const value of durations) {
+        cumulative.push(running * 1000);
+        running += value;
+      }
+
       setStatus("Merangkai video…");
-      const stream = canvas.captureStream(fps);
+      const canvasStream = canvas.captureStream(fps);
+      let recordStream: MediaStream = canvasStream;
+      if (audioCtx && clips.some(Boolean)) {
+        const destination = audioCtx.createMediaStreamDestination();
+        recordStream = new MediaStream([
+          ...canvasStream.getVideoTracks(),
+          ...destination.stream.getAudioTracks(),
+        ]);
+        const baseTime = audioCtx.currentTime + 0.15;
+        clips.forEach((clip, index) => {
+          if (!clip) return;
+          const source = audioCtx.createBufferSource();
+          source.buffer = clip;
+          source.connect(destination);
+          const start = baseTime + cumulative[index] / 1000;
+          source.start(start);
+          const sceneEnd = baseTime + cumulative[index] / 1000 + durations[index];
+          source.stop(Math.min(start + clip.duration, sceneEnd));
+        });
+      }
+
       const candidates = [
-        "video/webm;codecs=vp9",
-        "video/webm;codecs=vp8",
+        "video/webm;codecs=vp9,opus",
+        "video/webm;codecs=vp8,opus",
         "video/webm",
         "video/mp4",
       ];
       const mimeType = candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
-      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      const recorder = new MediaRecorder(recordStream, mimeType ? { mimeType } : undefined);
       const chunks: Blob[] = [];
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunks.push(event.data);
@@ -226,7 +288,6 @@ export default function VidMaker() {
       });
 
       recorder.start(100);
-      const totalMs = scenes.length * seconds * 1000;
       const started = performance.now();
       await new Promise<void>((resolve) => {
         const tick = () => {
@@ -235,8 +296,17 @@ export default function VidMaker() {
             resolve();
             return;
           }
-          const sceneIndex = Math.min(scenes.length - 1, Math.floor(elapsed / (seconds * 1000)));
-          const local = (elapsed - sceneIndex * seconds * 1000) / (seconds * 1000);
+          let sceneIndex = scenes.length - 1;
+          for (let index = scenes.length - 1; index >= 0; index -= 1) {
+            if (elapsed >= cumulative[index]) {
+              sceneIndex = index;
+              break;
+            }
+          }
+          const local = Math.min(
+            1,
+            (elapsed - cumulative[sceneIndex]) / (durations[sceneIndex] * 1000)
+          );
           drawFrame(context, images[sceneIndex], ratio.width, ratio.height, local, scenes[sceneIndex]);
           requestAnimationFrame(tick);
         };
@@ -244,9 +314,14 @@ export default function VidMaker() {
       });
       recorder.stop();
       const blob = await finished;
+      audioCtx?.close();
       setVideoType(blob.type || "video/webm");
       setVideoUrl(URL.createObjectURL(blob));
-      setStatus(`Video selesai (${scenes.length} adegan, ${Math.round(scenes.length * seconds)} detik).`);
+      const narrated = clips.filter(Boolean).length;
+      setStatus(
+        `Video selesai (${scenes.length} adegan, ${Math.round(totalMs / 1000)} detik` +
+          `${narrated > 0 ? `, narasi ${narrated}/${scenes.length} adegan` : ""}).`
+      );
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Gagal membuat video.");
       setStatus("");
@@ -429,6 +504,30 @@ export default function VidMaker() {
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] px-3 py-2.5">
+              <label className="flex items-center gap-2 text-sm text-[var(--yh-text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={narration}
+                  onChange={(event) => setNarration(event.target.checked)}
+                  className="h-4 w-4 accent-[var(--yh-accent)]"
+                />
+                Narasi suara (TTS)
+              </label>
+              <select
+                aria-label="Bahasa narasi"
+                value={ttsLang}
+                onChange={(event) => setTtsLang(event.target.value)}
+                disabled={!narration}
+                className="rounded-full border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3 py-1.5 text-xs text-[var(--yh-text-primary)] disabled:opacity-50"
+              >
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">English</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+              </select>
+            </div>
+
             <button
               type="button"
               onClick={generate}
@@ -508,7 +607,9 @@ export default function VidMaker() {
               <p className="mt-1.5 text-xs text-[var(--yh-text-muted)]">
                 Wajib: <code>var DURATION = detik;</code> dan{" "}
                 <code>function render(ctx, t, w, h)</code>. Kanvas 2D tersedia di variabel
-                <code> ctx</code>, tanpa library eksternal.
+                <code> ctx</code>, tanpa library eksternal. Artifact HTML lengkap yang punya
+                <code> &lt;canvas&gt;</code> sendiri juga bisa ditempel — animasinya direkam
+                real-time selama <code>DURATION</code> detik.
               </p>
             </div>
 

@@ -1244,6 +1244,34 @@ function Player({
     }
   }, [selectedStreamId, selectedEpisodeId]);
 
+  // Jemput stream bisu: kalau sudah diputar beberapa detik tapi browser belum
+  // menerima satu byte audio pun, pindah ke server berikutnya / embed.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !selectedStream || embedFallback) return;
+    let timer = 0;
+    const check = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const element = videoRef.current as
+          | (HTMLVideoElement & { webkitAudioDecodedByteCount?: number })
+          | null;
+        if (!element) return;
+        const decoded = element.webkitAudioDecodedByteCount;
+        if (typeof decoded === "number" && decoded === 0 && element.currentTime > 1) {
+          if (tryNextStream()) return;
+          if (selectedStream.embedUrl) setEmbedFallback(true);
+          else setVideoError(true);
+        }
+      }, 3000);
+    };
+    video.addEventListener("playing", check);
+    return () => {
+      video.removeEventListener("playing", check);
+      window.clearTimeout(timer);
+    };
+  }, [selectedStream, embedFallback]);
+
   const playEpisode = (episode: Episode) => {
     onSelectEpisode(episode);
     setSelectedStreamId(episode.streams[0]?.id ?? null);

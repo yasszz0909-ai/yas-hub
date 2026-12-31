@@ -18,7 +18,18 @@ interface ArtifactWindow extends Window {
 
 const MAX_DURATION_SECONDS = 60;
 
+/** Artifact HTML lengkap (mis. hasil Claude) dipakai apa adanya. */
+function isFullDocument(code: string): boolean {
+  return /<canvas/i.test(code) || /<html[\s>]/i.test(code) || /<body[\s>]/i.test(code);
+}
+
 function buildDocument(code: string, width: number, height: number): string {
+  if (isFullDocument(code)) {
+    const hasDoc = /<html[\s>]/i.test(code);
+    return hasDoc
+      ? code
+      : `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#000">${code}</body></html>`;
+  }
   return `<!doctype html>
 <html>
 <head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
@@ -80,14 +91,15 @@ export async function renderCodeToVideo(options: CodeRenderOptions): Promise<Blo
     const artifactError = (win as unknown as { __artifactError?: string }).__artifactError;
     if (artifactError) throw new Error(artifactError);
 
-    if (typeof win.render !== "function") {
-      throw new Error("Kode harus mendefinisikan function render(ctx, t, w, h).");
-    }
-    const render = win.render;
-
-    const canvas = doc.getElementById("c") as HTMLCanvasElement | null;
+    const render = typeof win.render === "function" ? win.render.bind(win) : null;
+    const canvas =
+      (doc.getElementById("c") as HTMLCanvasElement | null) ??
+      (doc.querySelector("canvas") as HTMLCanvasElement | null);
     const ctx = canvas?.getContext("2d") ?? null;
     if (!canvas || !ctx) throw new Error("Kanvas tidak ditemukan di kode.");
+    if (!render && !isFullDocument(code)) {
+      throw new Error("Kode harus mendefinisikan function render(ctx, t, w, h).");
+    }
 
     const rawDuration = Number(win.DURATION);
     const duration =
@@ -118,7 +130,7 @@ export async function renderCodeToVideo(options: CodeRenderOptions): Promise<Blo
           return;
         }
         try {
-          render.call(win, ctx, elapsed / 1000, width, height);
+          render?.(ctx, elapsed / 1000, width, height);
         } catch (error) {
           ctx.fillStyle = "#000";
           ctx.fillRect(0, 0, width, height);

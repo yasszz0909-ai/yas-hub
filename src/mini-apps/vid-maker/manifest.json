@@ -7,7 +7,7 @@
   "category": "Media",
   "implementationStatus": "implemented",
   "defaultAvailabilityStatus": "active",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "icon": "vid-maker",
   "authRequired": false,
   "entryPoint": "vid-maker",
@@ -18,6 +18,16 @@
     "minPlatformVersion": "1.0.0"
   },
   "changelog": [
+    {
+      "version": "1.2.0",
+      "date": "2026-12-31",
+      "summary": "Narasi suara TTS per adegan dan dukungan artifact HTML/Canvas penuh.",
+      "changes": [
+        "Narasi suara (TTS gratis) per adegan, dicampur ke rekaman video; durasi adegan menyesuaikan panjang narasi.",
+        "Pilihan bahasa narasi: Indonesia, English, 日本語, 한국어.",
+        "Mode Kode → Video kini menerima artifact HTML lengkap dengan <canvas> sendiri (direkam real-time)."
+      ]
+    },
     {
       "version": "1.1.0",
       "date": "2026-12-31",
