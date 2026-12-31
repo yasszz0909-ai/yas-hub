@@ -1245,6 +1245,40 @@ function Player({
     setEmbedFallback(false);
   };
 
+  const tryNextStream = (): boolean => {
+    const list = selectedEpisode?.streams ?? [];
+    const index = list.findIndex((stream) => stream.id === selectedStream?.id);
+    const next = index >= 0 ? list[index + 1] : undefined;
+    if (!next) return false;
+    setSelectedStreamId(next.id);
+    setEmbedFallback(false);
+    setVideoError(false);
+    return true;
+  };
+
+  // HLS: Safari memutar .m3u8 secara native, Chromium butuh hls.js.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !selectedStream || embedFallback) return;
+    if (selectedStream.mediaType !== "hls") return;
+    if (video.canPlayType("application/vnd.apple.mpegurl")) return;
+    let destroyed = false;
+    let instance: { destroy: () => void } | null = null;
+    void import("hls.js")
+      .then(({ default: Hls }) => {
+        if (destroyed || !Hls.isSupported()) return;
+        const hls = new Hls();
+        hls.loadSource(`/api/animehub/stream/${selectedStream.id}`);
+        hls.attachMedia(video);
+        instance = hls;
+      })
+      .catch(() => undefined);
+    return () => {
+      destroyed = true;
+      instance?.destroy();
+    };
+  }, [selectedStream, embedFallback]);
+
   const handleLoadedMetadata = () => {
     const video = videoRef.current;
     if (!video || !selectedEpisode) return;
@@ -1384,13 +1418,18 @@ function Player({
             <video
               key={selectedStream.id}
               ref={videoRef}
-              src={`/api/animehub/stream/${selectedStream.id}`}
+              src={
+                selectedStream.mediaType === "hls"
+                  ? undefined
+                  : `/api/animehub/stream/${selectedStream.id}`
+              }
               poster={detail.anime.posterUrl ?? undefined}
               controls
               playsInline
               preload="metadata"
               className="h-full w-full bg-black"
               onError={() => {
+                if (tryNextStream()) return;
                 if (selectedStream.embedUrl) setEmbedFallback(true);
                 else setVideoError(true);
               }}

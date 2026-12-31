@@ -351,6 +351,7 @@ export async function snapshotDetail(slug: string): Promise<SnapshotDetail | nul
             quality: stream.quality ?? "Default",
             playbackMode: stream.playbackMode === "embed" ? "embed" : "direct",
             ...(stream.embedUrl ? { embedUrl: stream.embedUrl } : {}),
+            ...(stream.mediaType ? { mediaType: stream.mediaType } : {}),
           })),
         })),
       version,

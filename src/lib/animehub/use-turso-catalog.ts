@@ -54,6 +54,7 @@ export interface EpisodeStream {
   quality: string;
   playbackMode: "direct" | "embed";
   embedUrl?: string;
+  mediaType?: "mp4" | "hls";
 }
 
 export interface Episode {
