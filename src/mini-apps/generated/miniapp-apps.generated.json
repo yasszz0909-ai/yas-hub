@@ -4,11 +4,11 @@
     "id": "ai-tools",
     "slug": "ai-tools",
     "name": "AI Tools",
-    "description": "Pustaka 71 prompt AI siap pakai beserta kegunaannya dan Skills Library berisi 23 alur kerja bertahap, dengan pencarian, filter kategori, dan favorit.",
+    "description": "Pustaka prompt AI siap pakai (inti + komunitas) beserta kegunaannya dan Skills Library berisi 23 alur kerja bertahap, dengan pencarian, filter kategori, dan favorit.",
     "category": "Productivity",
     "implementationStatus": "implemented",
     "defaultAvailabilityStatus": "active",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "icon": "ai-tools",
     "authRequired": false,
     "entryPoint": "ai-tools",
@@ -27,6 +27,17 @@
       "minPlatformVersion": "1.0.0"
     },
     "changelog": [
+      {
+        "version": "1.2.0",
+        "date": "2026-12-31",
+        "summary": "Pustaka prompt diperluas dengan koleksi komunitas (Nano Banana Pro + Contentify) lengkap dengan tautan sumber.",
+        "changes": [
+          "Tambah 126 prompt dari awesome-nano-banana-pro-prompts (48 prompt gambar) dan 100000-ai-prompts-by-contentifyai (78 prompt, 13 kategori).",
+          "Kategori baru: Gambar & Desain, Penjualan, Karier & HR, Properti, Layanan Pelanggan.",
+          "Kartu prompt menampilkan tautan atribusi sumber.",
+          "Generator ulang: scripts/build-ai-tools-prompts.mjs."
+        ]
+      },
       {
         "version": "1.1.0",
         "date": "2026-12-31",
@@ -48,7 +59,7 @@
     ],
     "author": "Yas-Hub Team",
     "createdAt": "2026-12-31T00:00:00Z",
-    "updatedAt": "2026-12-31T13:40:00Z",
+    "updatedAt": "2026-12-31T17:00:00Z",
     "sourceFolder": "ai-tools"
   },
   {
