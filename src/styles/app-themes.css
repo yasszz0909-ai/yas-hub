@@ -30,24 +30,25 @@ html.dark[data-app-theme="anime"] {
   --yh-accent-soft: rgba(249, 115, 22, 0.2);
   --yh-accent-fg: #0b1220;
   --yh-accent-text: #fdba74;
-  --yh-bg-primary: #0A0608;
-  --yh-bg-secondary: rgba(52, 26, 22, 0.55);
-  --yh-bg-surface: rgba(58, 29, 22, 0.6);
-  --yh-bg-card: rgba(60, 30, 24, 0.5);
-  --yh-border-surface: rgba(253, 186, 116, 0.22);
-  --yh-border-strong: rgba(253, 186, 116, 0.42);
-  --yh-gradient-canvas: radial-gradient(circle at 10% 4%, rgba(249, 115, 22, 0.3), transparent 46%),
-    radial-gradient(circle at 90% 8%, rgba(139, 92, 246, 0.26), transparent 44%),
-    radial-gradient(circle at 50% 104%, rgba(236, 72, 153, 0.2), transparent 52%);
+  --yh-bg-primary: #0A0812;
+  --yh-bg-secondary: rgba(34, 22, 30, 0.44);
+  --yh-bg-surface: rgba(32, 20, 28, 0.48);
+  --yh-bg-card: rgba(30, 19, 26, 0.46);
+  --yh-border-surface: rgba(253, 186, 116, 0.16);
+  --yh-border-strong: rgba(253, 186, 116, 0.3);
+  --yh-gradient-canvas: radial-gradient(circle at 8% 0%, rgba(249, 115, 22, 0.34), transparent 52%),
+    radial-gradient(circle at 92% 4%, rgba(139, 92, 246, 0.34), transparent 50%),
+    radial-gradient(circle at 70% 96%, rgba(236, 72, 153, 0.26), transparent 52%),
+    radial-gradient(circle at 6% 86%, rgba(59, 130, 246, 0.2), transparent 48%);
   --yh-glass-blur: 26px;
-  --yh-glass-saturate: 170%;
-  --yh-shadow-card: 0 20px 48px -20px rgba(0, 0, 0, 0.88), 0 0 30px -14px rgba(249, 115, 22, 0.4),
-    inset 0 1px 0 0 rgba(253, 186, 116, 0.22);
-  --yh-shadow-card-hover: 0 28px 60px -20px rgba(0, 0, 0, 0.92), 0 0 42px -10px rgba(249, 115, 22, 0.55),
-    inset 0 1px 0 0 rgba(253, 186, 116, 0.32);
-  --yh-header-bg: rgba(16, 9, 9, 0.62);
-  --yh-input-bg: rgba(24, 12, 10, 0.55);
-  --yh-app-bg-overlay: linear-gradient(180deg, rgba(11, 18, 32, 0.58), rgba(11, 18, 32, 0.78));
+  --yh-glass-saturate: 180%;
+  --yh-shadow-card: 0 20px 48px -20px rgba(0, 0, 0, 0.86),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+  --yh-shadow-card-hover: 0 28px 60px -20px rgba(0, 0, 0, 0.9), 0 0 36px -16px rgba(249, 115, 22, 0.34),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
+  --yh-header-bg: rgba(12, 10, 18, 0.52);
+  --yh-input-bg: rgba(16, 11, 16, 0.44);
+  --yh-app-bg-overlay: linear-gradient(180deg, rgba(11, 8, 20, 0.26), rgba(11, 8, 20, 0.6));
 }
 
 /* -------------------------------------------------------------- ESLoader */
@@ -368,11 +369,17 @@ html.dark .yh-live-backdrop {
   -webkit-backdrop-filter: blur(calc(var(--yh-glass-blur) * 0.6)) saturate(140%);
 }
 
+/* Isian formulir juga kaca tipis supaya menyatu dengan panel di belakangnya. */
+[class~="bg-[var(--yh-input-bg)]"] {
+  backdrop-filter: blur(calc(var(--yh-glass-blur) * 0.5)) saturate(150%);
+  -webkit-backdrop-filter: blur(calc(var(--yh-glass-blur) * 0.5)) saturate(150%);
+}
+
 /* Kilau anime di atas kaca AnimeHub: gradien tipis oranye→ungu di sudut. */
 [data-app-theme="anime"] [class~="bg-[var(--yh-bg-card)]"] {
   background-image:
     var(--yh-tex-grain),
-    linear-gradient(140deg, rgba(249, 115, 22, 0.16), rgba(139, 92, 246, 0.09) 42%, transparent 74%);
+    linear-gradient(140deg, rgba(249, 115, 22, 0.1), rgba(139, 92, 246, 0.06) 42%, transparent 74%);
   background-size: 140px 140px, cover;
   background-position: 0 0, center;
   background-repeat: repeat, no-repeat;
@@ -382,7 +389,8 @@ html.dark .yh-live-backdrop {
 @media (prefers-reduced-transparency: reduce) {
   [class~="bg-[var(--yh-bg-card)]"],
   [class~="bg-[var(--yh-bg-surface)]"],
-  [class~="bg-[var(--yh-bg-secondary)]"] {
+  [class~="bg-[var(--yh-bg-secondary)]"],
+  [class~="bg-[var(--yh-input-bg)]"] {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }

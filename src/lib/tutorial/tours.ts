@@ -41,7 +41,7 @@ export const TOURS: Record<string, Tour> = {
       {
         id: "theme",
         title: "Tema permanen per MiniApp",
-        body: "Setiap MiniApp punya tema sendiri — AnimeHub bertema anime, Weather bertema langit, dan seterusnya. Anda hanya perlu memilih mode terang atau gelap di Pengaturan.",
+        body: "Setiap MiniApp punya palet kaca sendiri — AnimeHub bertema hangat oranye, ESLoader bertema sian, dan seterusnya. Anda hanya perlu memilih mode terang atau gelap di Pengaturan.",
         target: "nav-pengaturan",
       },
       {
@@ -152,40 +152,6 @@ export const TOURS: Record<string, Tour> = {
         id: "download",
         title: "Unduh QR",
         body: "Atur ukuran lalu unduh gambar QR-nya.",
-      },
-    ],
-  },
-  weather: {
-    id: "weather",
-    title: "Panduan Weather",
-    appSlug: "weather",
-    steps: [
-      {
-        id: "city",
-        title: "Cari kota",
-        body: "Ketik nama kota untuk melihat cuaca saat ini dan prakiraannya.",
-      },
-      {
-        id: "save",
-        title: "Simpan lokasi",
-        body: "Simpan kota favorit supaya cepat dibuka lain waktu.",
-      },
-    ],
-  },
-  shell: {
-    id: "shell",
-    title: "Panduan Shell",
-    appSlug: "shell",
-    steps: [
-      {
-        id: "command",
-        title: "Jalankan perintah",
-        body: "Ketik perintah di baris input lalu tekan Enter.",
-      },
-      {
-        id: "history",
-        title: "Riwayat",
-        body: "Gunakan tombol panah atas untuk mengulang perintah sebelumnya.",
       },
     ],
   },

@@ -81,12 +81,12 @@ export default function DashboardClientShell({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari MiniApp (mis. File Converter, QR)..."
               aria-label="Cari MiniApp"
-              className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] py-2.5 pl-10 pr-4 text-sm text-[var(--yh-text-primary)] placeholder:text-[var(--yh-text-muted)] focus:border-[var(--yh-accent)] focus:outline-none"
+              className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] py-2.5 pl-10 pr-4 text-sm text-[var(--yh-text-primary)] placeholder:text-[var(--yh-text-muted)] transition-[border-color,box-shadow] focus:border-[var(--yh-accent)] focus:shadow-[0_0_0_4px_var(--yh-accent-soft)] focus:outline-none"
             />
           </div>
           <button
             type="submit"
-            className="rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2.5 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]"
+            className="rounded-[var(--yh-radius-control)] border border-white/25 bg-gradient-to-br from-[var(--yh-accent)] to-cyan-400 px-5 py-2.5 text-sm font-semibold text-[var(--yh-btn-primary-fg)] shadow-[0_10px_24px_-10px_var(--yh-accent)] transition-[transform,box-shadow,filter] hover:-translate-y-0.5 hover:brightness-110 hover:shadow-[0_16px_32px_-10px_var(--yh-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
             Cari
           </button>

@@ -15,7 +15,7 @@ const exists = (rel) => fs.existsSync(path.join(process.cwd(), rel));
 
 test("tur tutorial tersedia untuk pengenalan dan tiap mini app", () => {
   assert.ok(TOURS[INTRO_TOUR_ID].steps.length >= 3);
-  for (const slug of ["anime-hub", "esloader", "file-converter", "pdf-tools", "qr-generator", "weather", "shell"]) {
+  for (const slug of ["anime-hub", "esloader", "file-converter", "pdf-tools", "qr-generator"]) {
     assert.equal(tourIdForSlug(slug), slug, `Tur untuk ${slug} tidak ada`);
     assert.ok(TOURS[slug].steps.every((step) => step.title && step.body));
   }

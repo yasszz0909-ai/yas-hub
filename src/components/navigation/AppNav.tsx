@@ -61,8 +61,12 @@ export default function AppNav() {
       {/* Sidebar desktop */}
       <aside
         aria-label="Navigasi utama"
-        className="fixed bottom-0 left-0 top-16 z-30 hidden flex-col border-r border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex"
-        style={{ width: collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED }}
+        className="fixed bottom-3 left-3 top-20 z-30 hidden flex-col overflow-hidden rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] shadow-[var(--yh-shadow-card)] backdrop-blur-[var(--yh-blur)] backdrop-saturate-150 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex"
+        style={{
+          width: collapsed
+            ? "calc(4.5rem - 0.75rem)"
+            : "calc(15rem - 0.75rem)",
+        }}
       >
         <div className="flex items-center justify-between px-3 py-3">
           {!collapsed ? (
@@ -91,7 +95,7 @@ export default function AppNav() {
             onClick={openCommandPalette}
             title="Cari cepat (Ctrl+K)"
             aria-label="Cari cepat"
-            className="flex w-full items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)] px-2.5 py-2 text-left text-xs text-[var(--yh-text-muted)] hover:border-[var(--yh-accent)]"
+            className="flex w-full items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)] px-2.5 py-2 text-left text-xs text-[var(--yh-text-muted)] transition-[border-color,box-shadow] hover:border-[var(--yh-accent)] hover:shadow-[0_0_0_3px_var(--yh-accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--yh-accent)]"
           >
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
             {!collapsed ? (
