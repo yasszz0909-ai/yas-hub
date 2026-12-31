@@ -48,7 +48,7 @@ export default function DashboardClientShell({
 
   return (
     <div className="space-y-6">
-      <header className="yh-tex yh-tex-strong relative isolate overflow-hidden rounded-3xl border border-[var(--yh-border-surface)] p-5 shadow-[var(--yh-shadow-card)] sm:p-6">
+      <header className="yh-glass relative isolate overflow-hidden rounded-3xl p-5 sm:p-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-10 -top-12 -z-10 h-44 w-44 rounded-full bg-[var(--yh-accent-soft)] blur-3xl"

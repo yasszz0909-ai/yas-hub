@@ -260,14 +260,15 @@
    ========================================================================== */
 
 :root {
-  /* Backgrounds & Surfaces (Light + Default: Glass) */
-  --yh-bg-primary: #F8FAFC;
-  --yh-bg-secondary: #F1F5F9;
-  --yh-bg-surface: rgba(255, 255, 255, 0.78);
-  --yh-bg-card: rgba(255, 255, 255, 0.78);
+  /* Backgrounds & Surfaces — Aurora Glass (mode terang) */
+  --yh-bg-primary: #EEF3FF;
+  --yh-bg-secondary: rgba(255, 255, 255, 0.58);
+  --yh-bg-surface: rgba(255, 255, 255, 0.68);
+  --yh-bg-card: rgba(255, 255, 255, 0.62);
   --yh-bg-muted: #E2E8F0;
-  --yh-gradient-canvas: radial-gradient(circle at 12% 8%, rgba(20, 184, 166, 0.08), transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.06), transparent 40%);
+  --yh-gradient-canvas: radial-gradient(circle at 6% 4%, rgba(20, 184, 166, 0.28), transparent 44%),
+    radial-gradient(circle at 94% 2%, rgba(139, 92, 246, 0.26), transparent 42%),
+    radial-gradient(circle at 50% 106%, rgba(59, 130, 246, 0.2), transparent 48%);
 
   /* Text */
   --yh-text-primary: #0F172A;
@@ -297,10 +298,12 @@
   --yh-btn-primary-hover: var(--yh-accent-hover);
   --yh-btn-primary-fg: var(--yh-accent-fg);
 
-  /* Elevation & Shape (Default: Glass) */
-  --yh-blur: 14px;
-  --yh-shadow-card: 0 8px 30px -6px rgba(15, 23, 42, 0.1), inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
-  --yh-shadow-card-hover: 0 16px 36px -8px rgba(15, 23, 42, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  /* Elevation & Shape — kaca: bayangan + kilau tepi atas */
+  --yh-blur: 18px;
+  --yh-glass-blur: var(--yh-blur);
+  --yh-glass-saturate: 140%;
+  --yh-shadow-card: 0 18px 44px -22px rgba(15, 23, 42, 0.28), inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  --yh-shadow-card-hover: 0 26px 56px -24px rgba(15, 23, 42, 0.34), inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
   --yh-radius-card: 1rem;
   --yh-radius-control: 0.75rem;
   --yh-radius-pill: 9999px;
@@ -361,6 +364,7 @@
 
   /* Elevation — kaca: bayangan dalam + kilau tepi atas */
   --yh-blur: 22px;
+  --yh-glass-saturate: 170%;
   --yh-shadow-card: 0 18px 44px -18px rgba(0, 0, 0, 0.85), 0 2px 8px -2px rgba(0, 0, 0, 0.4),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
   --yh-shadow-card-hover: 0 26px 58px -20px rgba(0, 0, 0, 0.9), 0 4px 14px -2px rgba(0, 0, 0, 0.5),
@@ -928,4 +932,69 @@ a[href]:active {
 [data-motion="reduced"] a[href]:active {
   transform: none !important;
   transition: none !important;
+}
+
+/* ==========================================================================
+   AURORA GLASS v3 — utilitas kaca eksplisit
+   Permukaan yang memakai token kartu sudah otomatis berkaca (app-themes.css);
+   kelas ini memberi kedalaman ekstra untuk elemen utama: garis tepi gradien,
+   kilau sudut, dan bayangan kaca. Dipakai untuk mode terang maupun gelap.
+   ========================================================================== */
+
+:root {
+  --yh-glass-tint: rgba(255, 255, 255, 0.62);
+  --yh-glass-border: linear-gradient(
+    130deg,
+    rgba(20, 184, 166, 0.55),
+    rgba(139, 92, 246, 0.35) 55%,
+    rgba(255, 255, 255, 0.05)
+  );
+}
+
+html.dark {
+  --yh-glass-tint: rgba(21, 31, 54, 0.42);
+  --yh-glass-border: linear-gradient(
+    130deg,
+    rgba(20, 184, 166, 0.6),
+    rgba(139, 92, 246, 0.42) 55%,
+    rgba(255, 255, 255, 0.04)
+  );
+}
+
+.yh-glass {
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 8% 0%, rgba(255, 255, 255, 0.22), transparent 55%) padding-box,
+    linear-gradient(var(--yh-glass-tint), var(--yh-glass-tint)) padding-box,
+    var(--yh-glass-border) border-box;
+  background-clip: padding-box, padding-box, border-box;
+  border: 1px solid transparent;
+  backdrop-filter: blur(var(--yh-glass-blur)) saturate(var(--yh-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--yh-glass-blur)) saturate(var(--yh-glass-saturate));
+  box-shadow: var(--yh-shadow-card);
+}
+
+/* Varian anime: garis tepi hangat oranye–ungu, kilau lebih terang. */
+[data-app-theme="anime"] {
+  --yh-glass-border: linear-gradient(
+    130deg,
+    rgba(249, 115, 22, 0.55),
+    rgba(139, 92, 246, 0.35) 60%,
+    rgba(255, 255, 255, 0.05)
+  );
+}
+
+html.dark[data-app-theme="anime"] {
+  --yh-glass-tint: rgba(60, 30, 24, 0.42);
+  --yh-glass-border: linear-gradient(
+    130deg,
+    rgba(251, 146, 60, 0.6),
+    rgba(139, 92, 246, 0.4) 60%,
+    rgba(255, 255, 255, 0.04)
+  );
+}
+
+/* Di atas kaca gelap, teks atau ikon yang memakai accent tetap terbaca. */
+.yh-glass > * {
+  position: relative;
 }

@@ -1668,7 +1668,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
     <>
       <LiveBackdrop variant="anime" />
       <div className="relative z-10 mx-auto w-full max-w-6xl space-y-6">
-      <section className="yh-tex yh-tex-strong relative overflow-hidden rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 shadow-[var(--yh-shadow-card)] sm:p-8">
+      <section className="yh-glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[var(--yh-accent-soft)] blur-3xl" />
         <div className="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-fuchsia-500/10 blur-3xl" />
         <div
