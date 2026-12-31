@@ -22,6 +22,8 @@ import {
   Sparkles,
   Trash2,
   Tv2,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 
@@ -1187,7 +1189,9 @@ function Player({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playerRef = useRef<HTMLElement | null>(null);
   const lastSavedRef = useRef(0);
+  const userMutedRef = useRef(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [audioMuted, setAudioMuted] = useState(false);
   const [nativeHls, setNativeHls] = useState(false);
   const progressKey = `animehub:progress:${detail.anime.slug}`;
 
@@ -1233,9 +1237,34 @@ function Player({
     else void element.requestFullscreen?.();
   };
 
+  // Batalkan bisu otomatis (mis. kebijakan autoplay browser) tanpa melawan
+  // pilihan pengguna yang memang menekan tombol mute.
+  const ensureAudioOn = () => {
+    const video = videoRef.current;
+    if (!video || !video.muted || userMutedRef.current) return;
+    video.muted = false;
+    if (video.volume === 0) video.volume = 1;
+    setAudioMuted(false);
+  };
+
+  const toggleAudio = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.muted || video.volume === 0) {
+      video.muted = false;
+      if (video.volume === 0) video.volume = 1;
+    } else {
+      video.muted = true;
+    }
+    userMutedRef.current = video.muted;
+    setAudioMuted(video.muted || video.volume === 0);
+  };
+
   useEffect(() => {
     setVideoError(false);
     setEmbedFallback(false);
+    setAudioMuted(false);
+    userMutedRef.current = false;
     // Jangan biarkan pemutar mewarisi status bisu dari stream sebelumnya.
     const video = videoRef.current;
     if (video) {
@@ -1258,12 +1287,12 @@ function Player({
           | null;
         if (!element) return;
         const decoded = element.webkitAudioDecodedByteCount;
-        if (typeof decoded === "number" && decoded === 0 && element.currentTime > 1) {
+        if (typeof decoded === "number" && decoded === 0 && element.currentTime > 2) {
           if (tryNextStream()) return;
           if (selectedStream.embedUrl) setEmbedFallback(true);
           else setVideoError(true);
         }
-      }, 3000);
+      }, 6000);
     };
     video.addEventListener("playing", check);
     return () => {
@@ -1417,6 +1446,19 @@ function Player({
             ) : null}
             <button
               type="button"
+              onClick={toggleAudio}
+              aria-label={audioMuted ? "Nyalakan suara" : "Bisukan suara"}
+              title={audioMuted ? "Nyalakan suara" : "Bisukan suara"}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
+            >
+              {audioMuted ? (
+                <VolumeX className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={toggleFullscreen}
               aria-label={fullscreen ? "Keluar dari layar penuh" : "Layar penuh"}
               title={fullscreen ? "Keluar dari layar penuh" : "Layar penuh"}
@@ -1482,12 +1524,26 @@ function Player({
                 else setVideoError(true);
               }}
               onLoadedMetadata={handleLoadedMetadata}
+              onPlaying={ensureAudioOn}
+              onVolumeChange={(event) =>
+                setAudioMuted(event.currentTarget.muted || event.currentTarget.volume === 0)
+              }
               onTimeUpdate={saveProgress}
               onEnded={() => {
                 if (nextEpisode) playEpisode(nextEpisode);
               }}
             />
           )}
+          {audioMuted && !embedFallback && !videoError && selectedStream ? (
+            <button
+              type="button"
+              onClick={toggleAudio}
+              className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition-colors hover:bg-black/90"
+            >
+              <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+              Suara mati — nyalakan
+            </button>
+          ) : null}
         </div>
 
         {selectedEpisode && selectedEpisode.streams.length > 1 ? (
