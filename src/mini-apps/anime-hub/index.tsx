@@ -15,15 +15,20 @@ import {
   Film,
   Heart,
   Loader2,
+  Maximize2,
+  Minimize2,
   Play,
   Search,
   Sparkles,
+  Trash2,
   Tv2,
   X,
 } from "lucide-react";
 
 import {
   isAnimeFavorite,
+  readAnimeFavorites,
+  removeAnimeFavorite,
   toggleAnimeFavorite,
 } from "@/lib/animehub/favorites";
 
@@ -1042,6 +1047,85 @@ function ContinueWatching({
   );
 }
 
+function FavoritesView({ onSelect }: { onSelect: (slug: string) => void }) {
+  const [entries, setEntries] = useState<ReturnType<typeof readAnimeFavorites>>([]);
+
+  useEffect(() => {
+    const load = () => setEntries(readAnimeFavorites());
+    load();
+    window.addEventListener("focus", load);
+    window.addEventListener("storage", load);
+    return () => {
+      window.removeEventListener("focus", load);
+      window.removeEventListener("storage", load);
+    };
+  }, []);
+
+  if (entries.length === 0) {
+    return (
+      <section className="rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 text-center shadow-[var(--yh-shadow-card)]">
+        <Heart className="mx-auto h-6 w-6 text-[var(--yh-accent-text)]" aria-hidden="true" />
+        <h2 className="mt-2 text-sm font-semibold text-[var(--yh-text-primary)]">
+          Belum ada judul favorit
+        </h2>
+        <p className="mt-1 text-xs text-[var(--yh-text-muted)]">
+          Tekan &quot;Tambah ke Favorit&quot; di halaman anime untuk menyimpannya di sini.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      aria-label="Favorit saya"
+      className="rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] sm:p-5"
+    >
+      <div className="mb-3 flex items-center gap-2">
+        <Heart className="h-4 w-4 text-[var(--yh-accent-text)]" aria-hidden="true" />
+        <h2 className="text-sm font-semibold text-[var(--yh-text-primary)]">Favorit saya</h2>
+        <span className="ml-auto text-xs text-[var(--yh-text-muted)]">
+          {entries.length} judul
+        </span>
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {entries.map((entry) => (
+          <li
+            key={entry.slug}
+            className="flex items-center gap-2 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] p-2.5"
+          >
+            <button
+              type="button"
+              onClick={() => onSelect(entry.slug)}
+              className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            >
+              <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-[var(--yh-bg-card)]">
+                <Poster src={entry.posterUrl} alt="" sizes="48px" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-[var(--yh-text-primary)]">
+                  {entry.title}
+                </span>
+                <span className="block text-xs text-[var(--yh-text-secondary)]">Tonton</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                removeAnimeFavorite(entry.slug);
+                setEntries(readAnimeFavorites());
+              }}
+              aria-label={`Hapus ${entry.title} dari favorit`}
+              className="rounded-full p-2 text-[var(--yh-text-muted)] transition-colors hover:bg-[var(--yh-bg-card)] hover:text-red-400"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Player({
   detail,
   selectedEpisodeId,
@@ -1053,6 +1137,9 @@ function Player({
 }) {
   const [selectedStreamId, setSelectedStreamId] = useState<string | null>(null);
   const [videoError, setVideoError] = useState(false);
+  // Embed hanya dipakai sebagai cadangan: server lebih dulu mencoba me-resolve
+  // URL video langsung supaya tidak bergantung pada iklan/pop-up situs embed.
+  const [embedFallback, setEmbedFallback] = useState(false);
 
   const episodes = useMemo(
     () =>
@@ -1098,22 +1185,64 @@ function Player({
       : null;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const playerRef = useRef<HTMLElement | null>(null);
   const lastSavedRef = useRef(0);
+  const [fullscreen, setFullscreen] = useState(false);
   const progressKey = `animehub:progress:${detail.anime.slug}`;
 
   useEffect(() => {
+    const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === "ArrowLeft" && previousEpisode) {
+        event.preventDefault();
+        playEpisode(previousEpisode);
+      } else if (event.key === "ArrowRight" && nextEpisode) {
+        event.preventDefault();
+        playEpisode(nextEpisode);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const toggleFullscreen = () => {
+    const element = playerRef.current;
+    if (!element) return;
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void element.requestFullscreen?.();
+  };
+
+  useEffect(() => {
     setVideoError(false);
+    setEmbedFallback(false);
   }, [selectedStreamId, selectedEpisodeId]);
 
   const playEpisode = (episode: Episode) => {
     onSelectEpisode(episode);
     setSelectedStreamId(episode.streams[0]?.id ?? null);
     setVideoError(false);
+    setEmbedFallback(false);
   };
 
   const selectStream = (stream: EpisodeStream) => {
     setSelectedStreamId(stream.id);
     setVideoError(false);
+    setEmbedFallback(false);
   };
 
   const handleLoadedMetadata = () => {
@@ -1163,7 +1292,10 @@ function Player({
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <section className="rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] sm:p-5">
+      <section
+        ref={playerRef}
+        className="rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] sm:p-5"
+      >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--yh-accent-text)]">
@@ -1201,10 +1333,29 @@ function Player({
                 {selectedStream.quality || "Default"}
               </span>
             ) : null}
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              aria-label={fullscreen ? "Keluar dari layar penuh" : "Layar penuh"}
+              title={fullscreen ? "Keluar dari layar penuh" : "Layar penuh"}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
+            >
+              {fullscreen ? (
+                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
 
-        <div className="relative aspect-video overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-black">
+        <div
+          className={
+            fullscreen
+              ? "relative h-full w-full overflow-hidden bg-black"
+              : "relative aspect-video overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-black"
+          }
+        >
           {!selectedEpisode ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-white/70">
               <Play className="h-8 w-8 text-white/80" aria-hidden="true" />
@@ -1214,11 +1365,7 @@ function Player({
             <div className="flex h-full items-center justify-center px-6 text-center text-sm text-white/70">
               Stream episode ini belum tersedia.
             </div>
-          ) : videoError ? (
-            <div className="flex h-full items-center justify-center px-6 text-center text-sm text-red-200">
-              Video belum dapat diputar. Coba episode lain atau muat ulang halaman.
-            </div>
-          ) : selectedStream.playbackMode === "embed" && selectedStream.embedUrl ? (
+          ) : embedFallback && selectedStream.embedUrl ? (
             <iframe
               key={selectedStream.id}
               src={selectedStream.embedUrl}
@@ -1227,8 +1374,12 @@ function Player({
               allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
               allowFullScreen
               referrerPolicy="origin"
-              sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox"
             />
+          ) : videoError ? (
+            <div className="flex h-full items-center justify-center px-6 text-center text-sm text-red-200">
+              Video belum dapat diputar. Coba episode lain atau muat ulang halaman.
+            </div>
           ) : (
             <video
               key={selectedStream.id}
@@ -1239,7 +1390,10 @@ function Player({
               playsInline
               preload="metadata"
               className="h-full w-full bg-black"
-              onError={() => setVideoError(true)}
+              onError={() => {
+                if (selectedStream.embedUrl) setEmbedFallback(true);
+                else setVideoError(true);
+              }}
               onLoadedMetadata={handleLoadedMetadata}
               onTimeUpdate={saveProgress}
               onEnded={() => {
@@ -1568,6 +1722,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
   const tab: CatalogTab =
     tabParam === "COMING_SOON" ? "COMING_SOON" : tabParam === "PLAYABLE" ? "PLAYABLE" : "ALL";
   const scheduleView = searchParams.get("view") === "jadwal";
+  const favoritesView = searchParams.get("view") === "favorit";
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
   const year = parseYearParam(searchParams.get("year"));
   const typeFilter = searchParams.get("type");
@@ -1802,9 +1957,9 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
                   view: null,
                 })
               }
-              aria-pressed={tab === item.value && !scheduleView}
+              aria-pressed={tab === item.value && !scheduleView && !favoritesView}
               className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                tab === item.value && !scheduleView
+                tab === item.value && !scheduleView && !favoritesView
                   ? "bg-[var(--yh-accent)] text-[var(--yh-accent-fg)]"
                   : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-bg-muted)] hover:text-[var(--yh-text-primary)]"
               }`}
@@ -1832,10 +1987,29 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
             <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
             Jadwal Rilis
           </button>
+          <button
+            type="button"
+            onClick={() =>
+              setParams(
+                favoritesView
+                  ? { view: null }
+                  : { view: "favorit", tab: null, q: null, page: null, genre: null, type: null },
+              )
+            }
+            aria-pressed={favoritesView}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              favoritesView
+                ? "bg-[var(--yh-accent)] text-[var(--yh-accent-fg)]"
+                : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-bg-muted)] hover:text-[var(--yh-text-primary)]"
+            }`}
+          >
+            <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+            Favorit
+          </button>
         </div>
       </div>
 
-      {!scheduleView && !q ? (
+      {!scheduleView && !favoritesView && !q ? (
         <div className="flex flex-wrap items-center gap-2" data-tour="anime-filters">
           <select
             aria-label="Filter genre"
@@ -1870,7 +2044,9 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
         </div>
       ) : null}
 
-      {scheduleView ? (
+      {favoritesView ? (
+        <FavoritesView onSelect={openAnime} />
+      ) : scheduleView ? (
         <ScheduleView
           onSelect={openAnime}
           initialDay={dayParam}
