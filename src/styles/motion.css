@@ -263,3 +263,152 @@
   clip-path: none;
   transition: none;
 }
+
+/* ------------------------------------------------------- fondasi gerak v2 */
+
+/* Kilau untuk skeleton (pengganti animate-pulse). */
+.yh-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.yh-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    110deg,
+    transparent 22%,
+    color-mix(in srgb, var(--yh-text-primary, #fff) 10%, transparent) 46%,
+    transparent 70%
+  );
+  animation: yh-shimmer-sweep 1.6s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes yh-shimmer-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Angka/badge yang baru berubah. */
+.yh-pop {
+  animation: yh-pop-in var(--motion-duration) var(--motion-ease) both;
+}
+
+@keyframes yh-pop-in {
+  from {
+    transform: scale(0.86);
+    opacity: 0.5;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Transisi antar halaman (dipasang di app/template.tsx). */
+.yh-route-enter {
+  animation: yh-route-in 260ms var(--motion-ease) both;
+}
+
+@keyframes yh-route-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Item daftar yang masuk saat hari/tab berganti. */
+.yh-enter-item {
+  animation: yh-item-in var(--motion-duration) var(--motion-ease) both;
+}
+
+@keyframes yh-item-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Ambient: hanya untuk satu-dua elemen per layar. */
+.yh-ambient-float {
+  animation: yh-float 11s ease-in-out infinite alternate;
+}
+
+@keyframes yh-float {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(0, -14px, 0) scale(1.05);
+  }
+}
+
+.yh-dot-live {
+  animation: yh-live-pulse 1.9s ease-in-out infinite;
+}
+
+/* Overlay & panel modal. */
+.yh-overlay-in {
+  animation: yh-fade-in 180ms var(--motion-ease) both;
+}
+
+.yh-modal-panel {
+  animation: yh-modal-in 220ms var(--motion-ease) both;
+}
+
+@keyframes yh-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes yh-live-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--yh-accent, #14b8a6) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--yh-accent, #14b8a6) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yh-shimmer::after,
+  .yh-pop,
+  .yh-route-enter,
+  .yh-enter-item,
+  .yh-ambient-float,
+  .yh-dot-live,
+  .yh-overlay-in,
+  .yh-modal-panel {
+    animation: none !important;
+  }
+}
+
+[data-motion="reduced"] .yh-shimmer::after,
+[data-motion="reduced"] .yh-pop,
+[data-motion="reduced"] .yh-route-enter,
+[data-motion="reduced"] .yh-enter-item,
+[data-motion="reduced"] .yh-ambient-float,
+[data-motion="reduced"] .yh-dot-live,
+[data-motion="reduced"] .yh-overlay-in,
+[data-motion="reduced"] .yh-modal-panel {
+  animation: none !important;
+}

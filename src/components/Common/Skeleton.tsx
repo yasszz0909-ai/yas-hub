@@ -29,9 +29,9 @@ export default function Skeleton({
     <div
       aria-hidden="true"
       className={joinClasses(
-        "bg-[var(--yh-bg-muted)]",
+        "overflow-hidden bg-[var(--yh-bg-muted)]",
         roundedMap[rounded],
-        animate && "animate-pulse",
+        animate && "yh-shimmer",
         className
       )}
       style={{

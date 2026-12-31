@@ -111,7 +111,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role="status"
-            className="pointer-events-auto flex items-start gap-3 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-3 shadow-lg backdrop-blur-[var(--yh-blur)]"
+            className="yh-enter-item pointer-events-auto flex items-start gap-3 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-4 py-3 shadow-lg backdrop-blur-[var(--yh-blur)]"
           >
             {ICONS[toast.type]}
             <p className="flex-1 text-sm text-[var(--yh-text-primary)]">

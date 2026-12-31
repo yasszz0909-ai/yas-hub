@@ -4,7 +4,7 @@ import Image from "next/image";
 import LiveBackdrop from "@/components/backgrounds/LiveBackdrop";
 import { useInView } from "@/components/useInView";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   ArrowLeft,
   CalendarClock,
@@ -195,10 +195,57 @@ interface ScheduleApi {
   days: ScheduleApiDay[];
 }
 
-function ScheduleView({ onSelect }: { onSelect: (slug: string) => void }) {
+const DAY_SHORT = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+
+/** Detik sejak 00:00 menurut WIB (UTC+7), apa pun zona waktu pengguna. */
+function wibNowSeconds(): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date());
+  const pick = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return pick("hour") * 3600 + pick("minute") * 60 + pick("second");
+}
+
+function airingSeconds(time: string | null | undefined): number | null {
+  if (!time) return null;
+  const match = /^(\d{1,2}):(\d{2})/.exec(time);
+  if (!match) return null;
+  return Number(match[1]) * 3600 + Number(match[2]) * 60;
+}
+
+type AirState = "live" | "soon" | "done" | "coming" | null;
+
+function airStateOf(anime: CatalogItem, isToday: boolean, nowSeconds: number): AirState {
+  if (anime.publicationStatus === "COMING_SOON") return "coming";
+  const at = airingSeconds(anime.airingTime);
+  if (at === null || !isToday) return null;
+  if (nowSeconds >= at && nowSeconds - at <= 90 * 60) return "live";
+  if (at > nowSeconds && at - nowSeconds <= 60 * 60) return "soon";
+  if (at <= nowSeconds) return "done";
+  return null;
+}
+
+function ScheduleView({
+  onSelect,
+  initialDay,
+  onDayChange,
+}: {
+  onSelect: (slug: string) => void;
+  initialDay?: number | null;
+  onDayChange?: (day: number) => void;
+}) {
   const [data, setData] = useState<ScheduleApi | null>(null);
   const [failed, setFailed] = useState(false);
-  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [selectedDay, setSelectedDay] = useState<number | null>(
+    initialDay != null && initialDay >= 0 && initialDay <= 6 ? initialDay : null,
+  );
+  const [tick, setTick] = useState(() => Date.now());
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -207,7 +254,7 @@ function ScheduleView({ onSelect }: { onSelect: (slug: string) => void }) {
       .then((payload: ScheduleApi) => {
         if (!alive) return;
         setData(payload);
-        setSelectedDay(payload.today);
+        setSelectedDay((prev) => (prev == null ? payload.today : prev));
       })
       .catch(() => {
         if (alive) setFailed(true);
@@ -217,69 +264,232 @@ function ScheduleView({ onSelect }: { onSelect: (slug: string) => void }) {
     };
   }, []);
 
+  const day = data?.days.find((item) => item.day === selectedDay) ?? data?.days[0];
+  const isToday = Boolean(data && day && day.day === data.today);
+
+  // Satu timer saja: detak 1 detik hanya saat menampilkan hari ini.
+  useEffect(() => {
+    if (!isToday) return;
+    const id = window.setInterval(() => setTick(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [isToday, day?.day]);
+
+  // Indikator hari aktif meluncur mengikuti tombol yang dipilih.
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip || !data) return;
+    const measure = () => {
+      const active = strip.querySelector<HTMLButtonElement>('[data-active="true"]');
+      if (!active) return;
+      setIndicator({ left: active.offsetLeft, width: active.offsetWidth });
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (observer) observer.observe(strip);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [data, selectedDay]);
+
+  const chooseDay = useCallback(
+    (next: number) => {
+      setSelectedDay(next);
+      onDayChange?.(next);
+    },
+    [onDayChange],
+  );
+
+  const onStripKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const current = selectedDay ?? data?.today ?? 0;
+      const next = (current + (event.key === "ArrowRight" ? 1 : 6)) % 7;
+      chooseDay(next);
+      const buttons = stripRef.current?.querySelectorAll<HTMLButtonElement>("[role=tab]");
+      buttons?.[next]?.focus();
+    },
+    [chooseDay, data?.today, selectedDay],
+  );
+
   if (failed) {
     return <StatePanel title="Gagal memuat jadwal rilis" message="Coba muat ulang halaman." />;
   }
   if (!data) {
     return (
-      <div className="flex min-h-[30vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--yh-text-muted)]" aria-label="Memuat jadwal" />
+      <div className="space-y-3" aria-busy="true" aria-label="Memuat jadwal">
+        <div className="h-16 w-full yh-shimmer rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]" />
+        {[0, 1, 2, 3].map((row) => (
+          <div
+            key={row}
+            className="h-[88px] w-full yh-shimmer rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)]"
+          />
+        ))}
       </div>
     );
   }
 
-  const day = data.days.find((item) => item.day === selectedDay) ?? data.days[0];
+  const nowOfDay = wibNowSeconds();
+  void tick;
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-1.5 overflow-x-auto rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-1">
-        {data.days.map((item) => (
-          <button
-            key={item.day}
-            type="button"
-            onClick={() => setSelectedDay(item.day)}
-            aria-pressed={selectedDay === item.day}
-            className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-              selectedDay === item.day
-                ? "bg-[var(--yh-accent)] text-[var(--yh-accent-fg)]"
-                : "text-[var(--yh-text-secondary)] hover:bg-[var(--yh-bg-muted)] hover:text-[var(--yh-text-primary)]"
-            }`}
-          >
-            {item.label}
-            {item.day === data.today ? <span className="ml-1 text-[10px] opacity-80">hari ini</span> : null}
-            <span className="ml-1.5 text-[10px] opacity-70">{item.items.length}</span>
-          </button>
-        ))}
-      </div>
-      {day && day.items.length > 0 ? (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {day.items.map((anime) => (
+      <div
+        ref={stripRef}
+        role="tablist"
+        aria-label="Hari jadwal rilis"
+        onKeyDown={onStripKeyDown}
+        className="relative grid grid-cols-7 gap-1 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-1.5"
+      >
+        {indicator ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-1.5 bottom-1.5 rounded-xl border border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] transition-[transform,width] duration-300 ease-[cubic-bezier(.16,1,.3,1)]"
+            style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }}
+          />
+        ) : null}
+        {data.days.map((item) => {
+          const active = selectedDay === item.day;
+          return (
             <button
-              key={anime.id}
+              key={item.day}
               type="button"
-              onClick={() => onSelect(anime.slug)}
-              className="group flex items-center gap-3 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-2 text-left shadow-[var(--yh-shadow-card)] transition-all hover:-translate-y-0.5 hover:border-[var(--yh-accent)]"
+              role="tab"
+              aria-selected={active}
+              data-active={active ? "true" : "false"}
+              onClick={() => chooseDay(item.day)}
+              className={`relative z-10 flex flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-[11px] font-semibold transition-colors ${
+                active
+                  ? "text-[var(--yh-accent-text)]"
+                  : "text-[var(--yh-text-secondary)] hover:text-[var(--yh-text-primary)]"
+              }`}
             >
-              <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-[var(--yh-bg-muted)]">
-                <Poster src={anime.posterUrl} alt={`Poster ${anime.title}`} sizes="48px" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-[var(--yh-text-primary)]">
-                  {anime.title}
-                </span>
-                <span className="mt-1 block text-[11px] text-[var(--yh-text-muted)]">
-                  {anime.airingTime ? `${anime.airingTime} WIB · ` : ""}
-                  {anime.type ?? "Anime"}
-                  {anime.publicationStatus === "COMING_SOON" ? " · Segera Tayang" : ""}
-                </span>
+              <span className="text-[10px] uppercase tracking-wide opacity-80">{DAY_SHORT[item.day]}</span>
+              <span className="flex items-center gap-1 text-xs tabular-nums">
+                {item.items.length}
+                {item.day === data.today ? (
+                  <span aria-label="hari ini" className="yh-dot-live inline-block h-1.5 w-1.5 rounded-full bg-[var(--yh-accent)]" />
+                ) : null}
               </span>
             </button>
-          ))}
-        </div>
+          );
+        })}
+      </div>
+
+      <div className="flex items-end justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--yh-text-primary)]">
+          <CalendarDays className="h-4 w-4 text-[var(--yh-accent-text)]" aria-hidden="true" />
+          {day?.label ?? "Hari ini"}
+          <span className="yh-pop text-xs font-medium text-[var(--yh-text-muted)]">
+            {day?.items.length ?? 0} judul
+          </span>
+        </h2>
+        {!isToday && data ? (
+          <button
+            type="button"
+            onClick={() => chooseDay(data.today)}
+            className="yh-press rounded-full border border-[var(--yh-border-surface)] px-3 py-1 text-xs font-semibold text-[var(--yh-accent-text)] transition-colors hover:border-[var(--yh-accent)]"
+          >
+            Hari ini
+          </button>
+        ) : null}
+      </div>
+
+      {day && day.items.length > 0 ? (
+        <ol className="space-y-2" aria-live="polite">
+          {day.items.map((anime, index) => {
+            const state = airStateOf(anime, isToday, nowOfDay);
+            const at = airingSeconds(anime.airingTime);
+            const countdown = state === "soon" && at !== null ? at - nowOfDay : null;
+            const mm = countdown != null ? String(Math.floor(countdown / 60)).padStart(2, "0") : "";
+            const ss = countdown != null ? String(countdown % 60).padStart(2, "0") : "";
+
+            return (
+              <li
+                key={anime.id}
+                className="yh-enter-item flex items-stretch gap-2 sm:gap-3"
+                style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}
+              >
+                <div className="w-12 shrink-0 pt-3 text-right">
+                  <span className="block text-sm font-semibold tabular-nums text-[var(--yh-text-primary)]">
+                    {anime.airingTime ?? "--:--"}
+                  </span>
+                  <span className="text-[10px] uppercase tracking-wide text-[var(--yh-text-muted)]">WIB</span>
+                </div>
+                <div className="relative flex w-3 shrink-0 justify-center">
+                  <span className="absolute inset-y-0 w-px bg-[var(--yh-border-surface)]" aria-hidden="true" />
+                  <span
+                    aria-hidden="true"
+                    className={`relative mt-4 h-2 w-2 rounded-full ${
+                      state === "live"
+                        ? "yh-dot-live bg-[var(--yh-accent)]"
+                        : state === "soon"
+                          ? "bg-[var(--yh-accent)]"
+                          : "bg-[var(--yh-border-surface)]"
+                    }`}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onSelect(anime.slug)}
+                  className="yh-press group flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-2 text-left shadow-[var(--yh-shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--yh-accent)]"
+                >
+                  <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-[var(--yh-bg-muted)]">
+                    <span className="block h-full w-full transition-transform duration-300 group-hover:scale-105">
+                      <Poster src={anime.posterUrl} alt={`Poster ${anime.title}`} sizes="48px" />
+                    </span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-[var(--yh-text-primary)]">
+                      {anime.title}
+                    </span>
+                    <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--yh-text-muted)]">
+                      {state === "live" ? (
+                        <span className="rounded-full bg-[var(--yh-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--yh-accent-text)]">
+                          Sedang tayang
+                        </span>
+                      ) : null}
+                      {state === "soon" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--yh-accent)] px-2 py-0.5 text-[10px] font-semibold text-[var(--yh-accent-text)] tabular-nums">
+                          <Clock3 className="h-3 w-3" aria-hidden="true" />
+                          {mm}:{ss}
+                        </span>
+                      ) : null}
+                      {state === "coming" ? (
+                        <span className="rounded-full border border-[var(--yh-border-surface)] px-2 py-0.5 text-[10px] font-semibold">
+                          Segera Tayang
+                        </span>
+                      ) : null}
+                      <span>{anime.type ?? "Anime"}</span>
+                    </span>
+                  </span>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-[var(--yh-text-muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[var(--yh-accent-text)]"
+                    aria-hidden="true"
+                  />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       ) : (
-        <p className="rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 text-center text-sm text-[var(--yh-text-secondary)]">
-          Belum ada jadwal rilis untuk {day?.label ?? "hari ini"}.
-        </p>
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 text-center">
+          <CalendarClock className="h-6 w-6 text-[var(--yh-text-muted)]" aria-hidden="true" />
+          <p className="text-sm text-[var(--yh-text-secondary)]">
+            Belum ada jadwal rilis untuk {day?.label ?? "hari ini"}.
+          </p>
+          {!isToday && data ? (
+            <button
+              type="button"
+              onClick={() => chooseDay(data.today)}
+              className="yh-press mt-1 rounded-full border border-[var(--yh-border-surface)] px-3 py-1 text-xs font-semibold text-[var(--yh-accent-text)] transition-colors hover:border-[var(--yh-accent)]"
+            >
+              Kembali ke hari ini
+            </button>
+          ) : null}
+        </div>
       )}
     </div>
   );
@@ -1289,6 +1499,8 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
   const typeFilter = searchParams.get("type");
   const genreFilter = searchParams.get("genre");
   const q = searchParams.get("q") ?? "";
+  const dayParamRaw = searchParams.get("day");
+  const dayParam = dayParamRaw != null && /^[0-6]$/.test(dayParamRaw) ? Number(dayParamRaw) : null;
   const episodeParam = searchParams.get("episode");
   const episodeNumber = episodeParam ? Number.parseInt(episodeParam, 10) : null;
 
@@ -1585,7 +1797,11 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
       ) : null}
 
       {scheduleView ? (
-        <ScheduleView onSelect={openAnime} />
+        <ScheduleView
+          onSelect={openAnime}
+          initialDay={dayParam}
+          onDayChange={(day) => setParams({ day: String(day) })}
+        />
       ) : q ? (
         <SearchResults
           text={q}

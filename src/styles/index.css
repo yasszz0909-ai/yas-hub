@@ -899,3 +899,27 @@ html {
   outline: 2px solid var(--yh-accent, #3b82f6);
   outline-offset: 2px;
 }
+
+/* Umpan balik tekan universal: berlaku untuk seluruh tombol & tautan. */
+button:not(:disabled):active,
+[role="button"]:active,
+a[href]:active {
+  transform: scale(0.985);
+  transition: transform 120ms var(--motion-ease, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  [role="button"]:active,
+  a[href]:active {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+[data-motion="reduced"] button:not(:disabled):active,
+[data-motion="reduced"] [role="button"]:active,
+[data-motion="reduced"] a[href]:active {
+  transform: none !important;
+  transition: none !important;
+}

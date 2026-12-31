@@ -47,13 +47,13 @@ export default function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="yh-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? "modal-title" : undefined}
     >
       <div
-        className={`w-full ${sizeMap[size]} rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-primary)] shadow-xl`}
+        className={`yh-modal-panel w-full ${sizeMap[size]} rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-primary)] shadow-xl`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--yh-border-surface)] px-5 py-4">
           <div>
