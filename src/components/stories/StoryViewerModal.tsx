@@ -242,7 +242,7 @@ export default function StoryViewerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-0 backdrop-blur-md sm:p-4"
+      className="yh-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-0 backdrop-blur-md sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Story dari ${activeGroup.authorName}`}
@@ -264,7 +264,7 @@ export default function StoryViewerModal({
 
       {/* Story Card Stage */}
       <div
-        className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-950 text-white shadow-2xl sm:h-[min(86vh,760px)] sm:max-w-[430px] sm:rounded-3xl sm:border sm:border-white/15"
+        className="yh-modal-panel relative flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-950 text-white shadow-2xl sm:h-[min(86vh,760px)] sm:max-w-[430px] sm:rounded-3xl sm:border sm:border-white/15"
         style={backdropStyle}
         onClick={(e) => e.stopPropagation()}
       >
