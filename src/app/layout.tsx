@@ -102,7 +102,7 @@ const APPEARANCE_BOOTSTRAP_SCRIPT = `(() => {
     shell: "shell",
   };
 
-  let colorMode = "system";
+  let colorMode = "dark";
 
   try {
     const raw = localStorage.getItem("yas-hub-appearance");

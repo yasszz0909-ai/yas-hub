@@ -19,7 +19,8 @@ export interface AppearancePreferences {
 export const DEFAULT_APPEARANCE: Readonly<AppearancePreferences> =
   Object.freeze({
     version: APPEARANCE_VERSION,
-    colorMode: "system",
+    // Tema bawaan Yas-Hub: Dark Glassmorphism.
+    colorMode: "dark",
   });
 
 export function sanitizeAppearance(raw: unknown): AppearancePreferences {

@@ -142,7 +142,7 @@ function applyAppearanceToDocument(
 export function AppearanceProvider({
   children,
   attribute = "class",
-  defaultTheme = "system",
+  defaultTheme = "dark",
   enableSystem = true,
 }: {
   children?: ReactNode

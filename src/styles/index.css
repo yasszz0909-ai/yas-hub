@@ -325,14 +325,17 @@
 }
 
 .dark {
-  /* Backgrounds & Surfaces (Dark Deep Navy + Default: Glass) */
-  --yh-bg-primary: #0B1220;
-  --yh-bg-secondary: #131C31;
-  --yh-bg-surface: rgba(19, 28, 49, 0.72);
-  --yh-bg-card: rgba(19, 28, 49, 0.72);
-  --yh-bg-muted: #1E293B;
-  --yh-gradient-canvas: radial-gradient(circle at 12% 8%, rgba(20, 184, 166, 0.12), transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.1), transparent 40%);
+  /* Backgrounds & Surfaces — Dark Glassmorphism
+     Permukaan kaca: semi-transparan + blur (lihat aturan kaca di app-themes.css),
+     sedangkan latar dibuat lebih pekat supaya kaca punya sesuatu untuk diburamkan. */
+  --yh-bg-primary: #05070F;
+  --yh-bg-secondary: rgba(18, 27, 47, 0.62);
+  --yh-bg-surface: rgba(20, 30, 52, 0.66);
+  --yh-bg-card: rgba(21, 31, 54, 0.58);
+  --yh-bg-muted: rgba(30, 41, 59, 0.7);
+  --yh-gradient-canvas: radial-gradient(circle at 8% 4%, rgba(20, 184, 166, 0.26), transparent 46%),
+    radial-gradient(circle at 92% 6%, rgba(139, 92, 246, 0.24), transparent 44%),
+    radial-gradient(circle at 50% 104%, rgba(37, 99, 235, 0.2), transparent 50%);
 
   /* Text */
   --yh-text-primary: #F8FAFC;
@@ -351,14 +354,17 @@
   --yh-accent-text: #2DD4BF;
 
   /* Header, Input, Button */
-  --yh-header-bg: rgba(11, 18, 32, 0.78);
-  --yh-header-border: rgba(248, 250, 252, 0.1);
-  --yh-input-bg: rgba(15, 23, 42, 0.85);
-  --yh-input-border: rgba(248, 250, 252, 0.16);
+  --yh-header-bg: rgba(7, 11, 21, 0.64);
+  --yh-header-border: rgba(248, 250, 252, 0.12);
+  --yh-input-bg: rgba(9, 14, 26, 0.58);
+  --yh-input-border: rgba(248, 250, 252, 0.18);
 
-  /* Elevation */
-  --yh-shadow-card: 0 8px 24px -6px rgba(0, 0, 0, 0.45), 0 2px 6px -1px rgba(0, 0, 0, 0.25);
-  --yh-shadow-card-hover: 0 14px 32px -8px rgba(0, 0, 0, 0.6), 0 4px 12px -2px rgba(0, 0, 0, 0.35);
+  /* Elevation — kaca: bayangan dalam + kilau tepi atas */
+  --yh-blur: 22px;
+  --yh-shadow-card: 0 18px 44px -18px rgba(0, 0, 0, 0.85), 0 2px 8px -2px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
+  --yh-shadow-card-hover: 0 26px 58px -20px rgba(0, 0, 0, 0.9), 0 4px 14px -2px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
 
   /* Backward-compatible aliases */
   --color-bg-primary-dark: var(--yh-bg-primary);
