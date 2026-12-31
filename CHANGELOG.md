@@ -5,6 +5,7 @@ Semua perubahan penting pada Yas-Hub dicatat dalam file ini. Format mengikuti [K
 ## [Unreleased]
 
 ### Added
+- **Jadwal rilis lebih akurat**: anime berstatus tamat (`COMPLETED`) dan waktu tayang tidak valid tidak lagi masuk jadwal; strip hari kini menampilkan tanggal (WIB), item yang sudah lewat ditandai "Sudah tayang" dan diredupkan, dan data jadwal dari AniList dicocokkan lebih ketat (judul + tahun rilis, batch `Page`, pembersihan jadwal basi di AnimeData).
 - **Fondasi gerak v2 (semua halaman)**: `src/app/template.tsx` memberi transisi masuk pada setiap navigasi rute; komponen `Reveal` (`src/components/Common/Reveal.tsx`) membungkus pola reveal; utilitas baru di `src/styles/motion.css` — `.yh-shimmer` (skeleton), `.yh-pop`, `.yh-enter-item`, `.yh-route-enter`, `.yh-ambient-float`, `.yh-dot-live` (titik "sedang tayang"), `.yh-overlay-in`/`.yh-modal-panel` (modal). Semua ikut mati pada `prefers-reduced-motion` dan gaya `reduced`.
 - **Jadwal Rilis v2 (AnimeHub)**: strip minggu dengan indikator meluncur, navigasi keyboard panah, deep link `?day=`, garis waktu bertitik status (sedang tayang / hitung mundur / segera tayang), hitung mundur WIB per detik, jumlah judul ber-pop, skeleton shimmer saat memuat, dan tombol kembali ke hari ini.
 - **Umpan balik tekan universal**: semua tombol, tautan, dan `role="button"` mengecil 1,5% saat ditekan (`src/styles/index.css`), otomatis nonaktif pada mode gerak dikurangi.
