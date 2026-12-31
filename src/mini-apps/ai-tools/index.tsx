@@ -362,6 +362,16 @@ function PromptCard({
         </button>
       </div>
       <p className="text-xs leading-relaxed text-[var(--yh-text-secondary)]">{item.use}</p>
+      {item.sourceUrl ? (
+        <a
+          href={item.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-fit text-[11px] text-[var(--yh-text-muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--yh-accent-text)]"
+        >
+          Sumber: {item.sourceLabel ?? "komunitas"}
+        </a>
+      ) : null}
       <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] p-3 text-xs leading-relaxed text-[var(--yh-text-primary)]">
         {item.prompt}
       </pre>

@@ -1,9 +1,13 @@
+import { AI_PROMPT_LIBRARY } from "./prompts-library";
+
 export interface AiPrompt {
   id: string;
   title: string;
   category: string;
   use: string;
   prompt: string;
+  sourceUrl?: string;
+  sourceLabel?: string;
 }
 
 export const PROMPT_CATEGORIES = [
@@ -12,11 +16,16 @@ export const PROMPT_CATEGORIES = [
   "Coding",
   "Bisnis & Marketing",
   "Video & Animasi",
+  "Gambar & Desain",
   "Produktivitas",
   "Data & Analisis",
+  "Penjualan",
+  "Karier & HR",
+  "Properti",
+  "Layanan Pelanggan",
 ] as const;
 
-export const AI_PROMPTS: AiPrompt[] = [
+const CORE_PROMPTS: AiPrompt[] = [
   {
     id: "menulis-artikel-seo",
     title: "Artikel blog SEO",
@@ -689,3 +698,6 @@ Tentukan: hipotesis, dua varian, metrik utama, ukuran sampel minimum,
 durasi pengujian, dan kapan hasil dianggap signifikan.`,
   },
 ];
+
+// Gabungan: prompt inti (bahasa Indonesia) + pustaka komunitas hasil generator.
+export const AI_PROMPTS: AiPrompt[] = [...CORE_PROMPTS, ...AI_PROMPT_LIBRARY];
