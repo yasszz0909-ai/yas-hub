@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Ban, XCircle, RefreshCw } from "lucide-react";
+import PageHeader from "@/components/Common/PageHeader";
+import DataTable from "@/components/admin/DataTable";
 
 interface DeveloperRow {
   user_id: string;
@@ -14,6 +16,13 @@ interface DeveloperRow {
   review_note: string | null;
   updated_at: string;
 }
+
+const STATUS_BADGE: Record<DeveloperRow["verification_status"], string> = {
+  pending: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  approved: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  suspended: "border-slate-500/40 bg-slate-500/10 text-slate-700 dark:text-slate-300",
+  rejected: "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300",
+};
 
 export default function AdminDevelopersPage() {
   const [rows, setRows] = useState<DeveloperRow[]>([]);
@@ -84,24 +93,21 @@ export default function AdminDevelopersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-[var(--yh-text-primary)]">
-            Manajemen Developer
-          </h2>
-          <p className="text-sm text-[var(--yh-text-secondary)]">
-            Verifikasi pengajuan developer secara eksplisit. Peran Developer tidak otomatis memberi akses Admin.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-2 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)]"
-        >
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          Muat Ulang
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="Kelola"
+        title="Manajemen Developer"
+        description="Verifikasi pengajuan developer secara eksplisit. Peran Developer tidak otomatis memberi akses Admin."
+        actions={
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-2 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Muat Ulang
+          </button>
+        }
+      />
 
       {message && (
         <div
@@ -112,77 +118,107 @@ export default function AdminDevelopersPage() {
         </div>
       )}
 
-      {loading ? (
-        <p className="text-sm text-[var(--yh-text-secondary)]">Memuat daftar developer...</p>
-      ) : !schemaReady ? (
+      {!schemaReady ? (
         <p className="text-sm text-[var(--yh-text-secondary)]">
           Skema <code>developer_profiles</code> belum dijalankan di Supabase. Tinjau{" "}
           <code>supabase/migrations/20261218_008_developer_system.sql</code>.
         </p>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-[var(--yh-text-secondary)]">
-          Belum ada pengajuan developer.
-        </p>
       ) : (
-        <div className="space-y-3">
-          {rows.map((dev) => (
-            <div
-              key={dev.user_id}
-              className="flex flex-wrap items-start justify-between gap-4 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/40 p-4"
-            >
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-[var(--yh-text-primary)]">
-                    {dev.display_name}
-                  </span>
-                  {dev.handle && (
-                    <span className="font-mono text-xs text-[var(--yh-text-muted)]">
-                      @{dev.handle}
+        <DataTable<DeveloperRow>
+          rows={rows}
+          loading={loading}
+          rowKey={(dev) => dev.user_id}
+          searchText={(dev) =>
+            `${dev.display_name} ${dev.handle ?? ""} ${dev.bio} ${dev.verification_status}`
+          }
+          searchPlaceholder="Cari nama, handle, status, atau bio…"
+          emptyLabel="Belum ada pengajuan developer."
+          caption="Daftar pengajuan developer"
+          columns={[
+            {
+              key: "developer",
+              header: "Developer",
+              sortBy: (dev) => dev.display_name,
+              render: (dev) => (
+                <div className="min-w-[180px] space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-[var(--yh-text-primary)]">
+                      {dev.display_name}
                     </span>
+                    {dev.handle && (
+                      <span className="font-mono text-xs text-[var(--yh-text-muted)]">
+                        @{dev.handle}
+                      </span>
+                    )}
+                  </div>
+                  {dev.bio && (
+                    <p className="max-w-md text-xs text-[var(--yh-text-secondary)]">{dev.bio}</p>
                   )}
-                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--yh-accent-text)]">
-                    {dev.verification_status}
-                  </span>
+                  <p className="font-mono text-[11px] text-[var(--yh-text-muted)]">
+                    ID: {dev.user_id}
+                  </p>
                 </div>
-                {dev.bio && (
-                  <p className="text-sm text-[var(--yh-text-secondary)]">{dev.bio}</p>
-                )}
-                <p className="font-mono text-xs text-[var(--yh-text-muted)]">
-                  ID: {dev.user_id}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={busyId === dev.user_id}
-                  onClick={() => void updateStatus(dev.user_id, "approved")}
-                  className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-3 py-1.5 text-xs font-medium text-[var(--yh-btn-primary-fg)] disabled:opacity-60"
+              ),
+            },
+            {
+              key: "status",
+              header: "Status",
+              sortBy: (dev) => dev.verification_status,
+              render: (dev) => (
+                <span
+                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${STATUS_BADGE[dev.verification_status]}`}
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Setujui
-                </button>
-                <button
-                  type="button"
-                  disabled={busyId === dev.user_id}
-                  onClick={() => void updateStatus(dev.user_id, "suspended")}
-                  className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-amber-500/40 px-3 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300 disabled:opacity-60"
-                >
-                  <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                  Tangguhkan
-                </button>
-                <button
-                  type="button"
-                  disabled={busyId === dev.user_id}
-                  onClick={() => void updateStatus(dev.user_id, "rejected")}
-                  className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-red-500/40 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 disabled:opacity-60"
-                >
-                  <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  Tolak
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+                  {dev.verification_status}
+                </span>
+              ),
+            },
+            {
+              key: "updated",
+              header: "Diperbarui",
+              sortBy: (dev) => dev.updated_at,
+              className: "whitespace-nowrap text-xs text-[var(--yh-text-secondary)]",
+              render: (dev) => {
+                const date = new Date(dev.updated_at);
+                return Number.isNaN(date.getTime()) ? "-" : date.toLocaleDateString("id-ID");
+              },
+            },
+            {
+              key: "actions",
+              header: "Tindakan",
+              render: (dev) => (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === dev.user_id}
+                    onClick={() => void updateStatus(dev.user_id, "approved")}
+                    className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-3 py-1.5 text-xs font-medium text-[var(--yh-btn-primary-fg)] disabled:opacity-60"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Setujui
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === dev.user_id}
+                    onClick={() => void updateStatus(dev.user_id, "suspended")}
+                    className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-amber-500/40 px-3 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300 disabled:opacity-60"
+                  >
+                    <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                    Tangguhkan
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === dev.user_id}
+                    onClick={() => void updateStatus(dev.user_id, "rejected")}
+                    className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-red-500/40 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 disabled:opacity-60"
+                  >
+                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    Tolak
+                  </button>
+                </div>
+              ),
+            },
+          ]}
+        />
       )}
     </div>
   );
