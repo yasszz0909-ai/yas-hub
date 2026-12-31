@@ -1066,6 +1066,23 @@ function Player({
     [detail.episodes]
   );
   const selectedEpisode = episodes.find((episode) => episode.id === selectedEpisodeId) ?? null;
+
+  // Episode resmi yang belum punya sumber terverifikasi ditampilkan sebagai
+  // baris "belum tersedia" supaya penonton tahu celahnya, bukan judulnya hilang.
+  const totalEpisodes = detail.anime.totalEpisodes ?? 0;
+  const missingEpisodes = useMemo(() => {
+    if (totalEpisodes <= 0 || totalEpisodes > 600) return [] as number[];
+    const have = new Set<number>();
+    for (const episode of episodes) {
+      if (!episode.isSpecial && typeof episode.number === "number") have.add(episode.number);
+    }
+    const out: number[] = [];
+    for (let number = 1; number <= totalEpisodes; number += 1) {
+      if (!have.has(number)) out.push(number);
+    }
+    return out;
+  }, [episodes, totalEpisodes]);
+
   const selectedStream =
     selectedEpisode?.streams.find((stream) => stream.id === selectedStreamId) ??
     selectedEpisode?.streams[0] ??
@@ -1261,7 +1278,11 @@ function Player({
       <aside className="flex max-h-[560px] flex-col rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[var(--yh-text-primary)]">Daftar episode</h2>
-          <span className="text-xs text-[var(--yh-text-muted)]">{episodes.length} episode</span>
+          <span className="text-xs text-[var(--yh-text-muted)]">
+            {totalEpisodes > 0
+              ? `${episodes.filter((e) => !e.isSpecial).length} / ${totalEpisodes} episode`
+              : `${episodes.length} episode`}
+          </span>
         </div>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
           {episodes.map((episode, index) => {
@@ -1286,6 +1307,16 @@ function Player({
               </button>
             );
           })}
+          {missingEpisodes.map((number, index) => (
+            <div
+              key={`missing-${number}`}
+              style={{ animationDelay: `${Math.min(index, 8) * 24}ms` }}
+              className="yh-enter-item flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--yh-border-surface)] px-3 py-2.5 text-left text-sm text-[var(--yh-text-muted)]"
+            >
+              <span className="font-medium">Episode {number}</span>
+              <span className="shrink-0 text-[10px]">Belum tersedia</span>
+            </div>
+          ))}
         </div>
       </aside>
     </div>
