@@ -6,6 +6,7 @@ import MiniApp_esloader from "../esloader/MiniAppWrapper";
 import MiniApp_file_converter from "../file-converter/MiniAppWrapper";
 import MiniApp_pdf_tools from "../pdf-tools/MiniAppWrapper";
 import MiniApp_qr_generator from "../qr-generator/MiniAppWrapper";
+import MiniApp_vid_maker from "../vid-maker/MiniAppWrapper";
 
 export const generatedEntryPoints: Readonly<Record<string, ComponentType>> = Object.freeze({
   "ai-tools": MiniApp_ai_tools,
@@ -14,4 +15,5 @@ export const generatedEntryPoints: Readonly<Record<string, ComponentType>> = Obj
   "file-converter": MiniApp_file_converter,
   "pdf-tools": MiniApp_pdf_tools,
   "qr-generator": MiniApp_qr_generator,
+  "vid-maker": MiniApp_vid_maker,
 });

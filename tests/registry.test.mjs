@@ -40,7 +40,7 @@ test("Auto discovery: every MiniApp folder manifest is discovered and generates 
   assert.equal(exists(generatedPath), true, "generated registry must exist (run npm run registry:generate)");
   const generated = JSON.parse(read(generatedPath));
   const slugs = generated.map((a) => a.slug).sort();
-  assert.deepEqual(slugs, ["ai-tools", "anime-hub", "esloader", "file-converter", "pdf-tools", "qr-generator", "weather"]);
+  assert.deepEqual(slugs, ["ai-tools", "anime-hub", "esloader", "file-converter", "pdf-tools", "qr-generator", "vid-maker", "weather"]);
 
   // Every implemented app has a discovered manifest, a wrapper file and a generated entry point.
   const entryPoints = read("src/mini-apps/generated/entry-points.generated.tsx");

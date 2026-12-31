@@ -1,5 +1,5 @@
 {
-  "totalCandidates": 7,
+  "totalCandidates": 8,
   "valid": [
     "ai-tools",
     "anime-hub",
@@ -7,6 +7,7 @@
     "file-converter",
     "pdf-tools",
     "qr-generator",
+    "vid-maker",
     "weather"
   ],
   "errors": []

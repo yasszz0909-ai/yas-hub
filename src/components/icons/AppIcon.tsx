@@ -111,6 +111,16 @@ export function AiToolsIcon(props: AppIconProps) {
   );
 }
 
+export function VidMakerIcon(props: AppIconProps) {
+  return (
+    <Glyph {...props}>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />
+      <path d="M10 9.5l4.5 2.5L10 14.5v-5Z" />
+      <path d="M3.5 9h17" />
+    </Glyph>
+  );
+}
+
 export function GenericAppIcon(props: AppIconProps) {
   return (
     <Glyph {...props}>
@@ -125,6 +135,7 @@ export function GenericAppIcon(props: AppIconProps) {
 export const APP_ICON_COMPONENTS = {
   "ai-tools": AiToolsIcon,
   "anime-hub": AnimeHubIcon,
+  "vid-maker": VidMakerIcon,
   esloader: EsLoaderIcon,
   "file-converter": FileConverterIcon,
   "pdf-tools": PdfToolsIcon,
@@ -139,6 +150,8 @@ const KEY_LOOKUP: Record<string, AppIconKey> = {
   aitools: "ai-tools",
   "anime-hub": "anime-hub",
   animehub: "anime-hub",
+  "vid-maker": "vid-maker",
+  vidmaker: "vid-maker",
   esloader: "esloader",
   "es-loader": "esloader",
   "file-converter": "file-converter",

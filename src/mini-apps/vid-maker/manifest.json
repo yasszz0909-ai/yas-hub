@@ -1,0 +1,41 @@
+{
+  "manifestVersion": 1,
+  "id": "vid-maker",
+  "slug": "vid-maker",
+  "name": "VidMaker",
+  "description": "Buat video pendek dari teks atau prompt: setiap adegan dibangkitkan menjadi gambar lalu dirangkai jadi animasi yang bisa diunduh.",
+  "category": "Media",
+  "implementationStatus": "implemented",
+  "defaultAvailabilityStatus": "active",
+  "version": "1.0.0",
+  "icon": "vid-maker",
+  "authRequired": false,
+  "entryPoint": "vid-maker",
+  "wrapper": "./MiniAppWrapper",
+  "tags": ["video", "ai", "generate", "animation", "shorts"],
+  "permissions": ["file:write"],
+  "compatibility": {
+    "minPlatformVersion": "1.0.0"
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-31",
+      "summary": "Rilis perdana VidMaker: teks menjadi video pendek beranimasi langsung di browser.",
+      "changes": [
+        "Satu baris naskah menjadi satu adegan; gambar adegan dibuat dengan Pollinations (gratis).",
+        "Animasi Ken Burns, transisi pudar, dan takarir di kanvas; ekspor WebM/MP4 lewat MediaRecorder.",
+        "Pilihan rasio 9:16, 16:9, 1:1, gaya visual, dan durasi per adegan."
+      ]
+    }
+  ],
+  "sourceAttribution": {
+    "type": "open-source",
+    "name": "Pollinations (image generation) — gaya acuan: AIComicBuilder, openmotion",
+    "license": "open source",
+    "url": "https://github.com/pollinations/pollinations"
+  },
+  "author": "Yas-Hub Team",
+  "createdAt": "2026-12-31T00:00:00Z",
+  "updatedAt": "2026-12-31T13:30:00Z"
+}
