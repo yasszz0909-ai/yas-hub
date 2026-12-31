@@ -327,10 +327,57 @@ export async function snapshotDetail(slug: string): Promise<SnapshotDetail | nul
   }
 }
 
-/** Jadwal rilis mingguan (WIB): anime publik yang masih tayang dan punya airingDay dari AniList. */
+interface ScheduleFileEntry {
+  id: string;
+  day: number;
+  time: string;
+}
+
+let scheduleMapPromise: { at: number; value: Promise<Record<string, ScheduleFileEntry> | null> } | null = null;
+
+/** Jadwal ringkas yang disusun AnimeData di branch `schedule` (tanpa database). */
+export function loadScheduleMap(): Promise<Record<string, ScheduleFileEntry> | null> {
+  if (scheduleMapPromise && Date.now() - scheduleMapPromise.at < MEMORY_TTL_MS) {
+    return scheduleMapPromise.value;
+  }
+  const url = `${baseUrl().replace(/\/snapshot$/, "/schedule")}/schedule.json`;
+  const value = (async () => {
+    try {
+      const response = await fetch(url, { next: { revalidate: SNAPSHOT_REVALIDATE_SECONDS } });
+      if (!response.ok) return null;
+      const payload = (await response.json()) as { entries?: ScheduleFileEntry[] };
+      const map: Record<string, ScheduleFileEntry> = {};
+      for (const entry of payload.entries ?? []) map[String(entry.id)] = entry;
+      return map;
+    } catch {
+      return null;
+    }
+  })();
+  scheduleMapPromise = { at: Date.now(), value };
+  return value;
+}
+
+/**
+ * Jadwal rilis mingguan (WIB).
+ *
+ * Sumber utama: file `schedule.json` dari AnimeData (hanya anime berstatus
+ * RELEASING menurut AniList). Bila file tak tersedia, pakai data kolom
+ * airing_* di snapshot (yang kini juga hanya terisi untuk status RELEASING).
+ */
 export async function snapshotSchedule(now = Date.now()): Promise<SnapshotSchedule> {
   const { items } = await loadSnapshotCatalog();
-  return buildSchedule(items, now);
+  const map = await loadScheduleMap();
+  if (!map) return buildSchedule(items, now);
+  const merged = items.map((item) => {
+    const entry = map[item.id];
+    return {
+      ...item,
+      airingDay: entry ? entry.day : null,
+      airingTime: entry ? entry.time : null,
+      airingStatus: entry ? "RELEASING" : null,
+    };
+  });
+  return buildSchedule(merged, now);
 }
 
 /** Daftar tahun yang tersedia di snapshot (untuk filter tahun). */
