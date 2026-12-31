@@ -1,6 +1,7 @@
 {
-  "totalCandidates": 6,
+  "totalCandidates": 7,
   "valid": [
+    "ai-tools",
     "anime-hub",
     "esloader",
     "file-converter",

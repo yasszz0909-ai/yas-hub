@@ -1,0 +1,35 @@
+{
+  "manifestVersion": 1,
+  "id": "ai-tools",
+  "slug": "ai-tools",
+  "name": "AI Tools",
+  "description": "Pustaka prompt AI siap pakai beserta kegunaannya, plus Prompt Builder yang bisa menyempurnakan prompt dengan API key milikmu sendiri.",
+  "category": "Productivity",
+  "implementationStatus": "implemented",
+  "defaultAvailabilityStatus": "active",
+  "version": "1.0.0",
+  "icon": "ai-tools",
+  "authRequired": false,
+  "entryPoint": "ai-tools",
+  "wrapper": "./MiniAppWrapper",
+  "tags": ["ai", "prompt", "prompt-library", "prompt-builder", "byok"],
+  "permissions": ["storage:local"],
+  "compatibility": {
+    "minPlatformVersion": "1.0.0"
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-31",
+      "summary": "Rilis perdana AI Tools: pustaka prompt dan Prompt Builder dengan API key pengguna.",
+      "changes": [
+        "Pustaka prompt dikelompokkan per kategori, dilengkapi kegunaan tiap prompt, pencarian, favorit, dan salin.",
+        "Prompt Builder menyusun prompt dari peran, tugas, konteks, format, nada, dan batasan.",
+        "Tombol Sempurnakan dengan AI memakai API key pengguna (OpenAI-compatible, Groq, OpenRouter, Gemini) yang disimpan lokal di browser."
+      ]
+    }
+  ],
+  "author": "Yas-Hub Team",
+  "createdAt": "2026-12-31T00:00:00Z",
+  "updatedAt": "2026-12-31T13:00:00Z"
+}

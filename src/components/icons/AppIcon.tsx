@@ -101,6 +101,16 @@ export function WeatherIcon(props: AppIconProps) {
   );
 }
 
+export function AiToolsIcon(props: AppIconProps) {
+  return (
+    <Glyph {...props}>
+      <path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9L12 3.5Z" />
+      <path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" />
+      <path d="M5.5 16.5v3M4 18h3" />
+    </Glyph>
+  );
+}
+
 export function GenericAppIcon(props: AppIconProps) {
   return (
     <Glyph {...props}>
@@ -113,6 +123,7 @@ export function GenericAppIcon(props: AppIconProps) {
 }
 
 export const APP_ICON_COMPONENTS = {
+  "ai-tools": AiToolsIcon,
   "anime-hub": AnimeHubIcon,
   esloader: EsLoaderIcon,
   "file-converter": FileConverterIcon,
@@ -124,6 +135,8 @@ export const APP_ICON_COMPONENTS = {
 export type AppIconKey = keyof typeof APP_ICON_COMPONENTS;
 
 const KEY_LOOKUP: Record<string, AppIconKey> = {
+  "ai-tools": "ai-tools",
+  aitools: "ai-tools",
   "anime-hub": "anime-hub",
   animehub: "anime-hub",
   esloader: "esloader",
