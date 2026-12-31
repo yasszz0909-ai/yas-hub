@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Megaphone, Pencil, Plus, Trash2, Eye, X } from "lucide-react";
+import { Pencil, Plus, Trash2, Eye, X } from "lucide-react";
+import PageHeader from "@/components/Common/PageHeader";
 
 import { MarkdownLite } from "@/lib/markdown-lite";
 
@@ -233,32 +234,30 @@ export default function AdminAnnouncementsPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-2xl font-bold text-[var(--yh-text-primary)]">
-            <Megaphone className="h-6 w-6 text-[var(--yh-accent-text)]" aria-hidden="true" />
-            Pengumuman Platform
-          </h2>
-          <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-            Kelola pengumuman terbitan, jadwal tayang, tingkat urgensi, dan target pengguna.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/admin/announcements/analytics"
-            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
-          >
-            Analitik
-          </Link>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)]"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Buat Pengumuman
-          </button>
-        </div>
+      <div className="mb-6">
+        <PageHeader
+          eyebrow="Konten"
+          title="Pengumuman Platform"
+          description="Kelola pengumuman terbitan, jadwal tayang, tingkat urgensi, dan target pengguna."
+          actions={
+            <>
+              <Link
+                href="/admin/announcements/analytics"
+                className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2 text-sm font-medium text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
+              >
+                Analitik
+              </Link>
+              <button
+                type="button"
+                onClick={openCreate}
+                className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] hover:bg-[var(--yh-btn-primary-hover)]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Buat Pengumuman
+              </button>
+            </>
+          }
+        />
       </div>
 
       {schemaNotice && (

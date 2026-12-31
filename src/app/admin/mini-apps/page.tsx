@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppIcon } from "@/components/icons/AppIcon";
 import { X } from "lucide-react";
+import PageHeader from "@/components/Common/PageHeader";
 
 interface MiniApp {
   id: string;
@@ -417,23 +418,24 @@ export default function MiniAppManagementPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-[var(--yh-text-primary)]">MiniApp Management</h2>
-          <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-            Kelola seluruh MiniApp di platform Yas-Hub.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setModalError(null);
-            setShowCreateModal(true);
-          }}
-          className="rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]"
-        >
-          Tambah MiniApp
-        </button>
+      <div className="mb-6">
+        <PageHeader
+          eyebrow="Kelola"
+          title="MiniApp Management"
+          description="Kelola seluruh MiniApp di platform Yas-Hub."
+          actions={
+            <button
+              type="button"
+              onClick={() => {
+                setModalError(null);
+                setShowCreateModal(true);
+              }}
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-accent)] bg-[var(--yh-btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--yh-btn-primary-fg)] transition-colors hover:bg-[var(--yh-btn-primary-hover)]"
+            >
+              Tambah MiniApp
+            </button>
+          }
+        />
       </div>
 
       {/* Registry Health (automatic discovery + sync) */}
