@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ShieldAlert, ShieldCheck, UserCheck, UserX, Users, X } from "lucide-react";
+import { ShieldAlert, ShieldCheck, UserCheck, UserX, X } from "lucide-react";
+import PageHeader from "@/components/Common/PageHeader";
+import DataTable from "@/components/admin/DataTable";
 
 interface ManagedUser {
   id: string;
@@ -110,15 +112,11 @@ export default function AdminUsersPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h2 className="flex items-center gap-2 text-2xl font-bold text-[var(--yh-text-primary)]">
-          <Users className="h-6 w-6 text-[var(--yh-accent-text)]" aria-hidden="true" />
-          Manajemen Pengguna
-        </h2>
-        <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-          Kelola akun pengguna, status blokir, dan role admin dengan proteksi self-action dan last-admin.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Kelola"
+        title="Manajemen Pengguna"
+        description="Kelola akun pengguna, status blokir, dan role admin dengan proteksi self-action dan last-admin."
+      />
 
       {!configured ? (
         <div className="rounded-[var(--yh-radius-card)] border border-amber-500/30 bg-amber-500/10 p-6 text-sm text-amber-800 dark:text-amber-200">
@@ -175,131 +173,124 @@ export default function AdminUsersPage() {
             </select>
           </div>
 
-          <div className="overflow-x-auto rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] shadow-[var(--yh-shadow-card)]">
-            {loading ? (
-              <div className="p-8 text-center text-sm text-[var(--yh-text-secondary)]">
-                Memuat...
-              </div>
-            ) : users.length === 0 ? (
-              <div className="p-8 text-center text-sm text-[var(--yh-text-secondary)]">
-                Tidak ada pengguna ditemukan.
-              </div>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/50">
-                    <th className="p-4 text-left text-xs font-semibold uppercase tracking-wider text-[var(--yh-text-muted)]">
-                      Pengguna
-                    </th>
-                    <th className="p-4 text-left text-xs font-semibold uppercase tracking-wider text-[var(--yh-text-muted)]">
-                      Role
-                    </th>
-                    <th className="p-4 text-left text-xs font-semibold uppercase tracking-wider text-[var(--yh-text-muted)]">
-                      Status
-                    </th>
-                    <th className="p-4 text-left text-xs font-semibold uppercase tracking-wider text-[var(--yh-text-muted)]">
-                      Aksi
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--yh-border-surface)]">
-                  {users.map((u) => (
-                    <tr key={u.id}>
-                      <td className="p-4">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedUser(u)}
-                          className="text-left hover:underline"
-                        >
-                          <p className="font-semibold text-[var(--yh-text-primary)]">
-                            {u.fullName || u.email || u.id}
-                          </p>
-                          <p className="text-xs text-[var(--yh-text-secondary)]">{u.email}</p>
-                        </button>
-                      </td>
-                      <td className="p-4">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
-                            u.role === "admin"
-                              ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
-                              : "bg-[var(--yh-bg-muted)] text-[var(--yh-text-secondary)]"
-                          }`}
-                        >
-                          {u.role}
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            u.isBanned
-                              ? "bg-red-500/15 text-red-700 dark:text-red-300"
-                              : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                          }`}
-                        >
-                          {u.isBanned ? "Diblokir" : "Aktif"}
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <div className="flex flex-wrap gap-2">
-                          {u.role === "admin" ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionError("");
-                                setPendingAction({ user: u, action: "demote" });
-                              }}
-                              className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2.5 py-1 text-xs font-medium hover:border-amber-500"
-                            >
-                              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                              Turunkan
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionError("");
-                                setPendingAction({ user: u, action: "promote" });
-                              }}
-                              className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2.5 py-1 text-xs font-medium hover:border-[var(--yh-accent)]"
-                            >
-                              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                              Jadikan Admin
-                            </button>
-                          )}
+          <DataTable<ManagedUser>
+            rows={users}
+            loading={loading}
+            rowKey={(u) => u.id}
+            emptyLabel="Tidak ada pengguna ditemukan."
+            caption="Daftar pengguna"
+            pageSize={20}
+            columns={[
+              {
+                key: "user",
+                header: "Pengguna",
+                sortBy: (u) => u.fullName || u.email || u.id,
+                render: (u) => (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUser(u)}
+                    className="text-left hover:underline"
+                  >
+                    <p className="font-semibold text-[var(--yh-text-primary)]">
+                      {u.fullName || u.email || u.id}
+                    </p>
+                    <p className="text-xs text-[var(--yh-text-secondary)]">{u.email}</p>
+                  </button>
+                ),
+              },
+              {
+                key: "role",
+                header: "Role",
+                sortBy: (u) => u.role,
+                render: (u) => (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+                      u.role === "admin"
+                        ? "bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                        : "bg-[var(--yh-bg-muted)] text-[var(--yh-text-secondary)]"
+                    }`}
+                  >
+                    {u.role}
+                  </span>
+                ),
+              },
+              {
+                key: "status",
+                header: "Status",
+                sortBy: (u) => (u.isBanned ? "banned" : "active"),
+                render: (u) => (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      u.isBanned
+                        ? "bg-red-500/15 text-red-700 dark:text-red-300"
+                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    }`}
+                  >
+                    {u.isBanned ? "Diblokir" : "Aktif"}
+                  </span>
+                ),
+              },
+              {
+                key: "actions",
+                header: "Aksi",
+                render: (u) => (
+                  <div className="flex flex-wrap gap-2">
+                    {u.role === "admin" ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActionError("");
+                          setPendingAction({ user: u, action: "demote" });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2.5 py-1 text-xs font-medium hover:border-amber-500"
+                      >
+                        <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                        Turunkan
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActionError("");
+                          setPendingAction({ user: u, action: "promote" });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-2.5 py-1 text-xs font-medium hover:border-[var(--yh-accent)]"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        Jadikan Admin
+                      </button>
+                    )}
 
-                          {u.isBanned ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionError("");
-                                setPendingAction({ user: u, action: "unban" });
-                              }}
-                              className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"
-                            >
-                              <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                              Buka Blokir
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActionError("");
-                                setPendingAction({ user: u, action: "ban" });
-                              }}
-                              className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-700 dark:text-red-300"
-                            >
-                              <UserX className="h-3.5 w-3.5" aria-hidden="true" />
-                              Blokir
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+                    {u.isBanned ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActionError("");
+                          setPendingAction({ user: u, action: "unban" });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+                      >
+                        <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        Buka Blokir
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActionError("");
+                          setPendingAction({ user: u, action: "ban" });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-700 dark:text-red-300"
+                      >
+                        <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+                        Blokir
+                      </button>
+                    )}
+                  </div>
+                ),
+              },
+            ]}
+          />
 
           {totalPages > 1 && (
             <div className="mt-5 flex items-center justify-between text-sm">

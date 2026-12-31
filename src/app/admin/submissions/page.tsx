@@ -7,6 +7,8 @@ import {
   SUBMISSION_STATUS_LABELS,
   type SubmissionStatus,
 } from "@/lib/mini-app-lifecycle";
+import PageHeader from "@/components/Common/PageHeader";
+import DataTable from "@/components/admin/DataTable";
 
 interface SubmissionRow {
   id: string;
@@ -89,39 +91,36 @@ export default function AdminSubmissionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-[var(--yh-text-primary)]">
-            Tinjauan Pengajuan MiniApp
-          </h2>
-          <p className="text-sm text-[var(--yh-text-secondary)]">
-            Alur 7 status terverifikasi server. Self-approval diblokir oleh backend dan database trigger.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            aria-label="Filter status pengajuan"
-            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3 py-1.5 text-xs text-[var(--yh-text-primary)]"
-          >
-            <option value="">Semua status</option>
-            {(Object.keys(SUBMISSION_STATUS_LABELS) as SubmissionStatus[]).map((st) => (
-              <option key={st} value={st}>
-                {SUBMISSION_STATUS_LABELS[st]}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-primary)]"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Refresh
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Konten"
+        title="Tinjauan Pengajuan MiniApp"
+        description="Alur 7 status terverifikasi server. Self-approval diblokir oleh backend dan database trigger."
+        actions={
+          <>
+            <select
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              aria-label="Filter status pengajuan"
+              className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3 py-1.5 text-xs text-[var(--yh-text-primary)]"
+            >
+              <option value="">Semua status</option>
+              {(Object.keys(SUBMISSION_STATUS_LABELS) as SubmissionStatus[]).map((st) => (
+                <option key={st} value={st}>
+                  {SUBMISSION_STATUS_LABELS[st]}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex items-center gap-1 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-primary)]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Refresh
+            </button>
+          </>
+        }
+      />
 
       {message && (
         <div
@@ -132,79 +131,105 @@ export default function AdminSubmissionsPage() {
         </div>
       )}
 
-      {loading ? (
-        <p className="text-sm text-[var(--yh-text-secondary)]">Memuat pengajuan...</p>
-      ) : !schemaReady ? (
+      {!schemaReady ? (
         <p className="text-sm text-[var(--yh-text-secondary)]">
           Skema <code>mini_app_submissions</code> belum tersedia. Jalankan migrasi{" "}
           <code>20261218_008_developer_system.sql</code>.
         </p>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-[var(--yh-text-secondary)]">
-          Tidak ada pengajuan pada filter ini.
-        </p>
       ) : (
-        <div className="space-y-4">
-          {rows.map((sub) => {
-            const allowedNext = ADMIN_ALLOWED_TRANSITIONS[sub.status] ?? [];
-            return (
-              <div
-                key={sub.id}
-                className="space-y-3 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/40 p-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold text-[var(--yh-text-primary)]">
-                      {sub.name}{" "}
-                      <span className="font-mono text-xs font-normal text-[var(--yh-text-muted)]">
-                        ({sub.slug} · v{sub.version})
-                      </span>
-                    </p>
-                    <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-                      {sub.short_description}
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--yh-text-muted)]">
-                      Kategori: {sub.category} · Pemilik: {sub.developer_user_id}
-                    </p>
-                  </div>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--yh-accent-text)]">
-                    {SUBMISSION_STATUS_LABELS[sub.status]}
-                  </span>
-                </div>
-
-                {sub.reviewer_notes && (
-                  <p className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-2 text-xs text-[var(--yh-text-secondary)]">
-                    Catatan sebelumnya: {sub.reviewer_notes}
+        <DataTable<SubmissionRow>
+          rows={rows}
+          loading={loading}
+          rowKey={(sub) => sub.id}
+          searchText={(sub) =>
+            `${sub.name} ${sub.slug} ${sub.category} ${sub.version} ${sub.status}`
+          }
+          searchPlaceholder="Cari nama, slug, kategori, atau status…"
+          emptyLabel="Tidak ada pengajuan pada filter ini."
+          caption="Daftar pengajuan MiniApp"
+          columns={[
+            {
+              key: "app",
+              header: "Pengajuan",
+              sortBy: (sub) => sub.name,
+              render: (sub) => (
+                <div className="min-w-[220px] space-y-1">
+                  <p className="font-semibold text-[var(--yh-text-primary)]">
+                    {sub.name}{" "}
+                    <span className="font-mono text-xs font-normal text-[var(--yh-text-muted)]">
+                      ({sub.slug} · v{sub.version})
+                    </span>
                   </p>
-                )}
-
-                <input
-                  type="text"
-                  value={notesById[sub.id] ?? ""}
-                  onChange={(e) =>
-                    setNotesById((prev) => ({ ...prev, [sub.id]: e.target.value }))
-                  }
-                  placeholder="Catatan tinjauan untuk developer (opsional)..."
-                  className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3 py-2 text-xs text-[var(--yh-text-primary)]"
-                />
-
-                <div className="flex flex-wrap gap-2">
-                  {allowedNext.map((next) => (
-                    <button
-                      key={next}
-                      type="button"
-                      disabled={busyId === sub.id}
-                      onClick={() => void handleTransition(sub.id, next)}
-                      className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-strong)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-primary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)] disabled:opacity-60"
-                    >
-                      Ubah ke {SUBMISSION_STATUS_LABELS[next]}
-                    </button>
-                  ))}
+                  <p className="max-w-md text-xs text-[var(--yh-text-secondary)]">
+                    {sub.short_description}
+                  </p>
+                  <p className="text-[11px] text-[var(--yh-text-muted)]">
+                    Kategori: {sub.category} · Pemilik: {sub.developer_user_id}
+                  </p>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              ),
+            },
+            {
+              key: "status",
+              header: "Status",
+              sortBy: (sub) => sub.status,
+              render: (sub) => (
+                <span className="whitespace-nowrap rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--yh-accent-text)]">
+                  {SUBMISSION_STATUS_LABELS[sub.status]}
+                </span>
+              ),
+            },
+            {
+              key: "updated",
+              header: "Diperbarui",
+              sortBy: (sub) => sub.updated_at,
+              className: "whitespace-nowrap text-xs text-[var(--yh-text-secondary)]",
+              render: (sub) => {
+                const date = new Date(sub.updated_at);
+                return Number.isNaN(date.getTime()) ? "-" : date.toLocaleDateString("id-ID");
+              },
+            },
+            {
+              key: "review",
+              header: "Tinjauan",
+              className: "min-w-[260px]",
+              render: (sub) => {
+                const allowedNext = ADMIN_ALLOWED_TRANSITIONS[sub.status] ?? [];
+                return (
+                  <div className="space-y-2">
+                    {sub.reviewer_notes && (
+                      <p className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-2 text-[11px] text-[var(--yh-text-secondary)]">
+                        Catatan sebelumnya: {sub.reviewer_notes}
+                      </p>
+                    )}
+                    <input
+                      type="text"
+                      value={notesById[sub.id] ?? ""}
+                      onChange={(e) =>
+                        setNotesById((prev) => ({ ...prev, [sub.id]: e.target.value }))
+                      }
+                      placeholder="Catatan tinjauan untuk developer…"
+                      className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3 py-1.5 text-xs text-[var(--yh-text-primary)]"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      {allowedNext.map((next) => (
+                        <button
+                          key={next}
+                          type="button"
+                          disabled={busyId === sub.id}
+                          onClick={() => void handleTransition(sub.id, next)}
+                          className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-strong)] bg-[var(--yh-bg-card)] px-2.5 py-1 text-[11px] font-medium text-[var(--yh-text-primary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)] disabled:opacity-60"
+                        >
+                          Ubah ke {SUBMISSION_STATUS_LABELS[next]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              },
+            },
+          ]}
+        />
       )}
     </div>
   );

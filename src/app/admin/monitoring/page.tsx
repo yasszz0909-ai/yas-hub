@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, RefreshCw, Trash2 } from "lucide-react";
+import { RefreshCw, Trash2 } from "lucide-react";
+import PageHeader from "@/components/Common/PageHeader";
 
 interface MonitoringPayload {
   runtime: {
@@ -79,35 +80,31 @@ export default function AdminMonitoringPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-xl font-bold text-[var(--yh-text-primary)]">
-            <Activity className="h-5 w-5 text-[var(--yh-accent-text)]" aria-hidden="true" />
-            Monitoring Sistem & Error Logs
-          </h2>
-          <p className="text-sm text-[var(--yh-text-secondary)]">
-            Status konfigurasi nyata tanpa angka palsu. Nilai &ldquo;Belum tersedia&rdquo; berarti skema/env belum aktif.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => void triggerStoryCleanup()}
-            className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)]"
-          >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Antre Cleanup Story
-          </button>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)]"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Cek Ulang
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Pantau"
+        title="Monitoring Sistem & Error Logs"
+        description="Status konfigurasi nyata tanpa angka palsu. Nilai “Belum tersedia” berarti skema/env belum aktif."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => void triggerStoryCleanup()}
+              className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)]"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Antre Cleanup Story
+            </button>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Cek Ulang
+            </button>
+          </>
+        }
+      />
 
       {message && (
         <div
