@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import PageHeader from "@/components/Common/PageHeader";
 
 interface AuditLog {
   id: string;
@@ -176,27 +177,28 @@ export default function AuditLogsPage() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-[var(--yh-text-primary)]">Audit Logs</h2>
-          <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-            Riwayat tindakan administratif di platform Yas-Hub (retensi disarankan 1 tahun).
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href={buildExportHref("csv")}
-            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-          >
-            Ekspor CSV
-          </a>
-          <a
-            href={buildExportHref("json")}
-            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-          >
-            Ekspor JSON
-          </a>
-        </div>
+      <div className="mb-6">
+        <PageHeader
+          eyebrow="Sistem"
+          title="Audit Logs"
+          description="Riwayat tindakan administratif di platform Yas-Hub (retensi disarankan 1 tahun)."
+          actions={
+            <>
+              <a
+                href={buildExportHref("csv")}
+                className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+              >
+                Ekspor CSV
+              </a>
+              <a
+                href={buildExportHref("json")}
+                className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3.5 py-2 text-xs font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+              >
+                Ekspor JSON
+              </a>
+            </>
+          }
+        />
       </div>
 
       {/* Search & Filter */}
