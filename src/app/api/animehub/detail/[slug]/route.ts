@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { snapshotDetail } from "@/lib/animehub/snapshot";
 import {
-  tursoAttachStreams,
   tursoGetAnimeDetail,
   type TursoCatalogDetail,
 } from "@/lib/animehub/turso";
@@ -23,18 +22,8 @@ async function loadDetail(slug: string): Promise<TursoCatalogDetail | null> {
   if (cached && Date.now() - cached.at < DETAIL_CACHE_TTL_MS) return cached.value;
 
   const fromSnapshot = await snapshotDetail(slug);
-  let result: TursoCatalogDetail | null;
-  if (fromSnapshot) {
-    try {
-      await tursoAttachStreams(fromSnapshot.episodes);
-    } catch (error) {
-      // Turso sedang menolak (kuota habis): episode tetap tampil tanpa stream.
-      console.warn("Stream metadata gagal dimuat untuk", slug, error);
-    }
-    result = fromSnapshot;
-  } else {
-    result = await tursoGetAnimeDetail(slug);
-  }
+  const result: TursoCatalogDetail | null =
+    fromSnapshot ?? (await tursoGetAnimeDetail(slug));
 
   if (result) {
     detailCache.set(slug, { at: Date.now(), value: result });

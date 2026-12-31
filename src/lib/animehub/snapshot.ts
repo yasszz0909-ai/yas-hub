@@ -8,6 +8,7 @@
  */
 import type {
   CatalogSort,
+  PlaybackStream,
   TursoCatalogAnime,
   TursoCatalogPage,
   TursoEpisode,
@@ -37,7 +38,21 @@ export interface SnapshotDetail {
   version: number;
 }
 
-type SnapshotEpisode = Omit<TursoEpisode, "streams">;
+export interface SnapshotEpisodeStream {
+  id: string;
+  quality?: string;
+  server?: string;
+  playbackMode?: "direct" | "embed";
+  embedUrl?: string;
+  mediaUrl?: string;
+  mediaType?: "mp4" | "hls";
+  headers?: Record<string, string>;
+  expiresAt?: number;
+}
+
+type SnapshotEpisode = Omit<TursoEpisode, "streams"> & {
+  streams?: SnapshotEpisodeStream[];
+};
 
 function baseUrl(): string {
   const configured = process.env.ANIMEHUB_SNAPSHOT_BASE_URL?.trim();
@@ -319,9 +334,69 @@ export async function snapshotDetail(slug: string): Promise<SnapshotDetail | nul
           if (b.number === undefined) return -1;
           return a.number - b.number;
         })
-        .map((episode) => ({ ...episode, streams: [] })),
+        .map((episode) => ({
+          ...episode,
+          streams: (episode.streams ?? []).map((stream) => ({
+            id: stream.id,
+            quality: stream.quality ?? "Default",
+            playbackMode: stream.playbackMode === "embed" ? "embed" : "direct",
+            ...(stream.embedUrl ? { embedUrl: stream.embedUrl } : {}),
+          })),
+        })),
       version,
     };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cari satu stream di snapshot episode untuk diputar.
+ *
+ * Snapshot episode dipisah per bucket; seluruh bucket kecil sehingga mencari
+ * stream lewat id masih murah (dan hasilnya di-cache di memori proses).
+ */
+export async function snapshotGetPlaybackStream(
+  streamId: string
+): Promise<PlaybackStream | null> {
+  try {
+    const manifest = await loadSnapshotManifest();
+    const maps = await Promise.all(
+      manifest.episodeFiles.map((file) =>
+        fetchSnapshotFile<Record<string, SnapshotEpisode[]>>(file)
+      )
+    );
+    for (const map of maps) {
+      for (const [slug, episodes] of Object.entries(map)) {
+        for (const episode of episodes) {
+          const stream = (episode.streams ?? []).find(
+            (item) => item.id === streamId
+          );
+          if (!stream) continue;
+          if (!stream.embedUrl && Number(stream.expiresAt ?? 0) <= Date.now()) {
+            return null;
+          }
+          const { items } = await loadSnapshotCatalog();
+          const anime = items.find((item) => item.slug === slug);
+          if (!anime) return null;
+          return {
+            streamId: stream.id,
+            episodeId: episode.id,
+            animeId: anime.id,
+            mediaUrl: stream.mediaUrl ?? "",
+            ...(stream.embedUrl ? { embedUrl: stream.embedUrl } : {}),
+            playbackMode: stream.playbackMode === "embed" ? "embed" : "direct",
+            mediaType: stream.mediaType === "hls" ? "hls" : "mp4",
+            headers: stream.headers ?? {},
+            quality: stream.quality ?? "Default",
+            server: stream.server ?? "",
+            verifiedAt: episode.verifiedAt ?? 0,
+            expiresAt: Number(stream.expiresAt ?? 0),
+          };
+        }
+      }
+    }
+    return null;
   } catch {
     return null;
   }

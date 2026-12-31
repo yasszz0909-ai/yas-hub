@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { resolveFreshPlaybackMedia } from "@/lib/animehub/playback-source";
-import { tursoGetPlaybackStream } from "@/lib/animehub/turso";
+import { snapshotGetPlaybackStream } from "@/lib/animehub/snapshot";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -40,14 +40,6 @@ function responseHeaders(upstream: Response, mediaType: string): Headers {
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
-  const token = process.env.YASHUB_PLAYBACK_TOKEN?.trim() || null;
-  if (!token) {
-    return NextResponse.json(
-      { error: "Pemutar AnimeHub belum dikonfigurasi." },
-      { status: 503, headers: { "Cache-Control": "no-store" } }
-    );
-  }
-
   const debug = request.nextUrl.searchParams.get("debug") === "1";
 
   try {
@@ -56,10 +48,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Stream tidak valid." }, { status: 400 });
     }
 
-    const stream = await tursoGetPlaybackStream({
-      token,
-      streamId,
-    });
+    const stream = await snapshotGetPlaybackStream(streamId);
 
     if (!stream || !isPlayableType(stream.mediaType)) {
       return NextResponse.json(
