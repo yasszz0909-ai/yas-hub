@@ -1463,6 +1463,7 @@ function Player({
                 key={stream.id}
                 type="button"
                 onClick={() => selectStream(stream)}
+                title={stream.server ? `Sumber: ${stream.server}` : undefined}
                 className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                   stream.id === selectedStream?.id
                     ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
@@ -1470,6 +1471,9 @@ function Player({
                 }`}
               >
                 {stream.quality || "Default"}
+                {stream.server ? (
+                  <span className="ml-1.5 opacity-70">{stream.server}</span>
+                ) : null}
               </button>
             ))}
           </div>

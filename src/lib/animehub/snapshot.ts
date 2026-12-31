@@ -349,6 +349,7 @@ export async function snapshotDetail(slug: string): Promise<SnapshotDetail | nul
           streams: (episode.streams ?? []).map((stream) => ({
             id: stream.id,
             quality: stream.quality ?? "Default",
+            server: stream.server ?? "",
             playbackMode: stream.playbackMode === "embed" ? "embed" : "direct",
             ...(stream.embedUrl ? { embedUrl: stream.embedUrl } : {}),
             ...(stream.mediaType ? { mediaType: stream.mediaType } : {}),

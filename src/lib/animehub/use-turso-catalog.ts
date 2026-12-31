@@ -52,6 +52,7 @@ export type CatalogSearchSort = "relevance" | CatalogSort;
 export interface EpisodeStream {
   id: string;
   quality: string;
+  server?: string;
   playbackMode: "direct" | "embed";
   embedUrl?: string;
   mediaType?: "mp4" | "hls";

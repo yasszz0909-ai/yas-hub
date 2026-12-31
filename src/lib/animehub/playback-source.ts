@@ -46,6 +46,15 @@ function qualityFromItag(itag: number): number {
   return table[itag] ?? itag;
 }
 
+/** Itag googlevideo yang membawa video + audio dalam satu file. */
+const AUDIO_VIDEO_ITAGS = new Set([18, 22, 43, 44, 45, 59, 78]);
+
+function hasAudioTrack(url: string): boolean {
+  const itag = Number(url.match(/[?&]itag=(\d+)/)?.[1] ?? 0);
+  if (!itag) return true;
+  return AUDIO_VIDEO_ITAGS.has(itag);
+}
+
 function decodeEscapedUrl(value: string): string {
   return value
     .replace(/\\u002[fF]/g, "/")
@@ -125,7 +134,7 @@ function extractGenericMedia(html: string, embedUrl: string): string | null {
       let value = 0;
       if (/\.m3u8(?:\?|$)/i.test(url) || /\/manifest\/|\/playlist\.m3u8/i.test(url)) value += 3;
       if (/\.mp4(?:\?|$)/i.test(url)) value += 2;
-      if (/googlevideo\.com\/videoplayback/i.test(url)) value += 1;
+      if (/googlevideo\.com\/videoplayback/i.test(url)) value += hasAudioTrack(url) ? 1 : -2;
       return value;
     };
     return score(b) - score(a);
@@ -142,6 +151,9 @@ function extractBloggerMedia(html: string): string | null {
 
   const unique = Array.from(new Set(candidates));
   unique.sort((a, b) => {
+    const aAudio = hasAudioTrack(a) ? 1 : 0;
+    const bAudio = hasAudioTrack(b) ? 1 : 0;
+    if (aAudio !== bAudio) return bAudio - aAudio;
     const aItag = Number(a.match(/[?&]itag=(\d+)/)?.[1] ?? 0);
     const bItag = Number(b.match(/[?&]itag=(\d+)/)?.[1] ?? 0);
     return qualityFromItag(bItag) - qualityFromItag(aItag);
