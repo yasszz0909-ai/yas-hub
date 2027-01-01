@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { AI_PROMPTS, PROMPT_CATEGORIES, type AiPrompt } from "./prompts";
 import { ResultPreviewDialog, type ResultPreviewItem } from "./result-preview";
-import { ChainDialog, HistoryDialog, type ChainEntry } from "./workspace";
+import { ChainDialog, HistoryDialog, SubmitPromptDialog, type ChainEntry } from "./workspace";
 import {
   buildChainText,
   dailyIndex,
@@ -91,6 +91,7 @@ export default function PromptLibrary({
   const [chain, setChain] = useState<ChainEntry[]>([]);
   const [chainOpen, setChainOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [submitOpen, setSubmitOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const daily = useMemo(() => AI_PROMPTS[dailyIndex(AI_PROMPTS.length)], []);
 
@@ -403,6 +404,14 @@ export default function PromptLibrary({
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
+            onClick={() => setSubmitOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-2 text-sm font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Kirim prompt
+          </button>
+          <button
+            type="button"
             onClick={() => setHistoryOpen(true)}
             aria-label="Riwayat prompt"
             title="Riwayat prompt"
@@ -460,6 +469,12 @@ export default function PromptLibrary({
           </button>
         ))}
       </div>
+
+      <p className="text-xs text-[var(--yh-text-muted)]">
+        Pustaka: {formatNumber(AI_PROMPTS.length)} prompt pilihan +{" "}
+        {formatNumber(index?.total ?? 0)} prompt komunitas dari {index?.sources.length ?? 0} sumber ·{" "}
+        {categories.length - 1} kategori
+      </p>
 
       <p className="flex items-center gap-1.5 text-xs text-[var(--yh-text-muted)]">
         {loading ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : null}
@@ -597,6 +612,8 @@ export default function PromptLibrary({
           {toast}
         </p>
       ) : null}
+
+      {submitOpen ? <SubmitPromptDialog onClose={() => setSubmitOpen(false)} /> : null}
 
       {historyOpen ? (
         <HistoryDialog

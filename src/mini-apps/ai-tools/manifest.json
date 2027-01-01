@@ -7,7 +7,7 @@
   "category": "Productivity",
   "implementationStatus": "implemented",
   "defaultAvailabilityStatus": "active",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "icon": "ai-tools",
   "authRequired": false,
   "entryPoint": "ai-tools",
@@ -18,6 +18,20 @@
     "minPlatformVersion": "1.0.0"
   },
   "changelog": [
+    {
+      "version": "1.5.0",
+      "date": "2027-01-01",
+      "summary": "AI Workspace: prompt harian, alur multi-prompt, riwayat, variabel, kirim ke chatbot, dan usulan prompt.",
+      "changes": [
+        "Prompt Harian tampil di atas pustaka dengan tombol Contoh Hasil dan Salin.",
+        "Alur prompt: tandai beberapa prompt (tombol Alur), atur urutannya, lalu salin semuanya sebagai rangkaian langkah.",
+        "Riwayat 40 prompt terakhir yang disalin, plus ekspor/impor favorit & riwayat ke file JSON.",
+        "Isi variabel di dialog Contoh Hasil ({{nama}}, [nama], atau {nama}) sebelum membuat ulang contoh/teks.",
+        "Tombol Buka di ChatGPT dan Buka di Claude untuk mengirim prompt langsung ke chatbot.",
+        "Tombol Kirim prompt untuk mengusulkan prompt komunitas lewat mekanisme feedback.",
+        "Baris statistik pustaka: jumlah prompt pilihan, prompt komunitas, sumber, dan kategori."
+      ]
+    },
     {
       "version": "1.4.0",
       "date": "2027-01-01",
@@ -72,5 +86,5 @@
   ],
   "author": "Yas-Hub Team",
   "createdAt": "2026-12-31T00:00:00Z",
-  "updatedAt": "2027-01-01T09:05:00Z"
+  "updatedAt": "2027-01-01T09:25:00Z"
 }

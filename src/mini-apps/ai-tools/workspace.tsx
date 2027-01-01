@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Check, Copy, Trash2, X } from "lucide-react";
 import type { HistoryItem } from "./prompt-tools";
 
@@ -99,6 +100,98 @@ export function HistoryDialog({
           </button>
         </>
       )}
+    </Shell>
+  );
+}
+
+export function SubmitPromptDialog({ onClose }: { onClose: () => void }) {
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const submit = async () => {
+    if (title.trim().length < 3 || prompt.trim().length < 15) {
+      setNotice("Judul minimal 3 karakter dan prompt minimal 15 karakter.");
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const message = [
+        "Usulan prompt komunitas (AI Tools):",
+        `Judul: ${title.trim()}`,
+        `Kategori: ${category.trim() || "-"}`,
+        "",
+        prompt.trim(),
+      ].join("\n");
+      const response = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "AI Tools", message }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setNotice(payload.error || "Gagal mengirim usulan.");
+        return;
+      }
+      setNotice("Terima kasih! Usulanmu masuk ke antrean kurasi.");
+      setTitle("");
+      setCategory("");
+      setPrompt("");
+    } catch {
+      setNotice("Koneksi gagal. Coba lagi.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Shell title="Kirim prompt ke komunitas" onClose={onClose}>
+      <p className="text-xs text-[var(--yh-text-secondary)]">
+        Usulan akan ditinjau dulu sebelum masuk ke pustaka.
+      </p>
+      <label className="flex flex-col gap-1 text-[11px] text-[var(--yh-text-muted)]">
+        Judul
+        <input
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-2.5 py-1.5 text-xs text-[var(--yh-text-primary)]"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-[11px] text-[var(--yh-text-muted)]">
+        Kategori (opsional)
+        <input
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+          className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-2.5 py-1.5 text-xs text-[var(--yh-text-primary)]"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-[11px] text-[var(--yh-text-muted)]">
+        Isi prompt
+        <textarea
+          value={prompt}
+          onChange={(event) => setPrompt(event.target.value)}
+          rows={5}
+          className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-2.5 py-1.5 text-xs text-[var(--yh-text-primary)]"
+        />
+      </label>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={submit}
+          disabled={busy}
+          className="rounded-full border border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--yh-accent-text)] disabled:opacity-60"
+        >
+          {busy ? "Mengirim…" : "Kirim usulan"}
+        </button>
+      </div>
+      {notice ? (
+        <p role="status" className="text-xs text-[var(--yh-text-secondary)]">
+          {notice}
+        </p>
+      ) : null}
     </Shell>
   );
 }
