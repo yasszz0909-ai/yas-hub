@@ -1,9 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Code2, Copy, Download, Eye, Loader2, Play, TriangleAlert } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Code2,
+  Copy,
+  Download,
+  Eye,
+  Loader2,
+  Music,
+  Plus,
+  Trash2,
+  TriangleAlert,
+  Type,
+} from "lucide-react";
 
-import { buildPreviewDocument, renderCodeToVideo } from "./code-render";
+import { buildPreviewDocument, renderScenesToVideo } from "./code-render";
 
 const RATIOS = [
   { id: "9:16", label: "9:16 Vertikal", width: 720, height: 1280 },
@@ -98,10 +112,36 @@ function render(ctx, t, w, h) {
   ctx.fillText("Pertumbuhan", w / 2, h * 0.16);
 }`;
 
+const PULSE_CODE = `var DURATION = 4;
+
+function render(ctx, t, w, h) {
+  ctx.fillStyle = "#140a1f";
+  ctx.fillRect(0, 0, w, h);
+  var cx = w / 2;
+  var cy = h / 2;
+  var max = Math.min(w, h) * 0.42;
+
+  for (var i = 0; i < 5; i += 1) {
+    var phase = (t * 0.6 + i / 5) % 1;
+    var radius = max * phase;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(168, 85, 247, " + (1 - phase).toFixed(2) + ")";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, max * 0.16, 0, Math.PI * 2);
+  ctx.fillStyle = "#c084fc";
+  ctx.fill();
+}`;
+
 const TEMPLATES = [
   { id: "bintang", label: "Bintang & judul", code: SAMPLE_CODE },
   { id: "gelombang", label: "Gelombang gradien", code: WAVE_CODE },
   { id: "grafik", label: "Grafik batang", code: BAR_CODE },
+  { id: "denyut", label: "Denyut ungu", code: PULSE_CODE },
 ] as const;
 
 const CLAUDE_PROMPT = `Tolong buatkan animasi video dalam satu file HTML+JavaScript (tanpa library, tanpa gambar eksternal) untuk dirender oleh VidMaker.
@@ -116,8 +156,20 @@ Aturan wajib:
 Tema video: <TULIS TEMA DI SINI>
 Kembalikan hanya kode di dalam satu blok kode.`;
 
+interface Scene {
+  id: string;
+  code: string;
+}
+
+let sceneCounter = 0;
+function nextSceneId() {
+  sceneCounter += 1;
+  return `scene-${Date.now()}-${sceneCounter}`;
+}
+
 export default function VidMaker() {
-  const [code, setCode] = useState(SAMPLE_CODE);
+  const [scenes, setScenes] = useState<Scene[]>([{ id: "scene-1", code: SAMPLE_CODE }]);
+  const [activeId, setActiveId] = useState("scene-1");
   const [ratioId, setRatioId] = useState<string>(RATIOS[0].id);
   const [fps, setFps] = useState<number>(30);
   const [busy, setBusy] = useState(false);
@@ -127,12 +179,67 @@ export default function VidMaker() {
   const [videoName, setVideoName] = useState("yashub-vidmaker.webm");
   const [copied, setCopied] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<string | null>(null);
+  const [music, setMusic] = useState<File | null>(null);
+  const [subtitles, setSubtitles] = useState("");
+  const musicInputRef = useRef<HTMLInputElement | null>(null);
 
   const ratio = RATIOS.find((item) => item.id === ratioId) ?? RATIOS[0];
+  const activeScene = scenes.find((scene) => scene.id === activeId) ?? scenes[0];
+  const activeCode = activeScene?.code ?? "";
+
+  const setActiveCode = (value: string) => {
+    setScenes((previous) =>
+      previous.map((scene) => (scene.id === activeScene?.id ? { ...scene, code: value } : scene))
+    );
+  };
+
+  const addScene = (copyOfActive: boolean) => {
+    const source = activeScene;
+    const scene: Scene = {
+      id: nextSceneId(),
+      code: copyOfActive && source ? source.code : SAMPLE_CODE,
+    };
+    setScenes((previous) => {
+      const index = previous.findIndex((item) => item.id === scene.id);
+      if (index >= 0) return previous;
+      const currentIndex = source
+        ? previous.findIndex((item) => item.id === source.id)
+        : previous.length - 1;
+      const next = [...previous];
+      next.splice(currentIndex + 1, 0, scene);
+      return next;
+    });
+    setActiveId(scene.id);
+  };
+
+  const removeScene = (id: string) => {
+    setScenes((previous) => {
+      if (previous.length <= 1) return previous;
+      const index = previous.findIndex((item) => item.id === id);
+      if (index < 0) return previous;
+      const next = previous.filter((item) => item.id !== id);
+      if (id === activeId) {
+        const fallback = next[Math.max(0, index - 1)] ?? next[0];
+        if (fallback) setActiveId(fallback.id);
+      }
+      return next;
+    });
+  };
+
+  const moveScene = (id: string, direction: -1 | 1) => {
+    setScenes((previous) => {
+      const index = previous.findIndex((item) => item.id === id);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= previous.length) return previous;
+      const next = [...previous];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
 
   const generate = async () => {
-    if (!code.trim()) {
-      setError("Tempel kode animasi terlebih dahulu.");
+    if (scenes.some((scene) => !scene.code.trim())) {
+      setError("Setiap adegan harus berisi kode animasi.");
       return;
     }
     setError(null);
@@ -140,18 +247,20 @@ export default function VidMaker() {
     setBusy(true);
     setStatus("Menjalankan kode…");
     try {
-      const blob = await renderCodeToVideo({
-        code,
+      const blob = await renderScenesToVideo({
+        scenes: scenes.map((scene) => scene.code),
         width: ratio.width,
         height: ratio.height,
         fps,
+        music,
+        subtitles: subtitles.split("\n"),
         onStatus: setStatus,
       });
       setVideoName(
-        `yashub-vidmaker-kode-${Date.now()}.${(blob.type || "").includes("mp4") ? "mp4" : "webm"}`
+        `yashub-vidmaker-${scenes.length}-adegan-${Date.now()}.${(blob.type || "").includes("mp4") ? "mp4" : "webm"}`
       );
       setVideoUrl(URL.createObjectURL(blob));
-      setStatus("Video selesai direkam.");
+      setStatus(`Video selesai direkam (${scenes.length} adegan).`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Gagal merender kode.");
       setStatus("");
@@ -161,12 +270,12 @@ export default function VidMaker() {
   };
 
   const showPreview = () => {
-    if (!code.trim()) {
+    if (!activeCode.trim()) {
       setError("Tempel kode animasi terlebih dahulu.");
       return;
     }
     setError(null);
-    setPreviewDoc(buildPreviewDocument(code, ratio.width, ratio.height));
+    setPreviewDoc(buildPreviewDocument(activeCode, ratio.width, ratio.height));
   };
 
   const copyPrompt = async () => {
@@ -188,8 +297,8 @@ export default function VidMaker() {
       <div>
         <h1 className="text-lg font-semibold text-[var(--yh-text-primary)]">VidMaker</h1>
         <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-          Tempel kode animasi HTML/Canvas (hasil Claude atau AI lain), lalu VidMaker merendernya
-          menjadi video yang bisa diunduh — gratis, langsung di browser.
+          Tempel kode animasi HTML/Canvas (hasil Claude atau AI lain), susun beberapa adegan,
+          tambah musik & subtitle, lalu VidMaker merendernya menjadi video — gratis, di browser.
         </p>
       </div>
 
@@ -197,15 +306,83 @@ export default function VidMaker() {
         <div className="space-y-4">
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <span className={labelClass}>Adegan (urutan diputar atas ke bawah)</span>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => addScene(false)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--yh-border-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+                >
+                  <Plus className="h-3 w-3" aria-hidden="true" />
+                  Adegan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addScene(true)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--yh-border-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+                >
+                  <Copy className="h-3 w-3" aria-hidden="true" />
+                  Duplikat
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {scenes.map((scene, index) => {
+                const isActive = scene.id === activeScene?.id;
+                return (
+                  <span
+                    key={scene.id}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                      isActive
+                        ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                        : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)]"
+                    }`}
+                  >
+                    <button type="button" onClick={() => setActiveId(scene.id)}>
+                      Adegan {index + 1}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveScene(scene.id, -1)}
+                      aria-label="Pindah adegan ke atas"
+                      className="opacity-60 hover:opacity-100"
+                    >
+                      <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveScene(scene.id, 1)}
+                      aria-label="Pindah adegan ke bawah"
+                      className="opacity-60 hover:opacity-100"
+                    >
+                      <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                    {scenes.length > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => removeScene(scene.id)}
+                        aria-label="Hapus adegan"
+                        className="opacity-60 hover:text-red-400 hover:opacity-100"
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    ) : null}
+                  </span>
+                );
+              })}
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="vid-code" className={labelClass}>
-                Kode animasi (HTML/Canvas) *
+                Kode animasi adegan aktif *
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {TEMPLATES.map((template) => (
                   <button
                     key={template.id}
                     type="button"
-                    onClick={() => setCode(template.code)}
+                    onClick={() => setActiveCode(template.code)}
                     className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
                   >
                     {template.label}
@@ -215,8 +392,8 @@ export default function VidMaker() {
             </div>
             <textarea
               id="vid-code"
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
+              value={activeCode}
+              onChange={(event) => setActiveCode(event.target.value)}
               rows={14}
               spellCheck={false}
               className={`${fieldClass} font-mono text-xs`}
@@ -225,8 +402,7 @@ export default function VidMaker() {
               Wajib: <code>var DURATION = detik;</code> dan{" "}
               <code>function render(ctx, t, w, h)</code>. Kanvas 2D tersedia di variabel
               <code> ctx</code>, tanpa library eksternal. Artifact HTML lengkap yang punya
-              <code> &lt;canvas&gt;</code> sendiri juga bisa ditempel — animasinya direkam
-              real-time selama <code>DURATION</code> detik.
+              <code> &lt;canvas&gt;</code> sendiri juga bisa ditempel.
             </p>
           </div>
 
@@ -267,6 +443,59 @@ export default function VidMaker() {
             </div>
           </div>
 
+          <div>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="vid-music" className={labelClass}>
+                Musik latar (opsional)
+              </label>
+              {music ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMusic(null);
+                    if (musicInputRef.current) musicInputRef.current.value = "";
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--yh-border-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--yh-text-secondary)] hover:border-red-400 hover:text-red-400"
+                >
+                  <Trash2 className="h-3 w-3" aria-hidden="true" />
+                  Hapus
+                </button>
+              ) : null}
+            </div>
+            <input
+              ref={musicInputRef}
+              id="vid-music"
+              type="file"
+              accept="audio/*"
+              onChange={(event) => setMusic(event.target.files?.[0] ?? null)}
+              className="w-full rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-3 py-2 text-xs text-[var(--yh-text-secondary)]"
+            />
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--yh-text-muted)]">
+              <Music className="h-3 w-3" aria-hidden="true" />
+              {music
+                ? `Terpasang: ${music.name}`
+                : "File audio dari perangkatmu; diputar berulang selama video."}
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="vid-subtitles" className={labelClass}>
+              Subtitle (opsional, satu baris per potongan)
+            </label>
+            <textarea
+              id="vid-subtitles"
+              value={subtitles}
+              onChange={(event) => setSubtitles(event.target.value)}
+              rows={3}
+              placeholder={"Baris pertama\nBaris kedua\nBaris ketiga"}
+              className={fieldClass}
+            />
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--yh-text-muted)]">
+              <Type className="h-3 w-3" aria-hidden="true" />
+              Baris dibagi rata sepanjang durasi total video.
+            </p>
+          </div>
+
           <div className="flex flex-col gap-2 sm:flex-row">
             <button
               type="button"
@@ -288,7 +517,7 @@ export default function VidMaker() {
               className="inline-flex items-center justify-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-4 py-2.5 text-sm font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Eye className="h-4 w-4" aria-hidden="true" />
-              Pratinjau
+              Pratinjau adegan aktif
             </button>
           </div>
 
@@ -361,8 +590,8 @@ export default function VidMaker() {
             </div>
           ) : (
             <div className="flex items-center gap-2 rounded-2xl border border-dashed border-[var(--yh-border-surface)] p-4 text-xs text-[var(--yh-text-muted)]">
-              <Play className="h-4 w-4" aria-hidden="true" />
-              Tempel kode hasil Claude lalu tekan Render jadi video.
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              Tempel kode, susun adegan, lalu tekan Render jadi video.
             </div>
           )}
         </div>

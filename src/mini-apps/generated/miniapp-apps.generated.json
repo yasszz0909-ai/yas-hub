@@ -335,11 +335,11 @@
     "id": "vid-maker",
     "slug": "vid-maker",
     "name": "VidMaker",
-    "description": "Tempel kode animasi HTML/Canvas (hasil Claude atau AI lain), lihat pratinjau langsung, lalu render jadi video yang bisa diunduh di browser.",
+    "description": "Tempel kode animasi HTML/Canvas (hasil Claude atau AI lain), susun beberapa adegan, tambah musik dan subtitle, lihat pratinjau, lalu render jadi video yang bisa diunduh di browser.",
     "category": "Media",
     "implementationStatus": "implemented",
     "defaultAvailabilityStatus": "active",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "icon": "vid-maker",
     "authRequired": false,
     "entryPoint": "vid-maker",
@@ -359,6 +359,18 @@
       "minPlatformVersion": "1.0.0"
     },
     "changelog": [
+      {
+        "version": "1.5.0",
+        "date": "2027-01-01",
+        "summary": "Studio multi-adegan: musik latar, subtitle, dan template baru.",
+        "changes": [
+          "Adegan bisa ditambah, diduplikat, digeser urutannya, dan dihapus; semuanya dirender berurutan menjadi satu video (maks. total 120 detik).",
+          "Musik latar opsional dari file audio di perangkat, diputar berulang dan direkam bersama video.",
+          "Subtitle opsional: satu baris per potongan, dibagi rata sepanjang durasi total dan dibakar ke dalam video.",
+          "Template keempat 'Denyut ungu' ditambahkan; template diterapkan ke adegan aktif.",
+          "Pratinjau kini untuk adegan yang sedang dipilih."
+        ]
+      },
       {
         "version": "1.4.0",
         "date": "2027-01-01",
@@ -417,7 +429,7 @@
     },
     "author": "Yas-Hub Team",
     "createdAt": "2026-12-31T00:00:00Z",
-    "updatedAt": "2027-01-01T08:15:00Z",
+    "updatedAt": "2027-01-01T09:20:00Z",
     "sourceFolder": "vid-maker"
   },
   {
