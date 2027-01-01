@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   ArrowLeft,
+  Bell,
   CalendarClock,
   CalendarDays,
   ChevronLeft,
@@ -204,6 +205,9 @@ interface ScheduleApi {
 
 const DAY_SHORT = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
+const REMINDER_KEY = "animehub:reminders";
+const SENT_NOTIFY_KEY = "animehub:reminders:sent";
+
 const WIB_OFFSET_MS = 7 * 3600 * 1000;
 
 /** Tanggal (angka) untuk hari ke-`day` pada minggu berjalan, menurut WIB. */
@@ -269,6 +273,91 @@ function ScheduleView({
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+  const [remindersOn, setRemindersOn] = useState(false);
+  const [reminderNotice, setReminderNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      setRemindersOn(window.localStorage.getItem(REMINDER_KEY) === "1");
+    } catch {
+      // localStorage tidak tersedia
+    }
+  }, []);
+
+  const toggleReminders = async () => {
+    if (remindersOn) {
+      setRemindersOn(false);
+      setReminderNotice(null);
+      try {
+        window.localStorage.setItem(REMINDER_KEY, "0");
+      } catch {
+        // abaikan
+      }
+      return;
+    }
+    if (typeof Notification === "undefined") {
+      setReminderNotice("Browser ini tidak mendukung notifikasi.");
+      return;
+    }
+    let permission = Notification.permission;
+    if (permission === "default") {
+      permission = await Notification.requestPermission().catch(() => "denied");
+    }
+    if (permission !== "granted") {
+      setReminderNotice("Izin notifikasi ditolak. Aktifkan dari pengaturan browser.");
+      return;
+    }
+    setRemindersOn(true);
+    setReminderNotice(null);
+    try {
+      window.localStorage.setItem(REMINDER_KEY, "1");
+    } catch {
+      // abaikan
+    }
+  };
+
+  useEffect(() => {
+    if (!remindersOn || !data) return;
+    const check = () => {
+      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+      const nowLocal = Date.now() + clockOffsetMs;
+      const nowSeconds = wibNowSeconds(nowLocal);
+      const today = wibDayIndex(nowLocal);
+      const items = data.days.find((entry) => entry.day === today)?.items ?? [];
+      let sent: string[] = [];
+      try {
+        sent = JSON.parse(window.localStorage.getItem(SENT_NOTIFY_KEY) ?? "[]") as string[];
+      } catch {
+        sent = [];
+      }
+      const stamp = new Date(nowLocal).toISOString().slice(0, 10);
+      for (const item of items) {
+        const at = airingSeconds(item.airingTime);
+        if (at === null) continue;
+        const diff = at - nowSeconds;
+        if (diff <= 0 || diff > 600) continue;
+        const key = `${item.slug}:${stamp}:${at}`;
+        if (sent.includes(key)) continue;
+        try {
+          new Notification(`${item.title} tayang 10 menit lagi`, {
+            body: `${item.airingTime} WIB · buka AnimeHub`,
+            tag: key,
+          });
+        } catch {
+          // notifikasi gagal
+        }
+        sent.push(key);
+      }
+      try {
+        window.localStorage.setItem(SENT_NOTIFY_KEY, JSON.stringify(sent.slice(-50)));
+      } catch {
+        // abaikan
+      }
+    };
+    check();
+    const timer = window.setInterval(check, 30000);
+    return () => window.clearInterval(timer);
+  }, [remindersOn, data, clockOffsetMs]);
 
   useEffect(() => {
     let alive = true;
@@ -437,6 +526,27 @@ function ScheduleView({
             {wibClock(nowMs)} WIB
           </span>
         )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void toggleReminders()}
+          aria-pressed={remindersOn}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            remindersOn
+              ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+              : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
+          }`}
+        >
+          <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+          {remindersOn ? "Pengingat rilis aktif" : "Ingatkan 10 menit sebelum tayang"}
+        </button>
+        {reminderNotice ? (
+          <span role="status" className="text-[11px] text-[var(--yh-text-muted)]">
+            {reminderNotice}
+          </span>
+        ) : null}
       </div>
 
       {day && day.items.length > 0 ? (

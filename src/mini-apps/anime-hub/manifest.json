@@ -25,7 +25,8 @@
       "changes": [
         "Tombol status tontonan pribadi di halaman detail: Sedang ditonton, Ingin ditonton, atau Selesai (tersimpan di perangkat).",
         "Beri skor pribadi 1–10 untuk setiap anime.",
-        "Bagian 'Mirip ini' menampilkan rekomendasi berdasarkan genre yang sama (atau tahun yang sama bila genre kosong), bisa langsung dibuka."
+        "Bagian 'Mirip ini' menampilkan rekomendasi berdasarkan genre yang sama (atau tahun yang sama bila genre kosong), bisa langsung dibuka.",
+        "Pengingat rilis: aktifkan sekali di tab Jadwal, lalu browser memberi notifikasi 10 menit sebelum judul yang tayang hari ini (jam WIB)."
       ]
     },
     {
