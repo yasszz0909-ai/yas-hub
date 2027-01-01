@@ -82,6 +82,13 @@ export default function AiTools() {
     }));
   };
 
+  const importFavorites = (ids: string[]) => {
+    setFavorites((prev) => ({
+      ...prev,
+      prompts: Array.from(new Set([...prev.prompts, ...ids])),
+    }));
+  };
+
   const handleCopy = async (id: string, value: string) => {
     const ok = await copyText(value);
     if (!ok) return;
@@ -98,8 +105,8 @@ export default function AiTools() {
         <h1 className="text-lg font-semibold text-[var(--yh-text-primary)]">AI Tools</h1>
         <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
           {AI_PROMPTS.length} prompt pilihan plus 100.000 prompt komunitas dalam satu pustaka, dan{" "}
-          {AI_SKILLS.length} alur kerja (skill) beserta langkahnya. Ada tombol Contoh Hasil untuk
-          melihat gambaran keluarannya.
+          {AI_SKILLS.length} alur kerja (skill) beserta langkahnya. Ada Prompt Harian, Contoh Hasil,
+          Alur multi-prompt, Riwayat, ekspor-impor JSON, dan tombol buka di ChatGPT/Claude.
         </p>
       </div>
 
@@ -133,6 +140,7 @@ export default function AiTools() {
         <PromptLibrary
           favorites={favorites.prompts}
           onToggleFavorite={(id) => toggleFavorite("prompts", id)}
+          onImportFavorites={importFavorites}
           copiedId={copiedId}
           onCopy={(id, value) => void handleCopy(id, value)}
         />

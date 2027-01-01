@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ArrowUpCircle, Download, Heart, Power, Trash2 } from "lucide-react"
+import { ArrowUpCircle, Download, Heart, Power, Share2, Trash2 } from "lucide-react"
 import { useAuth } from "@/app/providers"
 import { isUpdateAvailable } from "@/mini-apps/versioning"
 
@@ -210,6 +210,26 @@ export default function MiniAppControls({
     }
   }
 
+  const handleShare = async () => {
+    setNotice("")
+    const url = window.location.href
+    const shareData = {
+      title: `${miniAppName} — Yas-Hub`,
+      text: `${miniAppName} di Yas-Hub`,
+      url,
+    }
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share(shareData)
+        return
+      }
+      await navigator.clipboard.writeText(url)
+      setNotice("Tautan mini-app disalin.")
+    } catch {
+      // Pengguna membatalkan dialog berbagi.
+    }
+  }
+
   const hasUpdate =
     installedState?.installed &&
     installedState.installed_version &&
@@ -277,6 +297,15 @@ export default function MiniAppControls({
             </button>
           </>
         )}
+
+        <button
+          type="button"
+          onClick={handleShare}
+          className="inline-flex items-center gap-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/60 px-3.5 py-2 text-sm font-medium text-[var(--yh-text-primary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+        >
+          <Share2 className="h-4 w-4" aria-hidden="true" />
+          Bagikan
+        </button>
       </div>
 
       {notice && (

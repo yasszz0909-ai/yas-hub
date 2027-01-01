@@ -1,9 +1,31 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Loader2, Search, Sparkles, Star, TriangleAlert } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Check,
+  Copy,
+  Download,
+  History,
+  Layers,
+  Loader2,
+  Plus,
+  Search,
+  Sparkles,
+  Star,
+  TriangleAlert,
+  Upload,
+} from "lucide-react";
 import { AI_PROMPTS, PROMPT_CATEGORIES, type AiPrompt } from "./prompts";
 import { ResultPreviewDialog, type ResultPreviewItem } from "./result-preview";
+import { ChainDialog, HistoryDialog, type ChainEntry } from "./workspace";
+import {
+  buildChainText,
+  dailyIndex,
+  pushHistory,
+  readHistory,
+  writeHistory,
+  type HistoryItem,
+} from "./prompt-tools";
 
 interface BigCategory {
   key: string;
@@ -43,11 +65,13 @@ function formatNumber(value: number): string {
 export default function PromptLibrary({
   favorites,
   onToggleFavorite,
+  onImportFavorites,
   copiedId,
   onCopy,
 }: {
   favorites: string[];
   onToggleFavorite: (id: string) => void;
+  onImportFavorites?: (ids: string[]) => void;
   copiedId: string | null;
   onCopy: (id: string, value: string) => void;
 }) {
@@ -62,6 +86,23 @@ export default function PromptLibrary({
   const [favoriteOnly, setFavoriteOnly] = useState(false);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [preview, setPreview] = useState<ResultPreviewItem | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [chain, setChain] = useState<ChainEntry[]>([]);
+  const [chainOpen, setChainOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const daily = useMemo(() => AI_PROMPTS[dailyIndex(AI_PROMPTS.length)], []);
+
+  useEffect(() => {
+    setHistory(readHistory());
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2800);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     let active = true;
@@ -213,8 +254,113 @@ export default function PromptLibrary({
     sourceLabel: item.sourceLabel,
   });
 
+  const recordHistory = (item: { title: string; prompt: string }) => {
+    setHistory((prev) => {
+      const next = pushHistory(prev, item);
+      writeHistory(next);
+      return next;
+    });
+  };
+
+  const copyWithHistory = (id: string, item: { title: string; prompt: string }) => {
+    onCopy(id, item.prompt);
+    recordHistory(item);
+  };
+
+  const toggleChain = (item: ChainEntry) => {
+    setChain((prev) =>
+      prev.some((entry) => entry.id === item.id)
+        ? prev.filter((entry) => entry.id !== item.id)
+        : [...prev, item]
+    );
+  };
+
+  const copyChain = () => {
+    const text = buildChainText(chain);
+    onCopy("chain", text);
+    recordHistory({ title: `Alur: ${chain.length} prompt`, prompt: text });
+    setToast("Semua langkah alur disalin.");
+  };
+
+  const exportData = () => {
+    const payload = { exportedAt: new Date().toISOString(), favorites, history, chain };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const archive = document.createElement("a");
+    archive.href = url;
+    archive.download = `yas-hub-ai-tools-${new Date().toISOString().slice(0, 10)}.json`;
+    archive.click();
+    URL.revokeObjectURL(url);
+    setToast("Data disimpan ke file.");
+  };
+
+  const importData = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as {
+        favorites?: unknown;
+        history?: unknown;
+      };
+      const favs = Array.isArray(parsed.favorites)
+        ? parsed.favorites.filter((value): value is string => typeof value === "string")
+        : [];
+      if (favs.length > 0 && onImportFavorites) onImportFavorites(favs);
+      const hist = Array.isArray(parsed.history)
+        ? parsed.history.filter(
+            (value): value is HistoryItem =>
+              !!value &&
+              typeof value === "object" &&
+              typeof (value as HistoryItem).title === "string" &&
+              typeof (value as HistoryItem).prompt === "string"
+          )
+        : [];
+      if (hist.length > 0) {
+        setHistory((prev) => {
+          const merged = [...hist, ...prev].slice(0, 40);
+          writeHistory(merged);
+          return merged;
+        });
+      }
+      setToast("Impor selesai.");
+    } catch {
+      setToast("File tidak bisa dibaca (harus JSON ekspor Yas-Hub).");
+    }
+  };
+
   return (
     <div className="space-y-4">
+      <section className="rounded-2xl border border-[var(--yh-accent)]/40 bg-[var(--yh-accent-soft)] p-4">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--yh-accent-text)]">
+          Prompt harian
+        </p>
+        <h2 className="mt-1 text-sm font-semibold text-[var(--yh-text-primary)]">{daily.title}</h2>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--yh-text-secondary)]">{daily.use}</p>
+        <pre className="mt-2 max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-3 text-xs leading-relaxed text-[var(--yh-text-primary)]">
+          {daily.prompt}
+        </pre>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setPreview(previewOf(daily))}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Contoh hasil
+          </button>
+          <button
+            type="button"
+            onClick={() => copyWithHistory("daily", { title: daily.title, prompt: daily.prompt })}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+          >
+            {copiedId === "daily" ? (
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {copiedId === "daily" ? "Tersalin" : "Salin prompt"}
+          </button>
+        </div>
+      </section>
+
       {indexError ? (
         <p className="flex items-start gap-2 rounded-[var(--yh-radius-control)] border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-red-400">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -254,6 +400,47 @@ export default function PromptLibrary({
           />
           Favorit
         </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(true)}
+            aria-label="Riwayat prompt"
+            title="Riwayat prompt"
+            className="inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] px-3 py-2 text-sm font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+          >
+            <History className="h-4 w-4" aria-hidden="true" />
+            Riwayat
+          </button>
+          <button
+            type="button"
+            onClick={exportData}
+            aria-label="Ekspor favorit dan riwayat ke file JSON"
+            title="Ekspor ke JSON"
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] p-2 text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Impor favorit dan riwayat dari file JSON"
+            title="Impor dari JSON"
+            className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] p-2 text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+          >
+            <Upload className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void importData(file);
+              event.target.value = "";
+            }}
+          />
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
@@ -305,13 +492,18 @@ export default function PromptLibrary({
               favorite={favorites.includes(item.id)}
               copied={copiedId === item.id}
               onToggleFavorite={() => onToggleFavorite(item.id)}
-              onCopy={() => onCopy(item.id, item.prompt)}
+              chained={chain.some((entry) => entry.id === item.id)}
+              onChain={() => toggleChain({ id: item.id, title: item.title, prompt: item.prompt })}
+              onCopy={() => copyWithHistory(item.id, { title: item.title, prompt: item.prompt })}
               onPreview={() => setPreview(previewOf(item))}
             />
           ))}
-          {shownCommunity.map((item, position) => (
+          {shownCommunity.map((item, position) => {
+            const cid = `${item.label}::${item.title}::${item.prompt.slice(0, 60)}`;
+            const chained = chain.some((entry) => entry.id === cid);
+            return (
             <article
-              key={`${item.label}-${item.title}-${position}`}
+              key={`${cid}-${position}`}
               className="flex flex-col gap-2 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4"
             >
               <div>
@@ -342,19 +534,35 @@ export default function PromptLibrary({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onCopy(`${item.label}-${position}`, item.prompt)}
+                  onClick={() => copyWithHistory(cid, { title: item.title, prompt: item.prompt })}
                   className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
                 >
-                  {copiedId === `${item.label}-${position}` ? (
+                  {copiedId === cid ? (
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
-                  {copiedId === `${item.label}-${position}` ? "Tersalin" : "Salin"}
+                  {copiedId === cid ? "Tersalin" : "Salin"}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={chained}
+                  onClick={() =>
+                    toggleChain({ id: cid, title: item.title, prompt: item.prompt })
+                  }
+                  className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    chained
+                      ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                      : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
+                  }`}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {chained ? "Ada di alur" : "Alur"}
                 </button>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -368,6 +576,62 @@ export default function PromptLibrary({
         </button>
       ) : null}
 
+      {chain.length > 0 ? (
+        <div className="sticky bottom-3 z-30 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setChainOpen(true)}
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] px-4 py-2 text-sm font-medium text-[var(--yh-accent-text)] shadow-lg"
+          >
+            <Layers className="h-4 w-4" aria-hidden="true" />
+            Alur {chain.length} prompt · Lihat
+          </button>
+        </div>
+      ) : null}
+
+      {toast ? (
+        <p
+          role="status"
+          className="mx-auto w-fit rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs text-[var(--yh-text-secondary)] shadow"
+        >
+          {toast}
+        </p>
+      ) : null}
+
+      {historyOpen ? (
+        <HistoryDialog
+          items={history}
+          copiedId={copiedId}
+          onCopy={(id, value) => onCopy(id, value)}
+          onClear={() => {
+            setHistory([]);
+            writeHistory([]);
+            setToast("Riwayat dibersihkan.");
+          }}
+          onClose={() => setHistoryOpen(false)}
+        />
+      ) : null}
+
+      {chainOpen ? (
+        <ChainDialog
+          items={chain}
+          copiedId={copiedId}
+          onMove={(index, direction) =>
+            setChain((prev) => {
+              const target = index + direction;
+              if (target < 0 || target >= prev.length) return prev;
+              const next = [...prev];
+              [next[index], next[target]] = [next[target], next[index]];
+              return next;
+            })
+          }
+          onRemove={(id) => setChain((prev) => prev.filter((entry) => entry.id !== id))}
+          onClear={() => setChain([])}
+          onCopyAll={copyChain}
+          onClose={() => setChainOpen(false)}
+        />
+      ) : null}
+
       <ResultPreviewDialog item={preview} onClose={() => setPreview(null)} />
     </div>
   );
@@ -377,14 +641,18 @@ function CuratedCard({
   item,
   favorite,
   copied,
+  chained,
   onToggleFavorite,
+  onChain,
   onCopy,
   onPreview,
 }: {
   item: AiPrompt;
   favorite: boolean;
   copied: boolean;
+  chained: boolean;
   onToggleFavorite: () => void;
+  onChain: () => void;
   onCopy: () => void;
   onPreview: () => void;
 }) {
@@ -445,6 +713,19 @@ function CuratedCard({
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
           )}
           {copied ? "Tersalin" : "Salin prompt"}
+        </button>
+        <button
+          type="button"
+          aria-pressed={chained}
+          onClick={onChain}
+          className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+            chained
+              ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+              : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
+          }`}
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          {chained ? "Ada di alur" : "Alur"}
         </button>
       </div>
     </article>

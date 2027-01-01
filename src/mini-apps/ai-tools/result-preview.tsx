@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Copy, Loader2, RefreshCw, TriangleAlert, X } from "lucide-react";
+import { Check, Copy, ExternalLink, Loader2, RefreshCw, TriangleAlert, X } from "lucide-react";
+import { chatbotLinks, detectPlaceholders, fillPlaceholders } from "./prompt-tools";
 
 export interface ResultPreviewItem {
   title: string;
@@ -41,6 +42,12 @@ export function ResultPreviewDialog({
   onClose: () => void;
 }) {
   const kind = useMemo(() => (item ? detectKind(item) : "text"), [item]);
+  const placeholders = useMemo(() => (item ? detectPlaceholders(item.prompt) : []), [item]);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const effectivePrompt = useMemo(
+    () => (item ? fillPlaceholders(item.prompt, values) : ""),
+    [item, values]
+  );
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1_000_000));
   const [text, setText] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -60,7 +67,7 @@ export function ResultPreviewDialog({
     let active = true;
     setLoading(true);
     setText(null);
-    const prompt = shorten(item.prompt);
+    const prompt = shorten(effectivePrompt);
     fetch(`https://text.pollinations.ai/${encodeURIComponent(prompt)}`)
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -78,7 +85,11 @@ export function ResultPreviewDialog({
     return () => {
       active = false;
     };
-  }, [item, kind, nonce]);
+  }, [item, kind, nonce, effectivePrompt]);
+
+  useEffect(() => {
+    setValues({});
+  }, [item]);
 
   useEffect(() => {
     if (!item) return;
@@ -97,8 +108,10 @@ export function ResultPreviewDialog({
   if (!item) return null;
 
   const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
-    shorten(item.prompt)
+    shorten(effectivePrompt)
   )}?width=768&height=768&nologo=true&seed=${seed}`;
+
+  const links = chatbotLinks(effectivePrompt);
 
   const regenerate = () => {
     setImageError(false);
@@ -109,7 +122,7 @@ export function ResultPreviewDialog({
 
   const copyPrompt = async () => {
     try {
-      await navigator.clipboard.writeText(item.prompt);
+      await navigator.clipboard.writeText(effectivePrompt);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -152,6 +165,32 @@ export function ResultPreviewDialog({
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
+
+        {placeholders.length > 0 ? (
+          <div className="space-y-2 rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] p-3">
+            <p className="text-xs font-medium text-[var(--yh-text-secondary)]">
+              Isi variabel (opsional)
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {placeholders.map((name) => (
+                <label
+                  key={name}
+                  className="flex flex-col gap-1 text-[11px] text-[var(--yh-text-muted)]"
+                >
+                  <span>{name}</span>
+                  <input
+                    value={values[name] ?? ""}
+                    onChange={(event) =>
+                      setValues((prev) => ({ ...prev, [name]: event.target.value }))
+                    }
+                    placeholder={name}
+                    className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-2.5 py-1.5 text-xs text-[var(--yh-text-primary)] focus:border-[var(--yh-accent)] focus:outline-2 focus:outline-[var(--yh-accent)]"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         <div className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] p-3">
           {kind === "image" ? (
@@ -209,6 +248,27 @@ export function ResultPreviewDialog({
             )}
             {copied ? "Tersalin" : "Salin prompt"}
           </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={links.chatgpt}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            Buka di ChatGPT
+          </a>
+          <a
+            href={links.claude}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            Buka di Claude
+          </a>
         </div>
 
         <details className="rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] p-3">
