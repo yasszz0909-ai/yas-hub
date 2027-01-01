@@ -13,8 +13,22 @@ import { useEffect, useState } from "react";
 
 import { AppIcon } from "@/components/icons/AppIcon";
 import { getAvailableMiniApps } from "@/mini-apps/registry";
+import { navLabel, t, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/use-locale";
 import CommandPalette, { openCommandPalette } from "./CommandPalette";
 import { isNavActive, MOBILE_NAV_ITEMS, NAV_GROUPS } from "./nav-config";
+
+const GROUP_KEYS: Record<string, string> = {
+  utama: "nav.group.main",
+  "mini-app": "nav.group.miniapp",
+  akun: "nav.group.account",
+  admin: "nav.group.admin",
+};
+
+function groupLabel(locale: Locale, id: string, fallback: string): string {
+  const key = GROUP_KEYS[id];
+  return key ? t(locale, key) : fallback;
+}
 
 const STORAGE_KEY = "yas-hub:sidebar-collapsed";
 
@@ -28,6 +42,7 @@ const SIDEBAR_COLLAPSED = "4.5rem";
 
 export default function AppNav() {
   const pathname = usePathname();
+  const [locale, changeLocale] = useLocale();
   const [collapsed, setCollapsed] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
   const availableApps = getAvailableMiniApps();
@@ -71,22 +86,33 @@ export default function AppNav() {
         <div className="flex items-center justify-between px-3 py-3">
           {!collapsed ? (
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--yh-text-muted)]">
-              Menu
+              {t(locale, "nav.menu")}
             </span>
           ) : null}
-          <button
-            type="button"
-            onClick={() => setCollapsed((value) => !value)}
-            aria-label={collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar"}
-            aria-expanded={!collapsed}
-            className="ml-auto rounded-[var(--yh-radius-control)] p-1.5 text-[var(--yh-text-muted)] hover:bg-[var(--yh-bg-secondary)] hover:text-[var(--yh-text-primary)]"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
+          <div className="ml-auto flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => changeLocale(locale === "id" ? "en" : "id")}
+              aria-label={locale === "id" ? "Switch to English" : "Ganti ke Bahasa Indonesia"}
+              title={locale === "id" ? "Switch to English" : "Ganti ke Bahasa Indonesia"}
+              className="rounded-[var(--yh-radius-control)] px-1.5 py-1 text-[10px] font-bold text-[var(--yh-text-muted)] hover:bg-[var(--yh-bg-secondary)] hover:text-[var(--yh-text-primary)]"
+            >
+              {locale === "id" ? "ID" : "EN"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCollapsed((value) => !value)}
+              aria-label={collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar"}
+              aria-expanded={!collapsed}
+              className="rounded-[var(--yh-radius-control)] p-1.5 text-[var(--yh-text-muted)] hover:bg-[var(--yh-bg-secondary)] hover:text-[var(--yh-text-primary)]"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
 
         <div className="px-2 pb-1">
@@ -100,7 +126,7 @@ export default function AppNav() {
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
             {!collapsed ? (
               <>
-                <span className="flex-1">Cari cepat…</span>
+                <span className="flex-1">{t(locale, "nav.quickSearch")}…</span>
                 <kbd className="rounded border border-[var(--yh-border-surface)] px-1 py-0.5 text-[10px]">
                   Ctrl K
                 </kbd>
@@ -114,7 +140,7 @@ export default function AppNav() {
             <div key={group.id} className="mt-3">
               {!collapsed ? (
                 <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--yh-text-muted)]">
-                  {group.label}
+                  {groupLabel(locale, group.id, group.label)}
                 </p>
               ) : (
                 <div className="mx-2 mb-2 border-t border-[var(--yh-border-surface)]" aria-hidden="true" />
@@ -124,7 +150,7 @@ export default function AppNav() {
                   <li key={item.href}>
                     <SideLink
                       href={item.href}
-                      label={item.label}
+                      label={navLabel(locale, item.href, item.label)}
                       icon={
                         <item.icon
                           className="h-[18px] w-[18px] shrink-0"
@@ -153,7 +179,7 @@ export default function AppNav() {
                     ) : (
                       <ChevronRight className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                     )}
-                    <span className="flex-1 truncate text-left">Aplikasi</span>
+                    <span className="flex-1 truncate text-left">{t(locale, "nav.appsSection")}</span>
                     <span className="text-[11px] text-[var(--yh-text-muted)]">
                       {availableApps.length}
                     </span>
@@ -194,7 +220,12 @@ export default function AppNav() {
       >
         <ul className="mx-auto grid max-w-md grid-cols-5 items-center px-2 py-1.5">
           {MOBILE_NAV_ITEMS.slice(0, 2).map((item) => (
-            <MobileItem key={item.href} item={item} pathname={pathname} />
+            <MobileItem
+              key={item.href}
+              item={item}
+              pathname={pathname}
+              label={navLabel(locale, item.href, item.label)}
+            />
           ))}
           <li className="flex justify-center">
             <button
@@ -207,7 +238,12 @@ export default function AppNav() {
             </button>
           </li>
           {MOBILE_NAV_ITEMS.slice(2).map((item) => (
-            <MobileItem key={item.href} item={item} pathname={pathname} />
+            <MobileItem
+              key={item.href}
+              item={item}
+              pathname={pathname}
+              label={navLabel(locale, item.href, item.label)}
+            />
           ))}
         </ul>
       </nav>
@@ -267,9 +303,11 @@ function SideLink({
 function MobileItem({
   item,
   pathname,
+  label,
 }: {
   item: (typeof MOBILE_NAV_ITEMS)[number];
   pathname: string;
+  label: string;
 }) {
   const active = isNavActive(pathname, item);
   const Icon = item.icon;
@@ -284,7 +322,7 @@ function MobileItem({
         }`}
       >
         <Icon className="h-5 w-5" aria-hidden="true" />
-        {item.label}
+        {label}
       </Link>
     </li>
   );
