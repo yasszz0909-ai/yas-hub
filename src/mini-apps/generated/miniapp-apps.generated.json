@@ -4,11 +4,11 @@
     "id": "ai-tools",
     "slug": "ai-tools",
     "name": "AI Tools",
-    "description": "Pustaka prompt AI siap pakai (inti + komunitas) beserta kegunaannya dan Skills Library berisi 23 alur kerja bertahap, dengan pencarian, filter kategori, dan favorit.",
+    "description": "Pustaka 100.000 prompt AI komunitas + 197 prompt pilihan, 23 alur kerja (skill), pratinjau prompt, pencarian, filter kategori, dan favorit.",
     "category": "Productivity",
     "implementationStatus": "implemented",
     "defaultAvailabilityStatus": "active",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "icon": "ai-tools",
     "authRequired": false,
     "entryPoint": "ai-tools",
@@ -27,6 +27,17 @@
       "minPlatformVersion": "1.0.0"
     },
     "changelog": [
+      {
+        "version": "1.3.0",
+        "date": "2027-01-01",
+        "summary": "Pustaka 100.000 prompt komunitas dengan pemuatan per kategori dan dialog pratinjau prompt.",
+        "changes": [
+          "Tab baru Pustaka 100K: 100.000 prompt (Contentify, Nano Banana Pro, dataset Stable Diffusion CC0) dimuat on-demand per kategori.",
+          "Pencarian di dalam kategori, paginasi 24 kartu per halaman, dan tombol pratinjau/salin.",
+          "Dialog Pratinjau prompt menampilkan teks lengkap, jumlah karakter, tautan sumber, dan tombol salin.",
+          "Tombol Pratinjau juga tersedia di setiap kartu pustaka pilihan."
+        ]
+      },
       {
         "version": "1.2.0",
         "date": "2026-12-31",
@@ -59,7 +70,7 @@
     ],
     "author": "Yas-Hub Team",
     "createdAt": "2026-12-31T00:00:00Z",
-    "updatedAt": "2026-12-31T17:00:00Z",
+    "updatedAt": "2027-01-01T08:15:00Z",
     "sourceFolder": "ai-tools"
   },
   {
@@ -313,11 +324,11 @@
     "id": "vid-maker",
     "slug": "vid-maker",
     "name": "VidMaker",
-    "description": "Tempel kode animasi HTML/Canvas (hasil Claude atau AI lain), lalu VidMaker merendernya menjadi video yang bisa diunduh langsung di browser.",
+    "description": "Tempel kode animasi HTML/Canvas (hasil Claude atau AI lain), lihat pratinjau langsung, lalu render jadi video yang bisa diunduh di browser.",
     "category": "Media",
     "implementationStatus": "implemented",
     "defaultAvailabilityStatus": "active",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "icon": "vid-maker",
     "authRequired": false,
     "entryPoint": "vid-maker",
@@ -337,6 +348,16 @@
       "minPlatformVersion": "1.0.0"
     },
     "changelog": [
+      {
+        "version": "1.4.0",
+        "date": "2027-01-01",
+        "summary": "Pratinjau animasi langsung dan template kode siap pakai.",
+        "changes": [
+          "Tombol Pratinjau menampilkan animasi berulang di iframe sebelum dirender (tidak merekam apa pun).",
+          "Tiga template kode bawaan: Bintang & judul, Gelombang gradien, dan Grafik batang.",
+          "Pratinjau mengikuti rasio yang dipilih sehingga hasil sama dengan video akhir."
+        ]
+      },
       {
         "version": "1.3.0",
         "date": "2026-12-31",
@@ -385,7 +406,7 @@
     },
     "author": "Yas-Hub Team",
     "createdAt": "2026-12-31T00:00:00Z",
-    "updatedAt": "2026-12-31T14:40:00Z",
+    "updatedAt": "2027-01-01T08:15:00Z",
     "sourceFolder": "vid-maker"
   },
   {

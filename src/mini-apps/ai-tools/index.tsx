@@ -1,41 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Check, Copy, ListChecks, Search, Star } from "lucide-react";
+import { BookOpen, Check, Copy, Database, Eye, ListChecks, Search, Star } from "lucide-react";
 import { AI_PROMPTS, PROMPT_CATEGORIES, type AiPrompt } from "./prompts";
 import { AI_SKILLS, SKILL_CATEGORIES, type AiSkill } from "./skills";
+import { copyText } from "./clipboard";
+import BigPromptLibrary from "./big-library";
+import { PromptPreviewDialog, type PreviewPrompt } from "./prompt-preview";
 
-type Tab = "library" | "skills";
+type Tab = "library" | "skills" | "big";
 
 const FAVORITES_KEY = "yas-hub:ai-tools:favorites";
 
 type FavoriteMap = Record<string, string[]>;
 
-async function copyText(value: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(value);
-    return true;
-  } catch {
-    try {
-      const area = document.createElement("textarea");
-      area.value = value;
-      area.setAttribute("readonly", "");
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      const ok = document.execCommand("copy");
-      document.body.removeChild(area);
-      return ok;
-    } catch {
-      return false;
-    }
-  }
-}
-
 export default function AiTools() {
   const [tab, setTab] = useState<Tab>("library");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<PreviewPrompt | null>(null);
   const [favorites, setFavorites] = useState<FavoriteMap>({ prompts: [], skills: [] });
 
   const [promptQuery, setPromptQuery] = useState("");
@@ -135,8 +117,8 @@ export default function AiTools() {
       <div>
         <h1 className="text-lg font-semibold text-[var(--yh-text-primary)]">AI Tools</h1>
         <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-          {AI_PROMPTS.length} prompt siap pakai dan {AI_SKILLS.length} alur kerja (skill) beserta
-          langkahnya. Salin, sesuaikan, tempel ke chatbot AI pilihanmu.
+          {AI_PROMPTS.length} prompt pilihan, pustaka komunitas 100.000 prompt, dan {AI_SKILLS.length}{" "}
+          alur kerja (skill) berserta langkahnya. Salin, sesuaikan, tempel ke chatbot AI pilihanmu.
         </p>
       </div>
 
@@ -144,6 +126,7 @@ export default function AiTools() {
         {[
           { id: "library" as const, label: `Pustaka Prompt (${AI_PROMPTS.length})`, icon: BookOpen },
           { id: "skills" as const, label: `Skills Library (${AI_SKILLS.length})`, icon: ListChecks },
+          { id: "big" as const, label: "Pustaka 100K", icon: Database },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -166,7 +149,9 @@ export default function AiTools() {
         })}
       </div>
 
-      {tab === "library" ? (
+      {tab === "big" ? (
+        <BigPromptLibrary />
+      ) : tab === "library" ? (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
@@ -238,6 +223,16 @@ export default function AiTools() {
                   copied={copiedId === item.id}
                   onToggleFavorite={() => toggleFavorite("prompts", item.id)}
                   onCopy={() => handleCopy(item.id, item.prompt)}
+                  onPreview={() =>
+                    setPreview({
+                      title: item.title,
+                      category: item.category,
+                      use: item.use,
+                      prompt: item.prompt,
+                      sourceUrl: item.sourceUrl,
+                      sourceLabel: item.sourceLabel,
+                    })
+                  }
                 />
               ))}
             </div>
@@ -321,6 +316,15 @@ export default function AiTools() {
           )}
         </div>
       )}
+
+      <PromptPreviewDialog
+        item={preview}
+        copied={copiedId === "preview"}
+        onClose={() => setPreview(null)}
+        onCopy={() => {
+          if (preview) void handleCopy("preview", preview.prompt);
+        }}
+      />
     </div>
   );
 }
@@ -331,12 +335,14 @@ function PromptCard({
   copied,
   onToggleFavorite,
   onCopy,
+  onPreview,
 }: {
   item: AiPrompt;
   favorite: boolean;
   copied: boolean;
   onToggleFavorite: () => void;
   onCopy: () => void;
+  onPreview: () => void;
 }) {
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4">
@@ -375,18 +381,28 @@ function PromptCard({
       <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] p-3 text-xs leading-relaxed text-[var(--yh-text-primary)]">
         {item.prompt}
       </pre>
-      <button
-        type="button"
-        onClick={onCopy}
-        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-      >
-        {copied ? (
-          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-        ) : (
-          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-        )}
-        {copied ? "Tersalin" : "Salin prompt"}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onPreview}
+          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+        >
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          Pratinjau
+        </button>
+        <button
+          type="button"
+          onClick={onCopy}
+          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+        >
+          {copied ? (
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {copied ? "Tersalin" : "Salin prompt"}
+        </button>
+      </div>
     </article>
   );
 }

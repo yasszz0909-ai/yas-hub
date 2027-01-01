@@ -49,6 +49,49 @@ ${code}
 </html>`;
 }
 
+/**
+ * Dokumen HTML untuk pratinjau langsung di layar: kode dijalankan di iframe
+ * yang sama seperti saat render, tetapi fungsinya dipanggil loop terus-menerus
+ * agar animasi terlihat (tanpa merekam apa pun).
+ */
+export function buildPreviewDocument(code: string, width: number, height: number): string {
+  if (isFullDocument(code)) return buildDocument(code, width, height);
+  return `<!doctype html>
+<html>
+<head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#000;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head>
+<body>
+<canvas id="c" width="${width}" height="${height}"></canvas>
+<script>
+window.addEventListener("error", function (event) {
+  window.__artifactError = String(event.message || event.error || "Kesalahan kode");
+});
+try {
+${code}
+} catch (error) {
+  window.__artifactError = String(error && error.message ? error.message : error);
+}
+(function startPreview() {
+  var canvas = document.getElementById("c");
+  var ctx = canvas && canvas.getContext("2d");
+  var duration = Number(window.DURATION) > 0 ? Number(window.DURATION) : 5;
+  var started = performance.now();
+  function frame() {
+    if (ctx && typeof window.render === "function") {
+      try {
+        window.render(ctx, ((performance.now() - started) / 1000) % duration, canvas.width, canvas.height);
+      } catch (error) {
+        window.__artifactError = String(error && error.message ? error.message : error);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>`;
+}
+
 function chooseMimeType(): string {
   const candidates = [
     "video/webm;codecs=vp9",
