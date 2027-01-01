@@ -2213,6 +2213,11 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
   const typeFilter = searchParams.get("type");
   const genreFilter = searchParams.get("genre");
   const seasonFilter = searchParams.get("season");
+  const sortParam = searchParams.get("sort");
+  const sortFilter: CatalogSort =
+    sortParam === "popular" || sortParam === "newest" || sortParam === "title"
+      ? sortParam
+      : "random";
   const q = searchParams.get("q") ?? "";
   const dayParamRaw = searchParams.get("day");
   const dayParam = dayParamRaw != null && /^[0-6]$/.test(dayParamRaw) ? Number(dayParamRaw) : null;
@@ -2558,6 +2563,22 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
               </option>
             ))}
           </select>
+          <select
+            aria-label="Urutkan katalog"
+            value={sortFilter}
+            onChange={(event) =>
+              setParams({
+                sort: event.target.value === "random" ? null : event.target.value,
+                page: null,
+              })
+            }
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+          >
+            <option value="random">Urutkan: Acak</option>
+            <option value="popular">Urutkan: Populer</option>
+            <option value="newest">Urutkan: Terbaru</option>
+            <option value="title">Urutkan: Judul A–Z</option>
+          </select>
         </div>
       ) : null}
 
@@ -2593,7 +2614,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
         <CatalogPage
           tab={tab}
           page={page}
-          sort="random"
+          sort={sortFilter}
           year={year}
           type={typeFilter}
           genre={genreFilter}
