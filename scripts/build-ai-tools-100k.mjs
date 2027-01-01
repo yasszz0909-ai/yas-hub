@@ -214,7 +214,7 @@ async function main() {
       if (prompt.length < 25 || prompt.length > 1500) continue;
       if (blocked(prompt)) continue;
       const title = `Prompt Gambar #${(added + 1).toLocaleString("id-ID")}`;
-      if (add("gambar-desain-komunitas", "Gambar & Desain", SD_SOURCE, title, prompt)) added += 1;
+      if (add("gambar-desain-komunitas", "Gambar & Desain (Komunitas)", SD_SOURCE, title, prompt)) added += 1;
     }
     console.log(`stable-diffusion (CC0): ${added} prompt`);
   }
