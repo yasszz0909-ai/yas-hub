@@ -2218,6 +2218,11 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
     sortParam === "popular" || sortParam === "newest" || sortParam === "title"
       ? sortParam
       : "random";
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  const currentMonth = today.getMonth();
+  const currentSeason =
+    currentMonth <= 2 ? "WINTER" : currentMonth <= 5 ? "SPRING" : currentMonth <= 8 ? "SUMMER" : "FALL";
   const q = searchParams.get("q") ?? "";
   const dayParamRaw = searchParams.get("day");
   const dayParam = dayParamRaw != null && /^[0-6]$/.test(dayParamRaw) ? Number(dayParamRaw) : null;
@@ -2502,6 +2507,53 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
       </div>
 
       {!scheduleView && !favoritesView && !q ? (
+        <>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--yh-text-muted)]">
+            Koleksi
+          </span>
+          {[
+            {
+              label: "Trending",
+              active: sortFilter === "popular",
+              apply: { sort: "popular", page: null },
+            },
+            {
+              label: "Terbaru",
+              active: sortFilter === "newest",
+              apply: { sort: "newest", page: null },
+            },
+            {
+              label: "Musim ini",
+              active:
+                seasonFilter === currentSeason && year === currentYear,
+              apply: {
+                season: currentSeason,
+                year: String(currentYear),
+                page: null,
+              },
+            },
+            {
+              label: "Segera Tayang",
+              active: tab === "COMING_SOON",
+              apply: { tab: "COMING_SOON", page: null },
+            },
+          ].map((chip) => (
+            <button
+              key={chip.label}
+              type="button"
+              aria-pressed={chip.active}
+              onClick={() => setParams(chip.apply)}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                chip.active
+                  ? "border-[var(--yh-accent)] bg-[var(--yh-accent)] text-[var(--yh-accent-fg)]"
+                  : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-text-primary)]"
+              }`}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-wrap items-center gap-2" data-tour="anime-filters">
           <select
             aria-label="Filter genre"
@@ -2580,6 +2632,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
             <option value="title">Urutkan: Judul A–Z</option>
           </select>
         </div>
+        </>
       ) : null}
 
       {favoritesView ? (
