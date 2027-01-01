@@ -44,8 +44,10 @@ export async function GET(request: NextRequest) {
     const year = parsePositiveInt(yearParam);
     const genre = genreParam?.trim() || null;
     const type = typeParam?.trim() || null;
+    const studio = url.searchParams.get("studio")?.trim() || null;
+    const season = url.searchParams.get("season")?.trim() || null;
 
-    if (pageParam || url.searchParams.has("sort") || year || genre || type) {
+    if (pageParam || url.searchParams.has("sort") || year || genre || type || studio || season) {
       const fromSnapshot = await snapshotListPage({
         publicationStatus: statusParam as "ALL" | "PLAYABLE" | "COMING_SOON",
         page: parsePositiveInt(pageParam) ?? 1,
@@ -54,6 +56,8 @@ export async function GET(request: NextRequest) {
         year: year ?? null,
         genre,
         type,
+        studio,
+        season,
       });
       if (fromSnapshot) {
         return NextResponse.json(fromSnapshot, {

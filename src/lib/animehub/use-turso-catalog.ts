@@ -23,6 +23,8 @@ export interface CatalogItem {
   airingEpisode?: number | null;
   airingAt?: number | null;
   trailerUrl?: string | null;
+  studio?: string | null;
+  season?: string | null;
   updatedAt: number;
 }
 
@@ -238,6 +240,8 @@ export function useCatalogPage(args: {
   year?: number | null;
   type?: string | null;
   genre?: string | null;
+  studio?: string | null;
+  season?: string | null;
   pollMs?: number;
 }) {
   const pageSize = args.pageSize ?? 50;
@@ -266,6 +270,8 @@ export function useCatalogPage(args: {
         if (args.year) params.set("year", String(args.year));
         if (args.type) params.set("type", args.type);
         if (args.genre) params.set("genre", args.genre);
+        if (args.studio) params.set("studio", args.studio);
+        if (args.season) params.set("season", args.season);
 
         const result = await fetchJson<CatalogPageResult>(
           `/api/animehub/catalog/list?${params.toString()}`,

@@ -238,6 +238,8 @@ interface SnapshotQuery {
   year?: number | null;
   type?: string | null;
   genre?: string | null;
+  studio?: string | null;
+  season?: string | null;
   text?: string;
 }
 
@@ -257,7 +259,9 @@ function querySnapshot(
       (status === "ALL" ? item.publicationStatus !== "HIDDEN" : item.publicationStatus === status) &&
       (!args.year || item.year === args.year) &&
       (!args.type || (item.type ?? "") === args.type) &&
-      (!args.genre || item.genres.some((g) => g.toLowerCase() === args.genre!.toLowerCase())),
+      (!args.genre || item.genres.some((g) => g.toLowerCase() === args.genre!.toLowerCase())) &&
+      (!args.studio || (item.studio ?? "").toLowerCase() === args.studio.toLowerCase()) &&
+      (!args.season || (item.season ?? "").toLowerCase() === args.season.toLowerCase()),
   );
 
   if (tokens.length > 0) {
@@ -298,6 +302,8 @@ export async function snapshotListPage(args: {
   year?: number | null;
   type?: string | null;
   genre?: string | null;
+  studio?: string | null;
+  season?: string | null;
 }): Promise<TursoCatalogPage | null> {
   try {
     const { items, version } = await loadSnapshotCatalog();
@@ -316,6 +322,8 @@ export async function snapshotSearchPage(args: {
   year?: number | null;
   type?: string | null;
   genre?: string | null;
+  studio?: string | null;
+  season?: string | null;
 }): Promise<TursoCatalogPage | null> {
   try {
     const { items, version } = await loadSnapshotCatalog();
