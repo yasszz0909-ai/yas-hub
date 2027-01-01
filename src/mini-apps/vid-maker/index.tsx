@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -15,6 +15,7 @@ import {
   Trash2,
   TriangleAlert,
   Type,
+  X,
 } from "lucide-react";
 
 import { buildPreviewDocument, renderScenesToVideo } from "./code-render";
@@ -161,6 +162,35 @@ interface Scene {
   code: string;
 }
 
+const MY_TEMPLATES_KEY = "yashub:vidmaker:templates";
+
+interface SavedTemplate {
+  id: string;
+  label: string;
+  code: string;
+}
+
+function encodeTemplate(code: string): string {
+  try {
+    return btoa(encodeURIComponent(code))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+  } catch {
+    return "";
+  }
+}
+
+function decodeTemplate(value: string): string | null {
+  try {
+    const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+    const padding = base64.length % 4 ? "=".repeat(4 - (base64.length % 4)) : "";
+    return decodeURIComponent(atob(base64 + padding));
+  } catch {
+    return null;
+  }
+}
+
 let sceneCounter = 0;
 function nextSceneId() {
   sceneCounter += 1;
@@ -181,6 +211,42 @@ export default function VidMaker() {
   const [previewDoc, setPreviewDoc] = useState<string | null>(null);
   const [music, setMusic] = useState<File | null>(null);
   const [subtitles, setSubtitles] = useState("");
+  const [myTemplates, setMyTemplates] = useState<SavedTemplate[]>([]);
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(MY_TEMPLATES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (Array.isArray(parsed)) {
+          setMyTemplates(
+            (parsed as SavedTemplate[])
+              .filter(
+                (item) =>
+                  item &&
+                  typeof item.id === "string" &&
+                  typeof item.label === "string" &&
+                  typeof item.code === "string",
+              )
+              .slice(0, 20),
+          );
+        }
+      }
+    } catch {
+      // localStorage tidak tersedia
+    }
+    const shared = new URLSearchParams(window.location.search).get("t");
+    if (shared) {
+      const code = decodeTemplate(shared);
+      if (code) {
+        const id = nextSceneId();
+        setScenes([{ id, code }]);
+        setActiveId(id);
+        setShareNotice("Template dari tautan dimuat.");
+      }
+    }
+  }, []);
   const musicInputRef = useRef<HTMLInputElement | null>(null);
 
   const ratio = RATIOS.find((item) => item.id === ratioId) ?? RATIOS[0];
@@ -191,6 +257,51 @@ export default function VidMaker() {
     setScenes((previous) =>
       previous.map((scene) => (scene.id === activeScene?.id ? { ...scene, code: value } : scene))
     );
+  };
+
+  const saveMyTemplate = () => {
+    const label = window.prompt("Nama template", "Template saya");
+    if (!label || !label.trim()) return;
+    const next: SavedTemplate[] = [
+      { id: `t-${Date.now()}`, label: label.trim().slice(0, 40), code: activeCode },
+      ...myTemplates,
+    ].slice(0, 20);
+    setMyTemplates(next);
+    try {
+      window.localStorage.setItem(MY_TEMPLATES_KEY, JSON.stringify(next));
+    } catch {
+      // localStorage tidak tersedia
+    }
+    setShareNotice("Template disimpan di perangkat ini.");
+  };
+
+  const removeMyTemplate = (id: string) => {
+    const next = myTemplates.filter((item) => item.id !== id);
+    setMyTemplates(next);
+    try {
+      window.localStorage.setItem(MY_TEMPLATES_KEY, JSON.stringify(next));
+    } catch {
+      // abaikan
+    }
+  };
+
+  const shareTemplate = async () => {
+    const encoded = encodeTemplate(activeCode);
+    if (!encoded) {
+      setShareNotice("Kode tidak bisa dibagikan.");
+      return;
+    }
+    const url = `${window.location.origin}${window.location.pathname}?t=${encoded}`;
+    if (url.length > 7000) {
+      setShareNotice("Kode terlalu panjang untuk tautan.");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareNotice("Tautan template disalin.");
+    } catch {
+      setShareNotice("Gagal menyalin tautan.");
+    }
   };
 
   const addScene = (copyOfActive: boolean) => {
@@ -388,6 +499,42 @@ export default function VidMaker() {
                     {template.label}
                   </button>
                 ))}
+                {myTemplates.map((template) => (
+                  <span
+                    key={template.id}
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--yh-border-surface)] px-2.5 py-0.5 text-[11px] text-[var(--yh-text-secondary)]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setActiveCode(template.code)}
+                      className="hover:text-[var(--yh-accent-text)]"
+                    >
+                      {template.label}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeMyTemplate(template.id)}
+                      aria-label={`Hapus template ${template.label}`}
+                      className="opacity-60 hover:text-red-400"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  onClick={saveMyTemplate}
+                  className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+                >
+                  Simpan template
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void shareTemplate()}
+                  className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
+                >
+                  Bagikan tautan
+                </button>
               </div>
             </div>
             <textarea
@@ -404,6 +551,11 @@ export default function VidMaker() {
               <code> ctx</code>, tanpa library eksternal. Artifact HTML lengkap yang punya
               <code> &lt;canvas&gt;</code> sendiri juga bisa ditempel.
             </p>
+            {shareNotice ? (
+              <p role="status" className="mt-1.5 text-xs text-[var(--yh-accent-text)]">
+                {shareNotice}
+              </p>
+            ) : null}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

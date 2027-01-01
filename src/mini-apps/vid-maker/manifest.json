@@ -7,7 +7,7 @@
   "category": "Media",
   "implementationStatus": "implemented",
   "defaultAvailabilityStatus": "active",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "icon": "vid-maker",
   "authRequired": false,
   "entryPoint": "vid-maker",
@@ -18,6 +18,16 @@
     "minPlatformVersion": "1.0.0"
   },
   "changelog": [
+    {
+      "version": "1.6.0",
+      "date": "2027-01-01",
+      "summary": "Galeri template pribadi: simpan, bagikan, dan impor template lewat tautan.",
+      "changes": [
+        "Tombol Simpan template menyimpan kode adegan aktif sebagai template pribadi di perangkat (maks. 20, bisa dihapus).",
+        "Tombol Bagikan tautan menyalin URL berisi template terkompresi (base64) yang bisa dibuka orang lain.",
+        "Membuka tautan berisi ?t=... otomatis memuat template ke adegan pertama."
+      ]
+    },
     {
       "version": "1.5.0",
       "date": "2027-01-01",
