@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Clock3,
   Film,
+  Flag,
   Heart,
   Loader2,
   Maximize2,
@@ -1775,6 +1776,19 @@ function Player({
               : `${episodes.length} episode`}
           </span>
         </div>
+        <a
+          href={`https://github.com/yasszz0909-ai/AnimeData/issues/new?labels=lapor-tautan&title=${encodeURIComponent(
+            `Lapor tautan rusak: ${detail.anime.slug}`,
+          )}&body=${encodeURIComponent(
+            `slug: ${detail.anime.slug}\njudul: ${detail.anime.title}\n\nTautan/episode yang rusak:\n`,
+          )}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mb-2 inline-flex items-center gap-1.5 self-start text-[11px] font-semibold text-[var(--yh-text-muted)] underline-offset-2 transition-colors hover:text-[var(--yh-accent-text)] hover:underline"
+        >
+          <Flag className="h-3 w-3" aria-hidden="true" />
+          Lapor tautan rusak
+        </a>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
           {episodes.map((episode, index) => {
             const active = episode.id === selectedEpisode?.id;
