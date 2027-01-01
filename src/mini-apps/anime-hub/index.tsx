@@ -1004,7 +1004,6 @@ function CatalogPage({
   type,
   genre,
   season,
-  studio,
   onPageChange,
   onSelect,
 }: {
@@ -1015,7 +1014,6 @@ function CatalogPage({
   type: string | null;
   genre: string | null;
   season?: string | null;
-  studio?: string | null;
   onPageChange: (page: number) => void;
   onSelect: (slug: string) => void;
 }) {
@@ -1027,7 +1025,7 @@ function CatalogPage({
     status,
     error,
     retry,
-  } = useCatalogPage({ tab, page, pageSize: PAGE_SIZE, sort, year, type, genre, season, studio });
+  } = useCatalogPage({ tab, page, pageSize: PAGE_SIZE, sort, year, type, genre, season });
 
   if (status === "loading-first") {
     return (
@@ -1820,14 +1818,12 @@ function AnimeDetail({
   slug,
   onBack,
   onSelectSlug,
-  onOpenStudio,
   episodeNumber,
   onEpisodeChange,
 }: {
   slug: string;
   onBack: () => void;
   onSelectSlug?: (slug: string) => void;
-  onOpenStudio?: (studio: string) => void;
   episodeNumber?: number | null;
   onEpisodeChange?: (episode: Episode) => void;
 }) {
@@ -2025,19 +2021,9 @@ function AnimeDetail({
             {detail.anime.studio || detail.anime.season ? (
               <div className="mt-4 flex flex-wrap gap-2">
                 {detail.anime.studio ? (
-                  onOpenStudio ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenStudio(detail.anime.studio ?? "")}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--yh-accent-text)]"
-                    >
-                      Studio: {detail.anime.studio}
-                    </button>
-                  ) : (
-                    <span className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-1 text-[11px] text-[var(--yh-text-secondary)]">
-                      Studio: {detail.anime.studio}
-                    </span>
-                  )
+                  <span className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-1 text-[11px] text-[var(--yh-text-secondary)]">
+                    Studio: {detail.anime.studio}
+                  </span>
                 ) : null}
                 {detail.anime.season ? (
                   <span className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-1 text-[11px] text-[var(--yh-text-secondary)]">
@@ -2227,7 +2213,6 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
   const typeFilter = searchParams.get("type");
   const genreFilter = searchParams.get("genre");
   const seasonFilter = searchParams.get("season");
-  const studioFilter = searchParams.get("studio");
   const q = searchParams.get("q") ?? "";
   const dayParamRaw = searchParams.get("day");
   const dayParam = dayParamRaw != null && /^[0-6]$/.test(dayParamRaw) ? Number(dayParamRaw) : null;
@@ -2340,10 +2325,6 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
           <AnimeDetail
             slug={watchSlug}
             onSelectSlug={openAnime}
-            onOpenStudio={(studio) => {
-              router.push(`/apps/anime-hub?studio=${encodeURIComponent(studio)}`);
-              window.scrollTo({ top: 0 });
-            }}
             episodeNumber={Number.isFinite(episodeNumber) ? episodeNumber : null}
             onBack={backToList}
             onEpisodeChange={(episode) => {
@@ -2562,17 +2543,6 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
               </option>
             ))}
           </select>
-          {studioFilter ? (
-            <button
-              type="button"
-              onClick={() => setParams({ studio: null, page: null })}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-accent-text)]"
-              title="Hapus filter studio"
-            >
-              Studio: {studioFilter}
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
-          ) : null}
           <select
             aria-label="Filter tipe"
             value={typeFilter ?? ""}
@@ -2628,7 +2598,6 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
           type={typeFilter}
           genre={genreFilter}
           season={seasonFilter}
-          studio={studioFilter}
           onPageChange={changePage}
           onSelect={openAnime}
         />
