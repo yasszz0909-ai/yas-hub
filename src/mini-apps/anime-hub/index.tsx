@@ -980,6 +980,48 @@ function readProgressEntries(): ProgressEntry[] {
   return entries.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 8);
 }
 
+type TrackStatus = "watching" | "planned" | "completed";
+
+interface TrackEntry {
+  status: TrackStatus;
+  score: number | null;
+  updatedAt: number;
+}
+
+const TRACK_PREFIX = "animehub:track:";
+const TRACK_LABELS: Record<TrackStatus, string> = {
+  watching: "Sedang ditonton",
+  planned: "Ingin ditonton",
+  completed: "Selesai",
+};
+
+function readTrack(slug: string): TrackEntry | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(`${TRACK_PREFIX}${slug}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<TrackEntry>;
+    const status = parsed.status;
+    if (status !== "watching" && status !== "planned" && status !== "completed") return null;
+    return {
+      status,
+      score: typeof parsed.score === "number" ? parsed.score : null,
+      updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeTrack(slug: string, entry: TrackEntry | null) {
+  try {
+    if (!entry) window.localStorage.removeItem(`${TRACK_PREFIX}${slug}`);
+    else window.localStorage.setItem(`${TRACK_PREFIX}${slug}`, JSON.stringify(entry));
+  } catch {
+    // localStorage tidak tersedia
+  }
+}
+
 function ContinueWatching({
   onOpen,
 }: {
@@ -1632,11 +1674,13 @@ function Player({
 function AnimeDetail({
   slug,
   onBack,
+  onSelectSlug,
   episodeNumber,
   onEpisodeChange,
 }: {
   slug: string;
   onBack: () => void;
+  onSelectSlug?: (slug: string) => void;
   episodeNumber?: number | null;
   onEpisodeChange?: (episode: Episode) => void;
 }) {
@@ -1644,10 +1688,12 @@ function AnimeDetail({
   const [selectedEpisodeId, setSelectedEpisodeId] = useState<string | null>(null);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [favorite, setFavorite] = useState(false);
+  const [track, setTrack] = useState<TrackEntry | null>(null);
   const appliedEpisodeRef = useRef<string | null>(null);
 
   useEffect(() => {
     setFavorite(isAnimeFavorite(slug));
+    setTrack(readTrack(slug));
   }, [slug]);
 
   useEffect(() => {
@@ -1763,6 +1809,55 @@ function AnimeDetail({
               />
               {favorite ? "Tersimpan di Favorit" : "Tambah ke Favorit"}
             </button>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {(Object.keys(TRACK_LABELS) as TrackStatus[]).map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  aria-pressed={track?.status === status}
+                  onClick={() => {
+                    const next =
+                      track?.status === status
+                        ? null
+                        : { status, score: track?.score ?? null, updatedAt: Date.now() };
+                    writeTrack(slug, next);
+                    setTrack(next);
+                  }}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    track?.status === status
+                      ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
+                      : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
+                  }`}
+                >
+                  {TRACK_LABELS[status]}
+                </button>
+              ))}
+              <label className="ml-1 inline-flex items-center gap-1.5 text-xs text-[var(--yh-text-secondary)]">
+                Skor
+                <select
+                  value={track?.score ?? ""}
+                  onChange={(event) => {
+                    const score = event.target.value ? Number(event.target.value) : null;
+                    const next: TrackEntry = {
+                      status: track?.status ?? "watching",
+                      score,
+                      updatedAt: Date.now(),
+                    };
+                    writeTrack(slug, next);
+                    setTrack(next);
+                  }}
+                  className="rounded-[var(--yh-radius-control)] border border-[var(--yh-input-border)] bg-[var(--yh-input-bg)] px-2 py-1 text-xs text-[var(--yh-text-primary)]"
+                >
+                  <option value="">–</option>
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--yh-text-secondary)]">
               {detail.anime.type ? <span>{detail.anime.type}</span> : null}
               {detail.anime.year ? (
@@ -1808,6 +1903,15 @@ function AnimeDetail({
           </div>
         </div>
       </div>
+
+      {onSelectSlug ? (
+        <SimilarAnime
+          slug={detail.anime.slug}
+          genres={detail.anime.genres}
+          year={detail.anime.year}
+          onSelect={onSelectSlug}
+        />
+      ) : null}
 
       {playable ? (
         <Player
@@ -1862,6 +1966,78 @@ function AnimeDetail({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function SimilarAnime({
+  slug,
+  genres,
+  year,
+  onSelect,
+}: {
+  slug: string;
+  genres: string[];
+  year: number | null;
+  onSelect: (slug: string) => void;
+}) {
+  const [items, setItems] = useState<CatalogItem[]>([]);
+
+  useEffect(() => {
+    const params = new URLSearchParams({
+      status: "ALL",
+      page: "1",
+      pageSize: "12",
+      sort: "popular",
+    });
+    if (genres[0]) params.set("genre", genres[0]);
+    else if (year) params.set("year", String(year));
+    else return;
+
+    let active = true;
+    fetch(`/api/animehub/catalog/list?${params.toString()}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: { items?: CatalogItem[] } | null) => {
+        if (!active || !payload || !Array.isArray(payload.items)) return;
+        setItems(payload.items.filter((item) => item.slug !== slug).slice(0, 6));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [slug, genres, year]);
+
+  if (items.length === 0) return null;
+
+  return (
+    <section
+      aria-label="Anime mirip"
+      className="rounded-3xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4 shadow-[var(--yh-shadow-card)] sm:p-5"
+    >
+      <div className="mb-3 flex items-center gap-2">
+        <Sparkles className="h-4 w-4 text-[var(--yh-accent-text)]" aria-hidden="true" />
+        <h2 className="text-sm font-semibold text-[var(--yh-text-primary)]">
+          Mirip ini{genres[0] ? ` · ${genres[0]}` : ""}
+        </h2>
+      </div>
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              onClick={() => onSelect(item.slug)}
+              className="flex w-full flex-col gap-1.5 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] p-2 text-left transition-colors hover:border-[var(--yh-accent)]"
+            >
+              <span className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-[var(--yh-bg-card)]">
+                <Poster src={item.posterUrl} alt="" sizes="120px" />
+              </span>
+              <span className="line-clamp-2 text-xs font-semibold text-[var(--yh-text-primary)]">
+                {item.title}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -1990,6 +2166,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
         <div className="relative z-10 mx-auto w-full max-w-6xl">
           <AnimeDetail
             slug={watchSlug}
+            onSelectSlug={openAnime}
             episodeNumber={Number.isFinite(episodeNumber) ? episodeNumber : null}
             onBack={backToList}
             onEpisodeChange={(episode) => {

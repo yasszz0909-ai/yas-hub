@@ -93,7 +93,7 @@
     "category": "Entertainment",
     "implementationStatus": "implemented",
     "defaultAvailabilityStatus": "active",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "icon": "anime-hub",
     "authRequired": false,
     "entryPoint": "anime-hub",
@@ -110,6 +110,16 @@
       "minPlatformVersion": "1.0.0"
     },
     "changelog": [
+      {
+        "version": "1.2.0",
+        "date": "2027-01-01",
+        "summary": "Tracker pribadi per judul dan rekomendasi 'Mirip ini'.",
+        "changes": [
+          "Tombol status tontonan pribadi di halaman detail: Sedang ditonton, Ingin ditonton, atau Selesai (tersimpan di perangkat).",
+          "Beri skor pribadi 1–10 untuk setiap anime.",
+          "Bagian 'Mirip ini' menampilkan rekomendasi berdasarkan genre yang sama (atau tahun yang sama bila genre kosong), bisa langsung dibuka."
+        ]
+      },
       {
         "version": "1.1.0",
         "date": "2026-12-28",
