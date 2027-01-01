@@ -90,6 +90,11 @@ function currentYear(): number {
   return new Date().getFullYear();
 }
 
+const YEAR_OPTIONS: number[] = Array.from(
+  { length: 9 },
+  (_, index) => currentYear() - index,
+);
+
 function parseYearParam(value: string | null): number | null {
   if (!value) return null;
   if (value === "all") return null;
@@ -918,6 +923,21 @@ function SearchResults({
           {total} hasil untuk “{text.trim()}”
         </p>
         <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter tahun"
+            value={year ?? ""}
+            onChange={(event) =>
+              onFilterChange({ year: event.target.value || "all" })
+            }
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+          >
+            <option value="">Semua tahun</option>
+            {YEAR_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
           <select
             aria-label="Filter tipe"
             value={type ?? ""}
@@ -2199,7 +2219,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
     if (text === q) return;
     const timer = window.setTimeout(() => {
       setParams(text ? { q: text, page: null, view: null } : { q: null, page: null });
-    }, 300);
+    }, 200);
     return () => window.clearTimeout(timer);
   }, [query, q, setParams]);
 
@@ -2222,7 +2242,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
         .then((response) => (response.ok ? response.json() : { items: [] }))
         .then((data: { items?: CatalogItem[] }) => setSuggestions(data.items ?? []))
         .catch(() => undefined);
-    }, 250);
+    }, 150);
     return () => {
       controller.abort();
       window.clearTimeout(timer);
@@ -2462,6 +2482,21 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
             {GENRE_OPTIONS.map((genre) => (
               <option key={genre} value={genre}>
                 {genre}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter tahun"
+            value={year ?? ""}
+            onChange={(event) =>
+              setParams({ year: event.target.value || null, page: null })
+            }
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+          >
+            <option value="">Semua tahun</option>
+            {YEAR_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
               </option>
             ))}
           </select>
