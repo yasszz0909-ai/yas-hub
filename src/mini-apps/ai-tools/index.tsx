@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Check, Copy, Database, Eye, ListChecks, Search, Star } from "lucide-react";
-import { AI_PROMPTS, PROMPT_CATEGORIES, type AiPrompt } from "./prompts";
+import { BookOpen, Check, Copy, ListChecks, Search, Star } from "lucide-react";
+import { AI_PROMPTS } from "./prompts";
 import { AI_SKILLS, SKILL_CATEGORIES, type AiSkill } from "./skills";
 import { copyText } from "./clipboard";
-import BigPromptLibrary from "./big-library";
-import { PromptPreviewDialog, type PreviewPrompt } from "./prompt-preview";
+import PromptLibrary from "./library";
 
-type Tab = "library" | "skills" | "big";
+type Tab = "library" | "skills";
 
 const FAVORITES_KEY = "yas-hub:ai-tools:favorites";
 
@@ -17,12 +16,7 @@ type FavoriteMap = Record<string, string[]>;
 export default function AiTools() {
   const [tab, setTab] = useState<Tab>("library");
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [preview, setPreview] = useState<PreviewPrompt | null>(null);
   const [favorites, setFavorites] = useState<FavoriteMap>({ prompts: [], skills: [] });
-
-  const [promptQuery, setPromptQuery] = useState("");
-  const [promptCategory, setPromptCategory] = useState<string>("Semua");
-  const [promptFavoriteOnly, setPromptFavoriteOnly] = useState(false);
 
   const [skillQuery, setSkillQuery] = useState("");
   const [skillCategory, setSkillCategory] = useState<string>("Semua");
@@ -65,20 +59,6 @@ export default function AiTools() {
     }
   }, [favorites]);
 
-  const filteredPrompts = useMemo(() => {
-    const needle = promptQuery.trim().toLowerCase();
-    return AI_PROMPTS.filter((item) => {
-      if (promptCategory !== "Semua" && item.category !== promptCategory) return false;
-      if (promptFavoriteOnly && !favorites.prompts.includes(item.id)) return false;
-      if (!needle) return true;
-      return (
-        item.title.toLowerCase().includes(needle) ||
-        item.use.toLowerCase().includes(needle) ||
-        item.prompt.toLowerCase().includes(needle)
-      );
-    });
-  }, [promptQuery, promptCategory, promptFavoriteOnly, favorites.prompts]);
-
   const filteredSkills = useMemo(() => {
     const needle = skillQuery.trim().toLowerCase();
     return AI_SKILLS.filter((item) => {
@@ -117,16 +97,16 @@ export default function AiTools() {
       <div>
         <h1 className="text-lg font-semibold text-[var(--yh-text-primary)]">AI Tools</h1>
         <p className="mt-1 text-sm text-[var(--yh-text-secondary)]">
-          {AI_PROMPTS.length} prompt pilihan, pustaka komunitas 100.000 prompt, dan {AI_SKILLS.length}{" "}
-          alur kerja (skill) berserta langkahnya. Salin, sesuaikan, tempel ke chatbot AI pilihanmu.
+          {AI_PROMPTS.length} prompt pilihan plus 100.000 prompt komunitas dalam satu pustaka, dan{" "}
+          {AI_SKILLS.length} alur kerja (skill) beserta langkahnya. Ada tombol Contoh Hasil untuk
+          melihat gambaran keluarannya.
         </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
         {[
-          { id: "library" as const, label: `Pustaka Prompt (${AI_PROMPTS.length})`, icon: BookOpen },
+          { id: "library" as const, label: "Pustaka Prompt", icon: BookOpen },
           { id: "skills" as const, label: `Skills Library (${AI_SKILLS.length})`, icon: ListChecks },
-          { id: "big" as const, label: "Pustaka 100K", icon: Database },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -149,95 +129,13 @@ export default function AiTools() {
         })}
       </div>
 
-      {tab === "big" ? (
-        <BigPromptLibrary />
-      ) : tab === "library" ? (
-        <div className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--yh-text-muted)]"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={promptQuery}
-                onChange={(event) => setPromptQuery(event.target.value)}
-                placeholder="Cari prompt, mis. ringkas, coding, video…"
-                className={`${fieldClass} pl-9`}
-                aria-label="Cari prompt"
-              />
-            </div>
-            <button
-              type="button"
-              aria-pressed={promptFavoriteOnly}
-              onClick={() => setPromptFavoriteOnly((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] border px-3 py-2 text-sm font-medium transition-colors ${
-                promptFavoriteOnly
-                  ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
-                  : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
-              }`}
-            >
-              <Star
-                className="h-4 w-4"
-                aria-hidden="true"
-                fill={promptFavoriteOnly ? "currentColor" : "none"}
-              />
-              Favorit
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {["Semua", ...PROMPT_CATEGORIES].map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={promptCategory === item}
-                onClick={() => setPromptCategory(item)}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  promptCategory === item
-                    ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)] text-[var(--yh-accent-text)]"
-                    : "border-[var(--yh-border-surface)] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)]"
-                }`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          <p className="text-xs text-[var(--yh-text-muted)]">
-            {filteredPrompts.length} prompt ditampilkan
-          </p>
-
-          {filteredPrompts.length === 0 ? (
-            <div className="rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-6 text-center text-sm text-[var(--yh-text-secondary)]">
-              Tidak ada prompt yang cocok dengan pencarianmu.
-            </div>
-          ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {filteredPrompts.map((item) => (
-                <PromptCard
-                  key={item.id}
-                  item={item}
-                  favorite={favorites.prompts.includes(item.id)}
-                  copied={copiedId === item.id}
-                  onToggleFavorite={() => toggleFavorite("prompts", item.id)}
-                  onCopy={() => handleCopy(item.id, item.prompt)}
-                  onPreview={() =>
-                    setPreview({
-                      title: item.title,
-                      category: item.category,
-                      use: item.use,
-                      prompt: item.prompt,
-                      sourceUrl: item.sourceUrl,
-                      sourceLabel: item.sourceLabel,
-                    })
-                  }
-                />
-              ))}
-            </div>
-          )}
-        </div>
+      {tab === "library" ? (
+        <PromptLibrary
+          favorites={favorites.prompts}
+          onToggleFavorite={(id) => toggleFavorite("prompts", id)}
+          copiedId={copiedId}
+          onCopy={(id, value) => void handleCopy(id, value)}
+        />
       ) : (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -316,94 +214,7 @@ export default function AiTools() {
           )}
         </div>
       )}
-
-      <PromptPreviewDialog
-        item={preview}
-        copied={copiedId === "preview"}
-        onClose={() => setPreview(null)}
-        onCopy={() => {
-          if (preview) void handleCopy("preview", preview.prompt);
-        }}
-      />
     </div>
-  );
-}
-
-function PromptCard({
-  item,
-  favorite,
-  copied,
-  onToggleFavorite,
-  onCopy,
-  onPreview,
-}: {
-  item: AiPrompt;
-  favorite: boolean;
-  copied: boolean;
-  onToggleFavorite: () => void;
-  onCopy: () => void;
-  onPreview: () => void;
-}) {
-  return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-semibold text-[var(--yh-text-primary)]">{item.title}</h3>
-          <span className="mt-1 inline-block rounded-full border border-[var(--yh-border-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--yh-text-muted)]">
-            {item.category}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={onToggleFavorite}
-          aria-label={favorite ? "Hapus dari favorit" : "Tandai favorit"}
-          aria-pressed={favorite}
-          className="rounded-full p-1.5 text-[var(--yh-text-muted)] transition-colors hover:text-[var(--yh-accent-text)]"
-        >
-          <Star
-            className="h-4 w-4"
-            aria-hidden="true"
-            fill={favorite ? "currentColor" : "none"}
-          />
-        </button>
-      </div>
-      <p className="text-xs leading-relaxed text-[var(--yh-text-secondary)]">{item.use}</p>
-      {item.sourceUrl ? (
-        <a
-          href={item.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-fit text-[11px] text-[var(--yh-text-muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--yh-accent-text)]"
-        >
-          Sumber: {item.sourceLabel ?? "komunitas"}
-        </a>
-      ) : null}
-      <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--yh-radius-control)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)] p-3 text-xs leading-relaxed text-[var(--yh-text-primary)]">
-        {item.prompt}
-      </pre>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={onPreview}
-          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-        >
-          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-          Pratinjau
-        </button>
-        <button
-          type="button"
-          onClick={onCopy}
-          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[var(--yh-border-surface)] px-3 py-1.5 text-xs font-medium text-[var(--yh-text-secondary)] transition-colors hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent-text)]"
-        >
-          {copied ? (
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          {copied ? "Tersalin" : "Salin prompt"}
-        </button>
-      </div>
-    </article>
   );
 }
 

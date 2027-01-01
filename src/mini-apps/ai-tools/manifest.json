@@ -3,11 +3,11 @@
   "id": "ai-tools",
   "slug": "ai-tools",
   "name": "AI Tools",
-  "description": "Pustaka 100.000 prompt AI komunitas + 197 prompt pilihan, 23 alur kerja (skill), pratinjau prompt, pencarian, filter kategori, dan favorit.",
+  "description": "Satu pustaka berisi 197 prompt pilihan + 100.000 prompt komunitas, 23 alur kerja (skill), pencarian, filter kategori, favorit, dan Contoh Hasil untuk melihat gambaran keluarannya.",
   "category": "Productivity",
   "implementationStatus": "implemented",
   "defaultAvailabilityStatus": "active",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "icon": "ai-tools",
   "authRequired": false,
   "entryPoint": "ai-tools",
@@ -18,6 +18,17 @@
     "minPlatformVersion": "1.0.0"
   },
   "changelog": [
+    {
+      "version": "1.4.0",
+      "date": "2027-01-01",
+      "summary": "Semua prompt digabung dalam satu Pustaka Prompt, plus Contoh Hasil untuk preview keluaran.",
+      "changes": [
+        "Tab terpisah 'Pustaka 100K' dihapus: 197 prompt pilihan dan 100.000 prompt komunitas kini ada di satu tab Pustaka Prompt dengan pencarian, filter kategori, dan favorit yang sama.",
+        "Tombol baru 'Contoh Hasil' membuka dialog pratinjau keluaran: gambar dibuat otomatis untuk prompt visual, teks untuk prompt tertulis, keduanya lewat layanan gratis Pollinations.",
+        "Dialog Contoh Hasil punya tombol Buat ulang, salin prompt, dan tautan sumber.",
+        "Prompt komunitas dimuat bertahap per 5.000 agar ringan tanpa menampilkan semua sekaligus."
+      ]
+    },
     {
       "version": "1.3.0",
       "date": "2027-01-01",
@@ -61,5 +72,5 @@
   ],
   "author": "Yas-Hub Team",
   "createdAt": "2026-12-31T00:00:00Z",
-  "updatedAt": "2027-01-01T08:15:00Z"
+  "updatedAt": "2027-01-01T09:05:00Z"
 }
