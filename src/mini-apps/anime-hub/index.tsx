@@ -127,6 +127,22 @@ function publicationLabel(status: CatalogItem["publicationStatus"]): string {
   return "Belum tersedia";
 }
 
+const releaseDateFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** Tanggal rilis dari firstAiredAt (epoch milidetik; detik juga ditoleransi). */
+function releaseDateLabel(anime: CatalogItem): string | null {
+  const raw = anime.firstAiredAt;
+  if (!raw || !Number.isFinite(raw)) return null;
+  const ms = raw < 1_000_000_000_000 ? raw * 1000 : raw;
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) return null;
+  return releaseDateFormatter.format(date);
+}
+
 function needsMoreEpisodes(anime: CatalogItem): boolean {
   const total = anime.totalEpisodes ?? 0;
   return (
@@ -767,7 +783,11 @@ function CatalogCard({
           {sourceStatusLabel(anime.sourceStatus)}
         </span>
         <span className="absolute bottom-2 left-2 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
-          {anime.publicationStatus === "COMING_SOON" ? "Segera" : coverageLabel(anime)}
+          {anime.publicationStatus === "COMING_SOON"
+            ? releaseDateLabel(anime)
+              ? `Rilis ${releaseDateLabel(anime)}`
+              : "Segera"
+            : coverageLabel(anime)}
         </span>
         {showProgress ? (
           <span className="absolute right-2 top-2 rounded-full bg-amber-400/95 px-2 py-0.5 text-[10px] font-semibold text-amber-950 backdrop-blur">
@@ -1933,6 +1953,12 @@ function AnimeDetail({
               <span className="rounded-full bg-[var(--yh-bg-muted)] px-2.5 py-1 text-[11px] font-medium text-[var(--yh-text-secondary)]">
                 {publicationLabel(detail.anime.publicationStatus)}
               </span>
+              {detail.anime.publicationStatus === "COMING_SOON" &&
+              releaseDateLabel(detail.anime) ? (
+                <span className="rounded-full bg-[var(--yh-accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--yh-accent-text)]">
+                  Rilis {releaseDateLabel(detail.anime)}
+                </span>
+              ) : null}
               {needsMoreEpisodes(detail.anime) ? (
                 <span className="rounded-full bg-amber-400/90 px-2.5 py-1 text-[11px] font-semibold text-amber-950">
                   Sedang Dilengkapi
