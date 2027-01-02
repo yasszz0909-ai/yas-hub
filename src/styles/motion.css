@@ -208,12 +208,16 @@
 /* -------------------------------------------- pratinjau kartu pengaturan */
 
 .yh-motion-preview .yh-reveal {
-  opacity: 0;
+  /* Terlihat samar saat diam supaya kartu pilihan tidak tampak kosong;
+     hover/fokus memutar animasi reveal penuh. */
+  opacity: 0.45;
 }
 
 .yh-motion-preview:hover .yh-reveal,
 .yh-motion-preview:focus-visible .yh-reveal,
-.yh-motion-preview[data-replay="true"] .yh-reveal {
+.yh-motion-preview[data-replay="true"] .yh-reveal,
+.group:hover .yh-motion-preview .yh-reveal,
+.group:focus-visible .yh-motion-preview .yh-reveal {
   opacity: 1;
   transform: none;
   filter: none;
