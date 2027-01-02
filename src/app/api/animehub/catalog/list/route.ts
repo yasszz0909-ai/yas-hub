@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { snapshotListPage } from "@/lib/animehub/snapshot";
-import {
-  tursoListCatalog,
-  tursoListCatalogPage,
-  type CatalogSort,
-} from "@/lib/animehub/turso";
+import { tursoListCatalogPage, type CatalogSort } from "@/lib/animehub/turso";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -76,17 +72,38 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const result = await tursoListCatalog({
-      publicationStatus: (statusParam === "ALL" ? "PLAYABLE" : statusParam) as
-        | "PLAYABLE"
-        | "COMING_SOON",
-      cursor: cursorParam,
-      pageSize,
+    // Jalur cursor lama (tanpa `page`/`sort`) sebelumnya membaca Turso yang
+    // sudah tidak diperbarui. Satukan ke snapshot agar semua klien melihat
+    // katalog yang sama; `page` turunan dari `cursor` dipertahankan demi
+    // kompatibilitas klien lama.
+    const size = pageSize ?? 50;
+    const cursorPage = cursorParam
+      ? Math.max(1, Math.floor(parseInt(cursorParam, 10) / size) + 1)
+      : 1;
+    const fromSnapshot = await snapshotListPage({
+      publicationStatus: statusParam as "ALL" | "PLAYABLE" | "COMING_SOON",
+      page: Number.isFinite(cursorPage) && cursorPage > 0 ? cursorPage : 1,
+      pageSize: size,
+      sort: "newest",
     });
-
-    return NextResponse.json(result, {
-      headers: { "Cache-Control": "no-store" },
-    });
+    if (!fromSnapshot) {
+      return NextResponse.json(
+        { error: "Katalog belum tersedia" },
+        { status: 503 }
+      );
+    }
+    const nextCursor =
+      fromSnapshot.page < fromSnapshot.totalPages
+        ? String(fromSnapshot.page * size)
+        : null;
+    return NextResponse.json(
+      { ...fromSnapshot, nextCursor },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        },
+      }
+    );
   } catch (error) {
     console.error("Error fetching catalog:", error);
     return NextResponse.json(

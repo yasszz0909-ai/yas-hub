@@ -1,161 +1,108 @@
 import { NextResponse } from "next/server";
 
-import { createAdminClient, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
+import { loadSnapshotCatalog } from "@/lib/animehub/snapshot";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-function summarizeDetail(value: unknown): { durationMs: number | null; steps: string[] } | null {
-  if (!value || typeof value !== "object") return null;
-  const detail = value as Record<string, unknown>;
-  const rawSteps = Array.isArray(detail.steps) ? detail.steps : [];
-  const steps = rawSteps
-    .filter((step): step is string => typeof step === "string")
-    .map((step) => step.split(":")[0] ?? step)
-    .slice(0, 20);
-  return {
-    durationMs: typeof detail.durationMs === "number" ? detail.durationMs : null,
-    steps,
+interface AnimeDataStatusReport {
+  generatedAt?: string;
+  publication?: Record<string, number>;
+  streamStats?: { total?: number; active?: number; stale?: number };
+  streamCoverage?: { episodes_with_stream?: number };
+  autopilot?: {
+    lastRunAt?: string;
+    lastHealth?: string;
+    lastPlayable?: number;
+    lastPlayableAt?: string;
   };
 }
 
+const REPORT_BASE =
+  "https://raw.githubusercontent.com/yasszz0909-ai/AnimeData";
+
+async function fetchReport<T>(path: string): Promise<T | null> {
+  try {
+    const response = await fetch(`${REPORT_BASE}/${path}`, {
+      next: { revalidate: 300 },
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Read-only aggregate health check for the public catalog and maintenance loop.
- * It intentionally returns no source names, source URLs, stream URLs, or error text.
+ * Health publik dari sumber data yang benar-benar dipakai UI: snapshot
+ * AnimeData (katalog) + laporan status/autopilot. Supabase lama tidak lagi
+ * menjadi sumber kebenaran karena tidak diperbarui pipeline.
  */
 export async function GET() {
-  if (!isSupabaseAdminConfigured()) {
-    return NextResponse.json(
-      { ok: false, error: "AnimeHub belum dikonfigurasi." },
-      { status: 503, headers: { "Cache-Control": "no-store" } }
-    );
-  }
-
   try {
-    const supabase = createAdminClient();
-
-    const counts = await Promise.all([
-      supabase.from("anime").select("id", { count: "exact", head: true }),
-      supabase
-        .from("anime")
-        .select("id", { count: "exact", head: true })
-        .eq("publication_status", "HIDDEN"),
-      supabase
-        .from("anime")
-        .select("id", { count: "exact", head: true })
-        .eq("publication_status", "COMING_SOON"),
-      supabase
-        .from("anime")
-        .select("id", { count: "exact", head: true })
-        .eq("publication_status", "PLAYABLE"),
-      supabase.from("anime_episode").select("id", { count: "exact", head: true }),
-      supabase
-        .from("anime_episode")
-        .select("id", { count: "exact", head: true })
-        .eq("verification_status", "PENDING"),
-      supabase
-        .from("anime_episode")
-        .select("id", { count: "exact", head: true })
-        .eq("verification_status", "VERIFIED"),
-      supabase
-        .from("anime_episode")
-        .select("id", { count: "exact", head: true })
-        .eq("verification_status", "FAILED"),
-      supabase
-        .from("anime_stream")
-        .select("id", { count: "exact", head: true })
-        .eq("verification_status", "VERIFIED"),
-      supabase.from("anime_sync_run").select("id", { count: "exact", head: true }),
+    const [catalog, status, autopilot] = await Promise.all([
+      loadSnapshotCatalog(),
+      fetchReport<AnimeDataStatusReport>(
+        "reports/status/animehub-status.json"
+      ),
+      fetchReport<AnimeDataStatusReport["autopilot"]>(
+        "reports/autopilot/state.json"
+      ),
     ]);
 
-    for (const result of counts) {
-      if (result.error) throw result.error;
+    const counts = { total: 0, playable: 0, hidden: 0, comingSoon: 0 };
+    for (const item of catalog.items) {
+      counts.total += 1;
+      if (item.publicationStatus === "PLAYABLE") counts.playable += 1;
+      else if (item.publicationStatus === "COMING_SOON")
+        counts.comingSoon += 1;
+      else if (item.publicationStatus === "HIDDEN") counts.hidden += 1;
     }
 
-    const [
-      animeTotal,
-      animeHidden,
-      animeComingSoon,
-      animePlayable,
-      episodesTotal,
-      episodesPending,
-      episodesVerified,
-      episodesFailed,
-      streamsVerified,
-      runsTotal,
-    ] = counts.map((result) => result.count ?? 0);
-
-    const [stateResult, latestRunResult, lastCompletedRunResult] = await Promise.all([
-      supabase
-        .from("anime_sync_state")
-        .select("last_run_at, next_run_at, last_error, lease_until, backoff_until")
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("anime_sync_run")
-        .select("started_at, finished_at, processed, published, failed")
-        .order("started_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("anime_sync_run")
-        .select("started_at, finished_at, processed, published, failed, detail")
-        .not("finished_at", "is", null)
-        .order("started_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
-
-    if (stateResult.error) throw stateResult.error;
-    if (latestRunResult.error) throw latestRunResult.error;
-    if (lastCompletedRunResult.error) throw lastCompletedRunResult.error;
-
-    const lastCompletedRun = lastCompletedRunResult.data
-      ? {
-          started_at: lastCompletedRunResult.data.started_at,
-          finished_at: lastCompletedRunResult.data.finished_at,
-          processed: lastCompletedRunResult.data.processed,
-          published: lastCompletedRunResult.data.published,
-          failed: lastCompletedRunResult.data.failed,
-          detail: summarizeDetail(lastCompletedRunResult.data.detail),
-        }
-      : null;
+    // Snapshot hanya memuat judul yang tampil (PLAYABLE/COMING_SOON), jadi
+    // jumlah HIDDEN dan total katalog diambil dari laporan status AnimeData
+    // agar health tidak melaporkan 0 hidden.
+    const published = status?.publication;
+    if (published) {
+      counts.playable = published.PLAYABLE ?? counts.playable;
+      counts.comingSoon = published.COMING_SOON ?? counts.comingSoon;
+      counts.hidden = published.HIDDEN ?? counts.hidden;
+      counts.total = counts.playable + counts.comingSoon + counts.hidden;
+    }
 
     return NextResponse.json(
       {
         ok: true,
         generatedAt: new Date().toISOString(),
         deployedCommit: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
-        catalog: {
-          total: animeTotal,
-          hidden: animeHidden,
-          comingSoon: animeComingSoon,
-          playable: animePlayable,
+        source: "animedata-snapshot",
+        snapshot: { version: catalog.version },
+        statusGeneratedAt: status?.generatedAt ?? null,
+        catalog: counts,
+        streams: {
+          total: status?.streamStats?.total ?? null,
+          active: status?.streamStats?.active ?? null,
+          stale: status?.streamStats?.stale ?? null,
+          episodesWithStream:
+            status?.streamCoverage?.episodes_with_stream ?? null,
         },
-        episodes: {
-          total: episodesTotal,
-          pending: episodesPending,
-          verified: episodesVerified,
-          failed: episodesFailed,
-        },
-        streams: { verified: streamsVerified },
         maintenance: {
-          runs: runsTotal,
-          lastRunAt: stateResult.data?.last_run_at ?? null,
-          nextRunAt: stateResult.data?.next_run_at ?? null,
-          hasError: Boolean(stateResult.data?.last_error),
-          leaseUntil: stateResult.data?.lease_until ?? null,
-          backoffUntil: stateResult.data?.backoff_until ?? null,
-          latestRun: latestRunResult.data ?? null,
-          lastCompletedRun,
+          lastRunAt: autopilot?.lastRunAt ?? null,
+          health: autopilot?.lastHealth ?? null,
+          lastPlayable: autopilot?.lastPlayable ?? null,
+          lastPlayableAt: autopilot?.lastPlayableAt ?? null,
         },
       },
-      { headers: { "Cache-Control": "no-store" } }
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        },
+      }
     );
   } catch {
     return NextResponse.json(
       { ok: false, error: "Status AnimeHub belum dapat dimuat." },
-      { status: 500, headers: { "Cache-Control": "no-store" } }
+      { status: 503, headers: { "Cache-Control": "no-store" } }
     );
   }
 }

@@ -3,6 +3,10 @@ import type { MetadataRoute } from "next";
 import { loadSnapshotCatalog } from "@/lib/animehub/snapshot";
 import { getRoute, miniApps } from "@/mini-apps/registry";
 
+// Sitemap adalah Route Handler yang di-cache secara default. Batasi umur
+// cache agar URL watch baru ikut terindeks tanpa menunggu deploy berikutnya.
+export const revalidate = 3600;
+
 function baseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
   if (configured) return configured.replace(/\/+$/, "");
@@ -56,12 +60,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: route.priority,
     })),
-    ...miniApps.map((app) => ({
-      url: `${base}${getRoute(app.slug)}`,
-      lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: 0.6,
-    })),
+    ...miniApps
+      .filter(
+        (app) =>
+          app.implementationStatus !== "planned" && app.slug !== "anime-hub"
+      )
+      .map((app) => ({
+        url: `${base}${getRoute(app.slug)}`,
+        lastModified: now,
+        changeFrequency: "weekly" as const,
+        priority: 0.6,
+      })),
     ...animeHubRoutes(base),
     ...(await animeWatchRoutes(base)),
   ];
