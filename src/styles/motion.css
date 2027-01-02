@@ -99,6 +99,16 @@
   will-change: opacity, transform;
 }
 
+
+/* Tanpa JavaScript, konten tidak boleh tertinggal tak terlihat. */
+@media (scripting: none) {
+  .yh-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+  }
+}
 .yh-reveal[data-revealed="true"] {
   opacity: 1;
   transform: none;
@@ -270,7 +280,17 @@
 }
 
 [data-motion="reduced"] .yh-reveal,
-[data-motion="reduced"] .yh-reveal[data-revealed="true"] {
+[data-motion="reduced"] 
+/* Tanpa JavaScript, konten tidak boleh tertinggal tak terlihat. */
+@media (scripting: none) {
+  .yh-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+  }
+}
+.yh-reveal[data-revealed="true"] {
   opacity: 1;
   transform: none;
   filter: none;
