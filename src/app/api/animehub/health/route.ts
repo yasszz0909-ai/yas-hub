@@ -9,7 +9,9 @@ interface AnimeDataStatusReport {
   generatedAt?: string;
   publication?: Record<string, number>;
   streamStats?: { total?: number; active?: number; stale?: number };
-  streamCoverage?: { episodes_with_stream?: number };
+  streamCoverage?:
+    | { episodes_with_stream?: number }
+    | Array<{ episodes_with_stream?: number }>;
   autopilot?: {
     lastRunAt?: string;
     lastHealth?: string;
@@ -84,7 +86,9 @@ export async function GET() {
           active: status?.streamStats?.active ?? null,
           stale: status?.streamStats?.stale ?? null,
           episodesWithStream:
-            status?.streamCoverage?.episodes_with_stream ?? null,
+            (Array.isArray(status?.streamCoverage)
+              ? status?.streamCoverage[0]?.episodes_with_stream
+              : status?.streamCoverage?.episodes_with_stream) ?? null,
         },
         maintenance: {
           lastRunAt: autopilot?.lastRunAt ?? null,
@@ -95,7 +99,7 @@ export async function GET() {
       },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
         },
       }
     );
