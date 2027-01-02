@@ -41,6 +41,32 @@ async function animeWatchRoutes(base: string): Promise<MetadataRoute.Sitemap> {
   }
 }
 
+async function animeStudioRoutes(base: string): Promise<MetadataRoute.Sitemap> {
+  // Halaman studio hanya berguna bila punya beberapa judul.
+  try {
+    const { items } = await loadSnapshotCatalog();
+    const counts = new Map<string, number>();
+    for (const anime of items) {
+      if (anime.publicationStatus !== "PLAYABLE") continue;
+      const studio = (anime.studio ?? "").trim();
+      if (!studio) continue;
+      counts.set(studio, (counts.get(studio) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .filter(([, count]) => count >= 3)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 200)
+      .map(([studio]) => ({
+        url: `${base}/apps/anime-hub/studio/${encodeURIComponent(studio)}`,
+        lastModified: new Date(),
+        changeFrequency: "weekly" as const,
+        priority: 0.5,
+      }));
+  } catch {
+    return [];
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = baseUrl();
   const now = new Date();
@@ -72,6 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.6,
       })),
     ...animeHubRoutes(base),
+    ...(await animeStudioRoutes(base)),
     ...(await animeWatchRoutes(base)),
   ];
 }

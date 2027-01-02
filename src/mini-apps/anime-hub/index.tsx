@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import LiveBackdrop from "@/components/backgrounds/LiveBackdrop";
 import { useInView } from "@/components/useInView";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -1005,6 +1006,7 @@ function CatalogPage({
   type,
   genre,
   season,
+  studio,
   onPageChange,
   onSelect,
 }: {
@@ -1015,6 +1017,7 @@ function CatalogPage({
   type: string | null;
   genre: string | null;
   season?: string | null;
+  studio?: string | null;
   onPageChange: (page: number) => void;
   onSelect: (slug: string) => void;
 }) {
@@ -1026,7 +1029,7 @@ function CatalogPage({
     status,
     error,
     retry,
-  } = useCatalogPage({ tab, page, pageSize: PAGE_SIZE, sort, year, type, genre, season });
+  } = useCatalogPage({ tab, page, pageSize: PAGE_SIZE, sort, year, type, genre, season, studio });
 
   if (status === "loading-first") {
     return (
@@ -2035,9 +2038,12 @@ function AnimeDetail({
             {detail.anime.studio || detail.anime.season ? (
               <div className="mt-4 flex flex-wrap gap-2">
                 {detail.anime.studio ? (
-                  <span className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-1 text-[11px] text-[var(--yh-text-secondary)]">
+                  <Link
+                    href={`/apps/anime-hub/studio/${encodeURIComponent(detail.anime.studio)}`}
+                    className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-1 text-[11px] text-[var(--yh-text-secondary)] hover:border-[var(--yh-accent)] hover:text-[var(--yh-accent)]"
+                  >
                     Studio: {detail.anime.studio}
-                  </span>
+                  </Link>
                 ) : null}
                 {detail.anime.season ? (
                   <span className="rounded-full border border-[var(--yh-border-surface)] px-2.5 py-1 text-[11px] text-[var(--yh-text-secondary)]">
@@ -2227,6 +2233,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
   const typeFilter = searchParams.get("type");
   const genreFilter = searchParams.get("genre");
   const seasonFilter = searchParams.get("season");
+  const studioFilter = searchParams.get("studio");
   const sortParam = searchParams.get("sort");
   const sortFilter: CatalogSort =
     sortParam === "popular" || sortParam === "newest" || sortParam === "title"
@@ -2242,6 +2249,24 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
   const dayParam = dayParamRaw != null && /^[0-6]$/.test(dayParamRaw) ? Number(dayParamRaw) : null;
   const episodeParam = searchParams.get("episode");
   const episodeNumber = episodeParam ? Number.parseInt(episodeParam, 10) : null;
+
+  const [studioOptions, setStudioOptions] = useState<
+    { name: string; count: number }[]
+  >([]);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/animehub/studios")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => {
+        if (alive && Array.isArray(payload?.studios)) {
+          setStudioOptions(payload.studios);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const [query, setQuery] = useState(q);
   const [suggestions, setSuggestions] = useState<CatalogItem[]>([]);
@@ -2615,6 +2640,21 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
             ))}
           </select>
           <select
+            aria-label="Filter studio"
+            value={studioFilter ?? ""}
+            onChange={(event) =>
+              setParams({ studio: event.target.value || null, page: null })
+            }
+            className="rounded-full border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--yh-text-secondary)] outline-none transition-colors focus:border-[var(--yh-accent)]"
+          >
+            <option value="">Semua studio</option>
+            {studioOptions.map((studio) => (
+              <option key={studio.name} value={studio.name}>
+                {studio.name} ({studio.count})
+              </option>
+            ))}
+          </select>
+          <select
             aria-label="Filter tipe"
             value={typeFilter ?? ""}
             onChange={(event) =>
@@ -2686,6 +2726,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
           type={typeFilter}
           genre={genreFilter}
           season={seasonFilter}
+          studio={studioFilter}
           onPageChange={changePage}
           onSelect={openAnime}
         />
