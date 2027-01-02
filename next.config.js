@@ -8,6 +8,14 @@ const nextConfig = {
         destination: "/admin/status",
         permanent: false,
       },
+      // Alias lama vercel.app tetap hidup setelah domain kanonis pindah.
+      // Alihkan permanen supaya SEO dan tautan lama tidak terpecah.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "yas-hub-two.vercel.app" }],
+        destination: "https://yas-hub.web.id/:path*",
+        permanent: true,
+      },
     ];
   },
   output: "standalone",
