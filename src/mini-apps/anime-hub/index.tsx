@@ -143,6 +143,17 @@ function releaseDateLabel(anime: CatalogItem): string | null {
   return releaseDateFormatter.format(date);
 }
 
+/**
+ * Label rilis untuk Segera Tayang: tanggal penuh bila tersedia, kalau tidak
+ * (AniList hanya tahu tahun) tampilkan tahunnya supaya tidak pernah kosong.
+ */
+function releaseWindowLabel(anime: CatalogItem): string | null {
+  const exact = releaseDateLabel(anime);
+  if (exact) return exact;
+  const year = anime.year;
+  return year && Number.isFinite(year) ? `Tahun ${year}` : null;
+}
+
 function needsMoreEpisodes(anime: CatalogItem): boolean {
   const total = anime.totalEpisodes ?? 0;
   return (
@@ -784,8 +795,8 @@ function CatalogCard({
         </span>
         <span className="absolute bottom-2 left-2 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
           {anime.publicationStatus === "COMING_SOON"
-            ? releaseDateLabel(anime)
-              ? `Rilis ${releaseDateLabel(anime)}`
+            ? releaseWindowLabel(anime)
+              ? `Rilis ${releaseWindowLabel(anime)}`
               : "Segera"
             : coverageLabel(anime)}
         </span>
@@ -1954,9 +1965,9 @@ function AnimeDetail({
                 {publicationLabel(detail.anime.publicationStatus)}
               </span>
               {detail.anime.publicationStatus === "COMING_SOON" &&
-              releaseDateLabel(detail.anime) ? (
+              releaseWindowLabel(detail.anime) ? (
                 <span className="rounded-full bg-[var(--yh-accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--yh-accent-text)]">
-                  Rilis {releaseDateLabel(detail.anime)}
+                  Rilis {releaseWindowLabel(detail.anime)}
                 </span>
               ) : null}
               {needsMoreEpisodes(detail.anime) ? (
