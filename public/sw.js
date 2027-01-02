@@ -1,6 +1,8 @@
-const CACHE_VERSION = "yashub-pwa-v2";
+const CACHE_VERSION = "yashub-pwa-v3";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
+const IMAGE_CACHE = `${CACHE_VERSION}-images`;
+const IMAGE_CACHE_LIMIT = 150;
 
 const PRECACHE_URLS = [
   "/offline",
@@ -44,8 +46,40 @@ function isBypassedRequest(url, request) {
   return false;
 }
 
+async function trimCache(cache, limit) {
+  const keys = await cache.keys();
+  while (keys.length > limit) {
+    const oldest = keys.shift();
+    if (oldest) await cache.delete(oldest);
+  }
+}
+
+// Poster katalog berada di host lain (CDN sumber). Tanpa penanganan ini,
+// gambar tidak pernah tersimpan sehingga kartu kosong saat offline.
+async function cacheImage(request) {
+  const cache = await caches.open(IMAGE_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  try {
+    const response = await fetch(request);
+    if (response && (response.ok || response.type === "opaque")) {
+      cache
+        .put(request, response.clone())
+        .then(() => trimCache(cache, IMAGE_CACHE_LIMIT))
+        .catch(() => undefined);
+    }
+    return response;
+  } catch {
+    return cached || Response.error();
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
+  if (event.request.method === "GET" && event.request.destination === "image") {
+    event.respondWith(cacheImage(event.request));
+    return;
+  }
   if (isBypassedRequest(url, event.request)) return;
 
   // Navigation requests: Network-first, fall back to cached page or /offline
