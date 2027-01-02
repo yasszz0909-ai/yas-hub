@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import DrawerState from "@/components/DrawerState"
+import VisitTracker from "@/components/VisitTracker"
 import MaintenancePage from "@/app/maintenance/page"
 import Script from "next/script"
 import {
@@ -190,6 +191,7 @@ export default function RootLayout({
           {APPEARANCE_BOOTSTRAP_SCRIPT}
         </Script>
         <DrawerState>{children}</DrawerState>
+        <VisitTracker />
       </body>
     </html>
   )
