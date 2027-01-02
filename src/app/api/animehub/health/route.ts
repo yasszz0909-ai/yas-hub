@@ -8,7 +8,9 @@ export const runtime = "nodejs";
 interface AnimeDataStatusReport {
   generatedAt?: string;
   publication?: Record<string, number>;
-  streamStats?: { total?: number; active?: number; stale?: number };
+  streamStats?:
+    | { total?: number; active?: number; stale?: number }
+    | Array<{ total?: number; active?: number; stale?: number }>;
   streamCoverage?:
     | { episodes_with_stream?: number }
     | Array<{ episodes_with_stream?: number }>;
@@ -82,9 +84,18 @@ export async function GET() {
         statusGeneratedAt: status?.generatedAt ?? null,
         catalog: counts,
         streams: {
-          total: status?.streamStats?.total ?? null,
-          active: status?.streamStats?.active ?? null,
-          stale: status?.streamStats?.stale ?? null,
+          total:
+            (Array.isArray(status?.streamStats)
+              ? status?.streamStats[0]?.total
+              : status?.streamStats?.total) ?? null,
+          active:
+            (Array.isArray(status?.streamStats)
+              ? status?.streamStats[0]?.active
+              : status?.streamStats?.active) ?? null,
+          stale:
+            (Array.isArray(status?.streamStats)
+              ? status?.streamStats[0]?.stale
+              : status?.streamStats?.stale) ?? null,
           episodesWithStream:
             (Array.isArray(status?.streamCoverage)
               ? status?.streamCoverage[0]?.episodes_with_stream
