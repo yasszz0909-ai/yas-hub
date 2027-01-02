@@ -81,6 +81,7 @@ export default function AppNav() {
           width: collapsed
             ? "calc(4.5rem - 0.75rem)"
             : "calc(15rem - 0.75rem)",
+          viewTransitionName: "yh-sidebar",
         }}
       >
         <div className="flex items-center justify-between px-3 py-3">
@@ -216,7 +217,10 @@ export default function AppNav() {
       <nav
         aria-label="Navigasi bawah"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] lg:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        style={{
+          paddingBottom: "env(safe-area-inset-bottom)",
+          viewTransitionName: "yh-bottom-nav",
+        }}
       >
         <ul className="mx-auto grid max-w-md grid-cols-5 items-center px-2 py-1.5">
           {MOBILE_NAV_ITEMS.slice(0, 2).map((item) => (

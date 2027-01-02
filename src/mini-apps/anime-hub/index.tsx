@@ -5,7 +5,7 @@ import Link from "next/link";
 import LiveBackdrop from "@/components/backgrounds/LiveBackdrop";
 import { useInView } from "@/components/useInView";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Suspense, ViewTransition, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   ArrowLeft,
   Bell,
@@ -784,11 +784,17 @@ function CatalogCard({
       className="yh-reveal yh-card-sheen yh-card-lift group flex flex-col overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-left shadow-[var(--yh-shadow-card)] hover:border-[var(--yh-accent)]"
     >
       <div className="relative aspect-[2/3] overflow-hidden bg-[var(--yh-bg-muted)]">
-        <Poster
-          src={anime.posterUrl}
-          alt={`Poster ${anime.title}`}
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
-        />
+        <ViewTransition
+          name={`anime-poster-${anime.slug}`}
+          share="yh-poster"
+          default="none"
+        >
+          <Poster
+            src={anime.posterUrl}
+            alt={`Poster ${anime.title}`}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
+          />
+        </ViewTransition>
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/80 to-transparent" />
         <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
           {sourceStatusLabel(anime.sourceStatus)}
@@ -1949,12 +1955,18 @@ function AnimeDetail({
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--yh-accent-soft)] blur-3xl" />
         <div className="relative grid gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
           <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-[var(--yh-border-surface)] bg-[var(--yh-bg-muted)]">
-            <Poster
-              src={detail.anime.posterUrl}
-              alt={`Poster ${detail.anime.title}`}
-              sizes="(max-width: 640px) 180px, 180px"
-              priority
-            />
+            <ViewTransition
+              name={`anime-poster-${detail.anime.slug}`}
+              share="yh-poster"
+              default="none"
+            >
+              <Poster
+                src={detail.anime.posterUrl}
+                alt={`Poster ${detail.anime.title}`}
+                sizes="(max-width: 640px) 180px, 180px"
+                priority
+              />
+            </ViewTransition>
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -2726,6 +2738,21 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
         </>
       ) : null}
 
+      <ViewTransition
+        key={
+          favoritesView
+            ? "favorit"
+            : scheduleView
+              ? "jadwal"
+              : q
+                ? `cari:${q}:${tab}`
+                : `katalog:${tab}:${page}:${sortFilter}:${year ?? ""}:${typeFilter ?? ""}:${genreFilter ?? ""}:${seasonFilter ?? ""}:${studioFilter ?? ""}`
+        }
+        name="animehub-view"
+        share="yh-view"
+        enter="auto"
+        default="none"
+      >
       {favoritesView ? (
         <FavoritesView onSelect={openAnime} />
       ) : scheduleView ? (
@@ -2768,6 +2795,7 @@ function AnimeHubContent({ watchSlug }: { watchSlug?: string }) {
           onSelect={openAnime}
         />
       )}
+      </ViewTransition>
       </div>
     </>
   );

@@ -544,3 +544,132 @@
 [data-motion="reduced"] body::after {
   animation: none !important;
 }
+
+/* ===================================================== Transisi halaman v4 */
+/* React <ViewTransition> di app/template.tsx memakai View Transitions API:
+   halaman lama dianimasikan keluar, halaman baru masuk sesudahnya. */
+
+::view-transition-old(.yh-page-out) {
+  animation: yh-vt-page-out 190ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(.yh-page-in) {
+  animation: yh-vt-page-in 330ms var(--motion-ease) both;
+}
+
+@keyframes yh-vt-page-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.986);
+    filter: blur(3px);
+  }
+}
+
+@keyframes yh-vt-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.986);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Crossfade saat konten berganti di rute yang sama (tab, filter, jadwal). */
+::view-transition-old(.yh-view-out) {
+  animation: yh-vt-view-out 160ms ease-in both;
+}
+
+::view-transition-new(.yh-view-in) {
+  animation: yh-vt-view-in 280ms var(--motion-ease) both;
+}
+
+@keyframes yh-vt-view-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes yh-vt-view-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Morph poster: kartu katalog -> hero halaman detail. */
+::view-transition-group(.yh-poster) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--motion-ease);
+}
+
+::view-transition-old(.yh-poster),
+::view-transition-new(.yh-poster) {
+  height: 100%;
+  object-fit: cover;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+@supports (view-transition-name: x) {
+  .yh-route-enter {
+    animation: none;
+  }
+}
+
+/* Kartu dengan reveal + lift: transisi reveal tidak boleh tertimpa aturan lift. */
+.yh-reveal.yh-card-lift,
+.yh-reveal.yh-hover-lift {
+  transition:
+    opacity var(--motion-duration) var(--motion-ease),
+    transform var(--motion-duration) var(--motion-ease),
+    filter var(--motion-duration) var(--motion-ease),
+    clip-path var(--motion-duration) var(--motion-ease),
+    box-shadow var(--motion-duration) var(--motion-ease),
+    border-color var(--motion-duration) var(--motion-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
+/* Kelas `share` untuk perpindahan tampilan di dalam AnimeHub. */
+::view-transition-old(.yh-view) {
+  animation: yh-vt-view-out 160ms ease-in both;
+}
+
+::view-transition-new(.yh-view) {
+  animation: yh-vt-view-in 280ms var(--motion-ease) both;
+}
+
+/* Header, sidebar, dan nav bawah tidak ikut berubah saat pindah halaman. */
+::view-transition-group(yh-header),
+::view-transition-group(yh-sidebar),
+::view-transition-group(yh-bottom-nav) {
+  animation: none;
+  z-index: 5;
+}
+
+::view-transition-old(yh-header),
+::view-transition-new(yh-header),
+::view-transition-old(yh-sidebar),
+::view-transition-new(yh-sidebar),
+::view-transition-old(yh-bottom-nav),
+::view-transition-new(yh-bottom-nav) {
+  animation: none;
+}

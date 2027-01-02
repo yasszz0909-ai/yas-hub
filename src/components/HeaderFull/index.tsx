@@ -58,6 +58,7 @@ export default function HeaderFull() {
   return (
     <header
       className="fixed top-0 left-0 right-0 z-40 h-16 border-b border-[var(--yh-header-border)] bg-[var(--yh-header-bg)] backdrop-blur-[var(--yh-header-blur)] transition-colors duration-[var(--yh-duration)]"
+      style={{ viewTransitionName: "yh-header" }}
     >
       <div className="flex h-full items-center justify-between px-3 sm:px-5">
         <div className="flex items-center gap-2 sm:gap-3">
