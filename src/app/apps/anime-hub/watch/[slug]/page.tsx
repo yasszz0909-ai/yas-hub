@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { snapshotDetail } from "@/lib/animehub/snapshot"
+import { siteUrl } from "@/lib/site-url"
 import { getDynamicMiniAppBySlug } from "@/mini-apps/dynamic-registry"
 import { MiniAppShell } from "@/mini-apps/shell"
 import AnimeHubApp from "@/mini-apps/anime-hub"
@@ -13,13 +14,6 @@ function plainText(value: string | null | undefined): string {
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-}
-
-function siteUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL
-  if (configured) return configured.replace(/\/+$/, "")
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`
-  return "https://yas-hub.web.id"
 }
 
 export async function generateMetadata({

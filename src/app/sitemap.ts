@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { loadSnapshotCatalog } from "@/lib/animehub/snapshot";
+import { siteUrl } from "@/lib/site-url";
 import { getRoute, miniApps } from "@/mini-apps/registry";
 
 // Sitemap adalah Route Handler yang di-cache secara default. Batasi umur
@@ -8,10 +9,7 @@ import { getRoute, miniApps } from "@/mini-apps/registry";
 export const revalidate = 3600;
 
 function baseUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL;
-  if (configured) return configured.replace(/\/+$/, "");
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return "https://yas-hub.web.id";
+  return siteUrl();
 }
 
 function animeHubRoutes(base: string): MetadataRoute.Sitemap {

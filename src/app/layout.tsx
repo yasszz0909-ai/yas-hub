@@ -3,6 +3,7 @@ import DrawerState from "@/components/DrawerState"
 import VisitTracker from "@/components/VisitTracker"
 import MaintenancePage from "@/app/maintenance/page"
 import Script from "next/script"
+import { siteUrl } from "@/lib/site-url"
 import {
   Geist,
   Geist_Mono,
@@ -57,9 +58,6 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 })
 
-/** Domain produksi milik sendiri (dibeli 2027); dipakai bila env tidak diset. */
-const PRODUCTION_SITE_URL = "https://yas-hub.web.id"
-
 export const viewport: Viewport = {
   themeColor: "#14b8a6",
   width: "device-width",
@@ -68,12 +66,7 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ||
-      (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production" && process.env.VERCEL_URL
-        ? `https://${process.env.VERCEL_URL}`
-        : PRODUCTION_SITE_URL)
-  ),
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "Yas-Hub — Satu Hub, Banyak Dunia",
     template: "%s | Yas-Hub",
