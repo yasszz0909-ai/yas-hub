@@ -287,3 +287,70 @@ episode baru terdeteksi → tampil di AnimeHub (target <15 menit)
 jadwal entri per minggu
 DAU/WAU, retensi 7 hari, funnel, penghasilan bulanan, LCP
 ```
+
+---
+
+## 8. Estimasi waktu: kapan HIDDEN menjadi PLAYABLE?
+
+Angka dasar 14:06Z: HIDDEN **8.589**, PLAYABLE 2.472. Laju worker diukur
+3.892 job / 4.449 s = **0,875 job/dtk**. Sukses satu jendela
+`sourceHealth`: **63,3 %** dari yang selesai (DONE/(DONE+FAILED)),
+**43,1 %** bila retrying dihitung. Antrean = 86.657 verify + 5.944 detail +
+103 discover = **92.614 job**.
+
+### 8.1 Tidak semua HIDDEN bisa jadi PLAYABLE
+
+| Alasan HIDDEN | Jumlah | Bisa dipulihkan? |
+|---|---:|---|
+| episode belum terverifikasi | 5.231 | **ya**, langsung (§8.2) |
+| tanpa episode | 1.838 | ya, setelah detail diulang; sebagian sumber mati |
+| tanpa judul/poster | 795 | ya, setelah metadata diisi |
+| terblokir | 567 | hanya bila sumber hidup kembali |
+| tanpa tipe | 139 | ya, setelah metadata |
+| belum tayang | 19 | ya, saat jadwal tayangnya tiba |
+
+Plafon teoretis = 8.589. Realistis yang **bisa** dipulihkan ≈ **6.500–7.000**
+(sisa ~15–20 % bergantung sumber yang diblokir permanen / tidak punya episode).
+
+### 8.2 Tuas tercepat: jalur "episode pertama" (wajib ditambahkan ke worker)
+
+Aturan PLAYABLE = ≥1 episode VERIFIED. Saat ini yang diklaim lebih dulu adalah
+episode sejak awal, tetapi antrean berisi **semua** episode (86.657 job untuk
+±5.231 anime). Tambahkan **lane khusus HIDDEN**: hanya episode paling awal dari
+anime HIDDEN yang belum punya episode VERIFIED, prioritas 0, batas 1 job per
+anime. Dengan begitu satu anime cukup 1 verifikasi untuk berubah PLAYABLE.
+
+Perhitungan: 5.231 job × 1 percobaan ÷ 2 job/dtk ≈ **44 menit kerja**.
+Ditambah overhead gagal/antrean ±3× → **±2–4 jam kerja** (±1 siklus penuh).
+
+### 8.3 Tiga skenario waktu
+
+| Skenario | Syarat | Laju | Sampai PLAYABLE 7.000 | Sampai HIDDEN habis dipulihkan |
+|---|---|---:|---|---|
+| **A. Tanpa perbaikan** (status hari ini) | sumber mati tetap diklaim | 0,875 job/dtk, 43 % | **tidak tercapai** — antrean tumbuh lebih cepat dari penyelesaian | tidak tercapai |
+| **B. Rencana jalan (target)** | karantina + retry pintar + lane episode pertama + sitemap/arsip | 2–3 job/dtk, ≥85 % | **2–4 hari** setelah perbaikan aktif | **4–8 minggu** (sisanya bergantung sumber diblokir) |
+| **C. Dengan sumber diblokir pulih** (kuramanime 32.307 verify ikut hidup) | buka blokir §2.4 | 3 job/dtk, ≥90 % | **1–2 hari** | **2–3 minggu** |
+
+Catatan: skenario B adalah dasar peta jalan §6; target 7.000 dicapai jauh lebih
+cepat daripada "semua HIDDEN habis" karena 7.000 hanya butuh **+4.528** dari
+5.231 yang sudah menunggu satu verifikasi.
+
+### 8.4 Ekor yang tidak bisa dikejar
+- **19 belum tayang** — menunggu jadwal aslinya (bisa berbulan-bulan).
+- **567 terblokir** — terkunci di sumber mati; baru bisa setelah §2.4 berhasil.
+- **≈1.000–1.500 tanpa episode/judul** — hanya bisa setelah detail/metadata
+  berhasil ditarik; sebagian akan tetap kosong.
+Itu sebabnya target resmi ditulis "**semua HIDDEN yang dapat dipulihkan**",
+bukan 100 % HIDDEN.
+
+### 8.5 Supaya estimasi tetap jujur — diukur tiap siklus
+Simpan ke `animehub-status.json` lalu hitung ETA otomatis:
+```
+konversi_harian   = HIDDEN→PLAYABLE per 24 jam (dari riwayat status)
+sisa_pulihkan     = HIDDEN di 4 kelompok "bisa" (tabel 8.1)
+ETA               = sisa_pulihkan / konversi_harian
+laju_konversi     = jumlah anime HIDDEN dengan episode pertama VERIFIED / siklus
+```
+Alert bila `laju_konversi` < 100/jam (berarti lane macet) atau sukses < 80 %.
+ETA dilaporkan ulang setiap minggu; tidak boleh dijanjikan sebagai tanggal
+tetap selama syarat §8.3 belum semua aktif.
