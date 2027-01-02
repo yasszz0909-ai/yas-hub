@@ -85,6 +85,21 @@ export default async function AnimeHubWatchPage({
       }
     : null
 
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Beranda", item: `${siteUrl()}/` },
+      { "@type": "ListItem", position: 2, name: "AnimeHub", item: `${siteUrl()}/apps/anime-hub` },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: detail?.anime.title ?? slug,
+        item: `${siteUrl()}/apps/anime-hub/watch/${slug}`,
+      },
+    ],
+  }
+
   return (
     <MiniAppShell
       title={app.name}
@@ -106,6 +121,12 @@ export default async function AnimeHubWatchPage({
           }}
         />
       ) : null}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <AnimeHubApp watchSlug={slug} />
       <AnimeHubRelatedTitles slug={slug} />
       <MiniAppHelpButton slug={app.slug} />
