@@ -10,22 +10,30 @@ import {
   type ReactNode,
 } from "react"
 import {
+  DEFAULT_MOTION_GAIN,
   DEFAULT_MOTION_ID,
+  MOTION_GAIN_STORAGE_KEY,
   MOTION_STORAGE_KEY,
   REDUCED_MOTION_ID,
+  sanitizeMotionGain,
   sanitizeMotionId,
+  type MotionGainId,
   type MotionStyleId,
 } from "@/lib/theme/motion"
 
 interface MotionContextValue {
   motion: MotionStyleId
   setMotion: (motion: MotionStyleId) => void
+  gain: MotionGainId
+  setGain: (gain: MotionGainId) => void
   mounted: boolean
 }
 
 const MotionContext = createContext<MotionContextValue>({
   motion: DEFAULT_MOTION_ID,
   setMotion: () => {},
+  gain: DEFAULT_MOTION_GAIN,
+  setGain: () => {},
   mounted: false,
 })
 
@@ -35,16 +43,20 @@ const MotionContext = createContext<MotionContextValue>({
  */
 export function MotionProvider({ children }: { children: ReactNode }) {
   const [motion, setMotionState] = useState<MotionStyleId>(DEFAULT_MOTION_ID)
+  const [gain, setGainState] = useState<MotionGainId>(DEFAULT_MOTION_GAIN)
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     let saved: MotionStyleId | null = null
+    let savedGain: MotionGainId | null = null
     try {
       saved = sanitizeMotionId(localStorage.getItem(MOTION_STORAGE_KEY))
+      savedGain = sanitizeMotionGain(localStorage.getItem(MOTION_GAIN_STORAGE_KEY))
     } catch {
       saved = null
     }
     if (saved) setMotionState(saved)
+    if (savedGain) setGainState(savedGain)
     setMounted(true)
   }, [])
 
@@ -59,11 +71,12 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 
     const apply = () => {
       root.dataset.motion = media?.matches ? REDUCED_MOTION_ID : motion
+      root.dataset.motionGain = gain
     }
     apply()
     media?.addEventListener("change", apply)
     return () => media?.removeEventListener("change", apply)
-  }, [motion])
+  }, [motion, gain])
 
   const setMotion = useCallback((next: MotionStyleId) => {
     setMotionState(next)
@@ -75,9 +88,18 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const setGain = useCallback((next: MotionGainId) => {
+    setGainState(next)
+    try {
+      localStorage.setItem(MOTION_GAIN_STORAGE_KEY, next)
+    } catch {
+      // Sama seperti di atas.
+    }
+  }, [])
+
   const value = useMemo(
-    () => ({ motion, setMotion, mounted }),
-    [motion, setMotion, mounted]
+    () => ({ motion, setMotion, gain, setGain, mounted }),
+    [motion, setMotion, gain, setGain, mounted]
   )
 
   return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>

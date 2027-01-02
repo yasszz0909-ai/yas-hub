@@ -1,19 +1,29 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    GAYA ANIMASI YAS-HUB (motion.css)
    Dipilih lewat preferensi pengguna: <html data-motion="halus"> dst.
    Semua efek hanya memakai transform/opacity/filter/clip-path.
    ========================================================================== */
 
 :root {
-  --motion-duration: 220ms;
+  --motion-duration: 260ms;
   --motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --motion-raise: 12px;
+  --motion-raise: 18px;
   --motion-slide: 24px;
   --motion-scale: 0.96;
   --motion-blur: 6px;
   --motion-tilt: 12deg;
-  --motion-hover-lift: -4px;
-  --motion-stagger: 45ms;
+  --motion-hover-lift: -6px;
+  --motion-stagger: 55ms;
+  /* Pengali jarak/skala; diatur lewat data-motion-gain di <html>. */
+  --motion-gain: 1;
+}
+
+[data-motion-gain="ringan"] {
+  --motion-gain: 0.7;
+}
+
+[data-motion-gain="kuat"] {
+  --motion-gain: 1.7;
 }
 
 [data-motion="cepat"] {
@@ -47,7 +57,7 @@
 }
 
 [data-motion="angkat"] {
-  --motion-hover-lift: -6px;
+  --motion-hover-lift: -10px;
 }
 
 [data-motion="kilau"] {
@@ -80,7 +90,7 @@
 
 .yh-reveal {
   opacity: 0;
-  transform: translate3d(0, var(--motion-raise), 0);
+  transform: translate3d(0, calc(var(--motion-raise) * var(--motion-gain)), 0);
   transition:
     opacity var(--motion-duration) var(--motion-ease),
     transform var(--motion-duration) var(--motion-ease),
@@ -99,7 +109,7 @@
 /* Var per gaya. `data-motion-preview` dipakai kartu pratinjau di Pengaturan
    agar contoh bisa memakai gaya lain tanpa mengubah <html>. */
 :is([data-motion="meluncur"], [data-motion-preview="meluncur"]) .yh-reveal {
-  transform: translate3d(calc(var(--motion-slide) * -1), 0, 0);
+  transform: translate3d(calc(var(--motion-slide) * -1 * var(--motion-gain)), 0, 0);
 }
 
 :is([data-motion="zoom"], [data-motion-preview="zoom"]) .yh-reveal {
@@ -107,11 +117,11 @@
 }
 
 :is([data-motion="lumer"], [data-motion-preview="lumer"]) .yh-reveal {
-  filter: blur(var(--motion-blur));
+  filter: blur(calc(var(--motion-blur) * var(--motion-gain)));
 }
 
 :is([data-motion="balik"], [data-motion-preview="balik"]) .yh-reveal {
-  transform: perspective(800px) rotateX(var(--motion-tilt));
+  transform: perspective(800px) rotateX(calc(var(--motion-tilt) * var(--motion-gain)));
   transform-origin: top center;
 }
 
@@ -133,7 +143,7 @@
 }
 
 .yh-hover-lift:hover {
-  transform: translateY(var(--motion-hover-lift));
+  transform: translateY(calc(var(--motion-hover-lift) * var(--motion-gain)));
 }
 
 .yh-press {
@@ -321,7 +331,7 @@
 @keyframes yh-route-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, calc(8px * var(--motion-gain)), 0);
   }
   to {
     opacity: 1;
@@ -337,7 +347,7 @@
 @keyframes yh-item-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, calc(10px * var(--motion-gain)), 0);
   }
   to {
     opacity: 1;
@@ -419,7 +429,7 @@
 
 /* -------------------------------------------------------- Kilau kaca v3 */
 
-/* Sapuan cahaya melintas saat kartu kaca disorot — ciri khas glassmorphism. */
+/* Sapuan cahaya melintas saat kartu kaca disorot â€” ciri khas glassmorphism. */
 .yh-card-sheen {
   position: relative;
   overflow: hidden;
@@ -597,7 +607,7 @@
 @keyframes yh-vt-view-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, calc(10px * var(--motion-gain)), 0);
   }
   to {
     opacity: 1;
