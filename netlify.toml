@@ -1,0 +1,16 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# Runtime Next.js resmi Netlify: mengubah route handler & middleware menjadi
+# Netlify Functions dan menyajikan aset statis lewat CDN.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# Hanya bangun ulang dari branch produksi.
+[context.production.environment]
+  NEXT_PUBLIC_SITE_URL = "https://yas-hub.web.id"
