@@ -247,3 +247,45 @@ Ini adalah **gerbang rilis**, bukan filter tampilan belaka. Pengecualian harus t
 - Sumber tetap lima (tanpa YouTube), tetapi sumber yang memblokir tidak boleh menghentikan publikasi sumber lain.
 - Database produksi memakai Convex yang sudah diklaim.
 - Tidak ada pemilihan manual per judul untuk publikasi; manual hanya untuk kasus kebijakan/keamanan.
+
+## 10. Status & temuan 2 Januari 2027 (target dinaikkan ke >7.000)
+
+Target publik dinaikkan dari >5.000 menjadi **>7.000 judul PLAYABLE**.
+Angka dari `animehub-status.json` (reports/status, 12:08Z):
+
+| Metrik | Nilai |
+|---|---|
+| Total judul | 10.749 |
+| PLAYABLE | **2.426** |
+| HIDDEN | 8.755 |
+| COMING_SOON | 79 |
+| Alasan HIDDEN | episodes not verified 4.559 · no episodes 2.253 · no title/poster 844 · blocked 573 · no type 55 · upcoming 19 |
+| PLAYABLE per sumber | kuramanime 1.684 · animeindo 974 · oploverz 838 · kuronime 837 · samehadaku 621 · otakudesu 390 |
+| Plafon realistis | 6.090 judul HIDDEN memakai 5 sumber allowlist → plafon ≈ 8.457 |
+
+### Temuan penting
+
+1. **Kuramanime tidak bisa dipakai** — semua domain (v20/v21/v2/kuramalink/s3/space/id) membalas
+   `403 Just a moment…` (Cloudflare) dari runner. 33.494 job verify masih QUEUED tetapi tidak di-claim.
+2. **Kunci angka bukan kuota, tapi kualitas klaim.** Run collect 53273875442:
+   1.162 sukses / 1.436 gagal (44,7%). Run 53287153579: 762 sukses / 1.991 gagal (27,7%)
+   karena badai 403 oploverz (831×). `DONE/(DONE+FAILED)` pada laporan tetap 98–99% sebab job
+   yang gagal dikembalikan ke QUEUED, jadi metrik itu **bukan** angka sukses nyata.
+3. **Breaker sumber tidak pernah terbuka**: satu keberhasilan menghapus seluruh penghitung gagal.
+   Sudah diperbaiki menjadi peluruhan (−1 per sukses) di `AnimeData/src/worker.ts`.
+4. **Lane detail dikuasai satu sumber.** otakudesu mengambil 1.066 klaim detail/discover, animeindo
+   hanya 200, padahal 3.714 job detail animeindo masih antre. Rotasi sumber kini selalu aktif.
+5. **Jadwal**: pencarian AniList 900+ judul butuh ~35 menit; workflow dipotong timeout 30 menit.
+   Diperpanjang ke 75 menit, batch pencarian 3× paralel, `cancel-in-progress: false`.
+   Hasil: 14 entri (dari 11). Pencocokan judul masih ketat — 110 entri sweep 8 hari hanya cocok 13.
+6. **Kandidat sumber baru tidak ada yang lolos**: anoboy.*/animekita/nontonanimeid/animesaku/
+   animevibe/anichin — semua `000ERR`, 403 Cloudflare, atau halaman kosong.
+
+### Fokus berikutnya
+
+- Kuras antrean 11.557 verify + 3.714 detail animeindo (rotasi + breaker sudah aktif).
+- Turunkan `no episodes` (2.253) lewat job detail yang belum jalan, bukan perubahan parser
+  (halaman detail animeindo terbukti masih memuat daftar episode di `div.ep`).
+- Perbaiki pencocokan jadwal (cocokkan sweep dengan judul alternatif/sinonim lebih longgar).
+- Metrik sukses autopilot perlu memakai rasio percobaan nyata (processed vs failed dari worker),
+  bukan hanya DONE/(DONE+FAILED).
