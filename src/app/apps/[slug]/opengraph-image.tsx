@@ -43,7 +43,7 @@ export default async function Image({
           </div>
         </div>
         <div style={{ display: "flex", fontSize: 24, opacity: 0.7 }}>
-          yas-hub-two.vercel.app/apps/{slug}
+          yas-hub.web.id/apps/{slug}
         </div>
       </div>
     ),

@@ -23,7 +23,7 @@ Dengan baseline saat ini (sekitar 60 judul publik, 2 sumber utama benar-benar lo
 | Komponen | Kondisi |
 |---|---|
 | Database | Turso (libSQL) `animedata` — Convex sudah dihapus |
-| URL produksi | https://yas-hub-two.vercel.app |
+| URL produksi | https://yas-hub.web.id |
 | Jumlah publik | sekitar 60 judul, masih bertambah |
 | Sumber utama | Samehadaku dan Oploverz |
 | Sumber terblokir | Kuronime dan Kuramanime (403); Otakudesu halaman bisa diakses tetapi host embed tertentu memblokir egress |
