@@ -354,3 +354,117 @@ laju_konversi     = jumlah anime HIDDEN dengan episode pertama VERIFIED / siklus
 Alert bila `laju_konversi` < 100/jam (berarti lane macet) atau sukses < 80 %.
 ETA dilaporkan ulang setiap minggu; tidak boleh dijanjikan sebagai tanggal
 tetap selama syarat §8.3 belum semua aktif.
+
+---
+
+## 9. Mengisi judul yang "tanpa episode" & "tanpa judul/poster"
+
+Sisa HIDDEN 14:06Z: **1.838 tanpa episode**, **795 tanpa judul/poster**,
+**139 tanpa tipe**. Ini bukan satu penyakit — penanganannya dibedakan:
+
+### 9.1 Penyebab yang mungkin (urut dari terbanyak)
+1. **Slug basi/mati** — halaman detail 404/403 → tidak ada episode terbaca.
+2. **Detail belum pernah sukses** — masih QUEUED (5.944 detail menunggu).
+3. **Judul/poster gagal diambil** — markup detail berubah → `title`/`poster`
+   kosong; atau anime berasal dari metadata tanpa tautan sumber.
+4. **Sumber tidak punya episode** (film yang hanya trailer, seri ditarik).
+
+### 9.2 Perbaikan berurutan
+| # | Tindakan | Menutup |
+|---|---|---|
+| 1 | Perbesar laju antrean detail: jalur tersendiri prioritas 1, tanpa berbagi queri dengan verify | 5.944 detail |
+| 2 | **Perbaikan slug**: bila detail 404 → cari judul ternormalisasi di sumber hidup (pakai `keysAreSimilar` ≥0,8 yang sudah ada), pakai URL benar lalu detail ulang | slug basi |
+| 3 | **Rantai metadata 4 penyedia yang sudah ada** (AniList → Jikan → Kitsu → Shikimori, plus anime-offline-database): isi judul, poster, tipe, tanggal tayang | 795 judul/poster + 139 tipe |
+| 4 | **Tipe cadangan**: bila metadata kosong turunkan dari jumlah episode/format (1 episode + durasi ≥60 m → MOVIE; airing aktif → TV) | 139 tipe |
+| 5 | **Relink judul HIDDEN** ke sumber hidup lain dengan judul ternormalisasi | anime tanpa episode dari sumber mati |
+| 6 | **Siklus coba ulang 7 hari** sekali untuk judul "tanpa episode" agar tidak menumpuk selamanya; simpan `nextRetryAt` | mencegah sampah permanen |
+| 7 | Penanda `needs_review` bila judul diambil dari slug, supaya terlihat di dashboard | kualitas data |
+
+### 9.3 Sasaran
+- `no episodes` 1.838 → **≤500** dalam 2 minggu (sisanya memang tak punya episode).
+- `no title/poster` 795 → **≤100**; `no type` 139 → **0**.
+- Alasan HIDDEN tidak boleh lagi berisi "tanpa judul" tanpa nama — dashboard harus
+  bisa menunjuk anime mana.
+
+---
+
+## 10. Memperbanyak sumber: stream sampai 10, metadata sampai 6
+
+### 10.1 Sumber stream sekarang (6)
+animeindo (hidup — `anime-indo.lol`, terbukti 200 / 23 KB / struktur cocok:
+halaman `/anime-list/`, detail `/anime/<slug>/`, `/...-episode-N/`),
+samehadaku, oploverz, otakudesu, kuronime, kuramanime.
+
+### 10.2 Hasil probe kandidat (2 Jan, runner)
+| Kandidat | Hasil | Keputusan |
+|---|---|---|
+| `anime-indo.lol` | **200, 23 KB**, judul "Animeindo" | sudah jadi sumber hidup → **rajin dicek**
+| `animepahe.su` | 200, 7 KB (halaman JS) | kandidat kuat → riset API/adapter |
+| `animekai.to` | 200, 990 B (JS challenge) | kandidat → riset API |
+| `kusonime.com` | 403 Cloudflare | tunggu / proxy |
+| `animekita.org` | 200, 11 B | mati |
+| `anichin.vip`, `nontonanimeid.com`, `animesaku.id`, `animevibe.tv`, `animefren.com` | 000 / tidak tersambung | coret |
+
+### 10.3 Target 10 sumber stream
+Tambah **4 sumber baru** berurutan (1 sumber = 1 adapter + probe + 1 stream
+terverifikasi worker + breaker + allowlist):
+1. **animepahe.su** (EN, katalog besar, ada API JSON).
+2. **animekai.to** (EN, butuh API/bypass JS challenge).
+3. **hianime / aniwatch** family (CDN m3u8; perlu riset).
+4. **gogoanime mirror** (arsip klasik; perlu mirror hidup).
+Cadangan: kusonime (bila CF lewat), AnimeSchedule API untuk jadwal.
+
+Aturan masuk (tidak boleh dilonggarkan):
+- Halaman daftar + detail + episode terbaca di runner (bukan hanya 200).
+- ≥1 stream lolos verifikasi worker.
+- Sumber masuk `sourceAllowlist` + `sourceHealth` + breaker; kalau mati
+  otomatis keluar dari rotasi (bukan dihapus).
+
+### 10.4 Metadata: dari 4 ke 6 penyedia
+Sudah ada: **AniList, Jikan (MAL), Kitsu, Shikimori, anime-offline-database**.
+Tambah:
+- **AnimeSchedule.net** → jadwal rilis real-time (jam tayang WIB) untuk OnGoing.
+- **TMDB** → poster/backdrop cadangan bila AniList/
+  Jikan kosong.
+Aturan: rantai berurutan, tiap bidang (judul, poster, tipe, sinopsis, score,
+status airing) punya cadangan; hasil disimpan dengan sumbernya supaya bisa diaudit.
+
+---
+
+## 11. Rencana lengkap perbaikan AnimeData (daftar kerja)
+
+| # | Masalah | Perbaikan | Status |
+|---|---|---|---|
+| 1 | Sumber mati tetap diklaim | karantina ditegakkan saat klaim + probation 20 % pada pemulihan | rencana |
+| 2 | Retry sia-sia | klasifikasi error + backoff 5→20→80 m, max 3 (struktural = FAILED) | sebagian sudah |
+| 3 | HiDden tak cepat PLAYABLE | **lane episode pertama** (prioritas 0, 1 job/anime) | rencana |
+| 4 | Slug basi / detail 404 | perbaikan slug via judul ternormalisasi | rencana |
+| 5 | Discovery kurang | sitemap samehadaku (limit 1.500), arsip otakudesu 250 halaman | sebagian sudah |
+| 6 | OnGoing terlambat | **hot lane 15 menit** (discover halaman 1–2 → detail+verify prioritas 0) | rencana |
+| 7 | Jadwal tipis | sync-schedule tiap 3 jam + dipicu hot lane; target ≥100 entri | sebagian sudah |
+| 8 | Sumber baru | §10.3 (4 stream, 2 metadata) | rencana |
+| 9 | Streaming basi | 2.152 stream stale → verifikasi ulang 72 jam, buang setelah 30 hari | rencana |
+| 10 | Judul sampah | guard adapter + worker (sudah di-push) | **selesai** |
+| 11 | Throughput rendah | timeout 20→10 s, mirror sekali, breaker decay | **selesai** |
+| 12 | Metadata kosong | §9.2 rantai metadata + tipe cadangan | rencana |
+| 13 | Antrean menumpuk | auto-repair prunes job mati, hapus dari sumber non-allowlist | sebagian sudah |
+| 14 | Observability | metrik per sumber + ETA + alert (issue GitHub) di status report | rencana |
+| 15 | Publish ke AnimeHub | snapshot + schedule.json tiap siklus; cache revalidate 300 s | sudah |
+| 16 | Backup | backup harian + restore test (sudah ada workflow) | **selesai** |
+| 17 | Autopilot | dispatch setelah collect, retrying masuk penyebut, metrik per sumber | sebagian sudah |
+
+---
+
+## 12. Anime belum tayang: tetap di katalog, stream menyusul otomatis
+
+Sesuai keinginan: **jangan sembunyikan** judul yang belum tayang.
+- Status `COMING_SOON` (79) — tetap tampil di Katalog "Semua", punya halaman
+  sendiri (detail + poster + sinopsis), ditandai "Segera tayang" + tanggal.
+- 19 HIDDEN "upcoming" dipindah ke `COMING_SOON` begitu punya `airingAt`.
+- Halaman **Jadwal** mengambil dari `schedule.json` (14 → target ≥100 entri)
+  sehingga judul belum tayang ikut tampil per hari.
+- **Otomatis saat rilis**: hot lane (15 m) memeriksa halaman ongoing; begitu
+  episode 1 terbaca → detail + verify → status naik `PLAYABLE` tanpa tangan.
+  Tidak perlu job khusus "tunggu rilis", cukup jadwal tayang + hot lane.
+- Kriteria selesai: judul COMING_SOON tidak pernah HIDDEN hanya karena
+  belum tayang; munculnya episode 1 → tampil di AnimeHub ≤15 menit.
