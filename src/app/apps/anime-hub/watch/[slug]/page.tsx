@@ -5,6 +5,7 @@ import { snapshotDetail } from "@/lib/animehub/snapshot"
 import { getDynamicMiniAppBySlug } from "@/mini-apps/dynamic-registry"
 import { MiniAppShell } from "@/mini-apps/shell"
 import AnimeHubApp from "@/mini-apps/anime-hub"
+import AnimeHubRelatedTitles from "../../related-titles"
 import MiniAppHelpButton from "@/components/tutorial/MiniAppHelpButton"
 
 function plainText(value: string | null | undefined): string {
@@ -106,6 +107,7 @@ export default async function AnimeHubWatchPage({
         />
       ) : null}
       <AnimeHubApp watchSlug={slug} />
+      <AnimeHubRelatedTitles slug={slug} />
       <MiniAppHelpButton slug={app.slug} />
     </MiniAppShell>
   )
