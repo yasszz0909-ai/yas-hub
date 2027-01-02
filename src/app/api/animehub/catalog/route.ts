@@ -36,7 +36,14 @@ export async function GET(request: NextRequest) {
       q: params.get("q") ?? "",
     });
     triggerMaintenanceAfterResponse();
-    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+    // Halaman katalog identik untuk semua pengunjung: cache di CDN sebentar
+    // supaya tiap permintaan tidak memanggil origin (penyumbang transfer
+    // origin yang membuat Vercel Hobby kena fair-use).
+    return NextResponse.json(result, {
+      headers: {
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      },
+    });
   } catch {
     return NextResponse.json(
       { error: "Katalog AnimeHub belum dapat dimuat." },
