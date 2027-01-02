@@ -107,7 +107,7 @@
     "category": "Entertainment",
     "implementationStatus": "implemented",
     "defaultAvailabilityStatus": "active",
-    "version": "1.3.0",
+    "version": "1.3.1",
     "icon": "anime-hub",
     "authRequired": false,
     "entryPoint": "anime-hub",
@@ -125,12 +125,20 @@
     },
     "changelog": [
       {
+        "version": "1.3.1",
+        "date": "2027-01-01",
+        "summary": "Filter studio dihapus; filter musim tetap tersedia.",
+        "changes": [
+          "Filter studio (chip di katalog dan tautan studio di detail judul) dihapus.",
+          "Detail judul tetap menampilkan nama studio dan musim tayang sebagai informasi."
+        ]
+      },
+      {
         "version": "1.3.0",
         "date": "2027-01-01",
-        "summary": "Halaman musim dan studio: filter musim, chip studio yang bisa diklik.",
+        "summary": "Filter musim tayang di katalog.",
         "changes": [
           "Filter musim tayang (Musim Dingin, Semi, Panas, Gugur) di katalog.",
-          "Halaman studio: klik chip studio di detail judul untuk melihat semua judul dari studio itu (tautan bisa dibagikan).",
           "Detail judul menampilkan nama studio dan musim tayang bila datanya tersedia."
         ]
       },
