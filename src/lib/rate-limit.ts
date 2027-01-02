@@ -190,3 +190,9 @@ export const ANALYTICS_RATE_LIMIT: RateLimitConfig = {
   windowMs: 60_000,
 };
 
+export const SEARCH_RATE_LIMIT: RateLimitConfig = {
+  bucket: "catalog-search",
+  limit: 90,
+  windowMs: 60_000,
+};
+

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { enforceRateLimit } from "@/lib/api-utils";
 import { snapshotSearchPage } from "@/lib/animehub/snapshot";
 import { tursoSearchCatalog, type CatalogSort } from "@/lib/animehub/turso";
+import { SEARCH_RATE_LIMIT } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -20,6 +22,9 @@ function parsePositiveInt(value: string | null): number | undefined {
 }
 
 export async function GET(request: NextRequest) {
+  const rateLimited = await enforceRateLimit(request, SEARCH_RATE_LIMIT);
+  if (rateLimited) return rateLimited;
+
   try {
     const url = new URL(request.url);
     const q = url.searchParams.get("q") || "";

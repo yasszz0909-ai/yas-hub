@@ -5,11 +5,16 @@ import {
   normalizeVisitPath,
   recordVisit,
 } from "@/lib/analytics/visits";
+import { enforceRateLimit } from "@/lib/api-utils";
+import { ANALYTICS_RATE_LIMIT } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  const rateLimited = await enforceRateLimit(request, ANALYTICS_RATE_LIMIT);
+  if (rateLimited) return rateLimited;
+
   if (!isVisitStoreConfigured()) {
     return NextResponse.json({ accepted: false, reason: "not_configured" });
   }
