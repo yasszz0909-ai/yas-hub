@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, CheckCheck, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Bell, CheckCheck, Clapperboard, SlidersHorizontal, Trash2 } from "lucide-react";
+
+import EpisodeAlerts from "./episode-alerts";
 
 const NOTIFICATION_TYPES = [
   { id: "", label: "Semua" },
@@ -32,7 +34,7 @@ interface NotificationPrefs {
 }
 
 export default function NotifikasiPage() {
-  const [tab, setTab] = useState<"inbox" | "prefs">("inbox");
+  const [tab, setTab] = useState<"inbox" | "prefs" | "episodes">("inbox");
   const [typeFilter, setTypeFilter] = useState("");
   const [items, setItems] = useState<NotificationRow[]>([]);
   const [prefs, setPrefs] = useState<NotificationPrefs>({
@@ -132,6 +134,18 @@ export default function NotifikasiPage() {
               }`}
             >
               Kotak Masuk
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("episodes")}
+              className={`inline-flex items-center gap-1.5 rounded-[var(--yh-radius-control)] px-3.5 py-2 text-xs font-medium ${
+                tab === "episodes"
+                  ? "bg-[var(--yh-btn-primary-bg)] text-[var(--yh-btn-primary-fg)]"
+                  : "border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] text-[var(--yh-text-secondary)]"
+              }`}
+            >
+              <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
+              Episode
             </button>
             <button
               type="button"
@@ -252,6 +266,8 @@ export default function NotifikasiPage() {
               </div>
             )}
           </>
+        ) : tab === "episodes" ? (
+          <EpisodeAlerts />
         ) : (
           <div className="space-y-4 rounded-[var(--yh-radius-card)] border border-[var(--yh-border-surface)] bg-[var(--yh-bg-card)] p-[var(--yh-space-card)]">
             <h2 className="text-lg font-bold text-[var(--yh-text-primary)]">
