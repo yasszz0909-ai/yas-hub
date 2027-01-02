@@ -37,10 +37,10 @@ export default function ThemePreference() {
           return (
             <label
               key={option.value}
-              className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors motion-reduce:transition-none ${
+              className={`flex cursor-pointer items-start gap-3 rounded-[var(--yh-radius-control)] border p-4 transition-colors motion-reduce:transition-none ${
                 isSelected
-                  ? "border-teal-700 bg-brand-teal-50 dark:border-brand-teal-500-dark dark:bg-bg-secondary-dark"
-                  : "border-stroke-stroke bg-bg-card-light dark:border-stroke-dark dark:bg-bg-card-dark"
+                  ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)]"
+                  : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/40 hover:border-[var(--yh-border-strong)]"
               }`}
             >
               <input
@@ -49,13 +49,13 @@ export default function ThemePreference() {
                 value={option.value}
                 checked={isSelected}
                 onChange={() => setTheme(option.value)}
-                className="mt-1 h-4 w-4 accent-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:accent-teal-300 dark:focus-visible:outline-brand-teal-500-dark"
+                className="mt-1 h-4 w-4 accent-[var(--yh-accent)]"
               />
               <span>
-                <span className="block font-medium text-text-primary-light dark:text-text-primary-dark">
+                <span className="block text-sm font-medium text-[var(--yh-text-primary)]">
                   {option.label}
                 </span>
-                <span className="mt-1 block text-sm text-text-secondary-light dark:text-text-secondary-dark">
+                <span className="mt-0.5 block text-xs text-[var(--yh-text-secondary)]">
                   {option.description}
                 </span>
               </span>

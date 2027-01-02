@@ -19,22 +19,24 @@ export default function MotionPreference() {
               type="button"
               aria-pressed={isSelected}
               onClick={() => setMotion(style.id)}
-              className={`group flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-left transition-colors motion-reduce:transition-none ${
+              className={`group flex cursor-pointer items-start gap-3 rounded-[var(--yh-radius-control)] border p-3 text-left transition-colors motion-reduce:transition-none ${
                 isSelected
-                  ? "border-teal-700 bg-brand-teal-50 dark:border-brand-teal-500-dark dark:bg-bg-secondary-dark"
-                  : "border-stroke-stroke bg-bg-card-light hover:border-teal-700/60 dark:border-stroke-dark dark:bg-bg-card-dark"
+                  ? "border-[var(--yh-accent)] bg-[var(--yh-accent-soft)]"
+                  : "border-[var(--yh-border-surface)] bg-[var(--yh-bg-secondary)]/40 hover:border-[var(--yh-border-strong)]"
               }`}
             >
               <span
                 data-motion-preview={style.id}
                 aria-hidden="true"
-                className="yh-motion-preview flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-bg-secondary-light dark:bg-bg-secondary-dark"
+                className="yh-motion-preview flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--yh-radius-control)] bg-[var(--yh-bg-primary)]/60"
               >
-                <span className="yh-reveal block h-7 w-7 rounded bg-teal-600 dark:bg-teal-400" />
+                <span className="yh-reveal block h-7 w-7 rounded bg-[var(--yh-accent)]" />
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold">{style.label}</span>
-                <span className="ui-muted mt-0.5 block text-xs leading-snug">
+                <span className="block text-sm font-semibold text-[var(--yh-text-primary)]">
+                  {style.label}
+                </span>
+                <span className="mt-0.5 block text-xs leading-snug text-[var(--yh-text-secondary)]">
                   {style.description}
                 </span>
               </span>
