@@ -43,6 +43,16 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       {
+        name: "AnimeHub",
+        short_name: "AnimeHub",
+        url: "/apps/anime-hub",
+      },
+      {
+        name: "Notifikasi",
+        short_name: "Notifikasi",
+        url: "/notifikasi",
+      },
+      {
         name: "Jelajahi MiniApp",
         short_name: "MiniApp",
         url: "/apps",
