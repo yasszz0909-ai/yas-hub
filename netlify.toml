@@ -1,5 +1,7 @@
 [build]
-  command = "npm run build"
+  # --webpack: Turbopack Next 16 menghasilkan chunk runtime yang gagal
+  # di-bundel plugin Next Netlify (middleware/edge) di Windows.
+  command = "npm run build -- --webpack"
   publish = ".next"
 
 [build.environment]
