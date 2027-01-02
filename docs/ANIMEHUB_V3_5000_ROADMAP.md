@@ -289,3 +289,12 @@ Angka dari `animehub-status.json` (reports/status, 12:08Z):
 - Perbaiki pencocokan jadwal (cocokkan sweep dengan judul alternatif/sinonim lebih longgar).
 - Metrik sukses autopilot perlu memakai rasio percobaan nyata (processed vs failed dari worker),
   bukan hanya DONE/(DONE+FAILED).
+
+## 11. Hasil siklus pertama setelah perbaikan (14:06Z)
+
+- PLAYABLE **2426 → 2472** (+46). Per sumber: animeindo 974 → 1025, otakudesu
+  390 → 460, kuronime 837 → 880, samehadaku 621 → 641, kuramanime 1684 → 1716,
+  oploverz 838 → 843. HIDDEN 8755 → 8589.
+- Worker: processed 1855 + failed 2037 dalam 74 menit = **0,88 job/detik**
+  (sebelumnya 0,64 job/detik, +37 %) berkat timeout percobaan ulang 20 → 10 dtk.
+- Sisa pekerjaan ada di `docs/RENCANA_PERBAIKAN_SEMUA_SUMBER_2027-01.md`.
