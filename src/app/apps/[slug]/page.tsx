@@ -7,6 +7,7 @@ import { getDynamicMiniAppBySlug } from "@/mini-apps/dynamic-registry"
 import { MiniAppShell } from "@/mini-apps/shell"
 import MiniAppControls from "@/components/mini-apps/MiniAppControls"
 import MiniAppHelpButton from "@/components/tutorial/MiniAppHelpButton"
+import AnimeHubCatalogLinks from "@/app/apps/anime-hub/catalog-links"
 
 export async function generateMetadata({
   params,
@@ -107,6 +108,7 @@ export default async function MiniAppPage({
         />
       )}
       {miniAppElement}
+      {isAnimeHub && <AnimeHubCatalogLinks />}
       <MiniAppHelpButton slug={app.slug} />
     </MiniAppShell>
   )
